@@ -1,7 +1,7 @@
 name: Deploy Aesoap presentation
 on:
   push:
-    branches: [main, editorial-v7, product-story-v9, film-first-v10, single-film-v13]
+    branches: [main, editorial-v7, product-story-v9, film-first-v10, single-film-v13, website-polish-v14]
   workflow_dispatch:
 permissions:
   contents: read
@@ -144,6 +144,21 @@ jobs:
           assert len(slides)==18 and not any(z['kind']=='morph' for z in slides)
           assert len(re.findall(r'<template[^>]+id="wl-original-\d+"',s))==11
           assert Path('site/media/price-paradox-v11.mp4').is_file()
+          PY
+      - name: Polish website navigation and opening
+        run: |
+          sha256sum site/media/price-paradox-v11.mp4 > /tmp/film-approved.sha
+          python3 scripts/website_polish_v14.py site
+          sha256sum -c /tmp/film-approved.sha
+          python3 - <<'PY'
+          from pathlib import Path
+          import re,json
+          s=Path('site/index.html').read_text()
+          assert 'website-polish-v14' in s and 'opening-chapters' in s
+          assert 'id="transformation"' not in s and 'id="compatAnimation"' not in s
+          assert len(re.findall(r'<template[^>]+id="wl-original-\d+"',s))==11
+          slides=json.loads(re.search(r'const slides=(\[.*?\]), \$=id',s,re.S).group(1))
+          assert len(slides)==18 and sum(x['dur'] for x in slides)==720
           PY
       - uses: actions/configure-pages@v5
         if: github.ref == 'refs/heads/main'
