@@ -98,6 +98,22 @@ jobs:
           print('18 scenes, group content unchanged, 720 seconds')
           PY
           node --check /tmp/aesop-deck-v10.js
+      - name: Polish film soundtrack and chapter navigation
+        run: |
+          python3 scripts/film_polish_v11.py site
+          ffprobe -v error -show_entries stream=codec_name,duration,nb_frames -of compact site/media/price-paradox-v11.mp4
+          python3 - <<'PY'
+          from pathlib import Path
+          import re,json
+          s=Path('site/index.html').read_text()
+          slides=json.loads(re.search(r'const slides=(\[.*?\]), \$=id',s,re.S).group(1))
+          assert len(slides)==18 and sum(z['dur'] for z in slides)==720
+          assert not any(z['kind']=='morph' for z in slides)
+          assert len(re.findall(r'<template[^>]+id="wl-original-\d+"',s))==11
+          assert 'film-polish-v11' in s
+          Path('/tmp/aesop-deck-v11.js').write_text(next(j for j in re.findall(r'<script\b[^>]*>(.*?)</script>',s,re.S) if 'const slides=' in j))
+          PY
+          node --check /tmp/aesop-deck-v11.js
       - uses: actions/configure-pages@v5
         if: github.ref == 'refs/heads/main'
       - uses: actions/upload-pages-artifact@v3
