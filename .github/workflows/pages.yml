@@ -1,7 +1,7 @@
 name: Deploy Aesoap presentation
 on:
   push:
-    branches: [main, editorial-v7, product-story-v9, film-first-v10, single-film-v13, website-polish-v14, scroll-ritual-v15, film-master-v16, cinema-caption-v17, visual-editorial-v18, visual-projection-v19, sensory-voyage-v23, unique-imagery-v25, film-photo-cutaways-v26]
+    branches: [main, editorial-v7, product-story-v9, film-first-v10, single-film-v13, website-polish-v14, scroll-ritual-v15, film-master-v16, cinema-caption-v17, visual-editorial-v18, visual-projection-v19, sensory-voyage-v23, unique-imagery-v25, film-photo-cutaways-v26, film-motion-v27]
   workflow_dispatch:
 permissions:
   contents: read
@@ -320,6 +320,18 @@ jobs:
           s=Path('site/index.html').read_text()
           assert 'photo-cutaways-v26' in s and 'id="web-presentation-controls"' not in s
           assert 'id="transformation"' not in s and s.count('media/price-paradox-v26.mp4')==3
+          assert Path('site/media/film-photo-credits-v26.txt').is_file()
+          PY
+      - name: Refine the cinematic photo inserts
+        run: |
+          python3 scripts/film_motion_v27.py site
+          ffmpeg -v error -xerror -i site/media/price-paradox-v27.mp4 -f null -
+          python3 - <<'PY'
+          from pathlib import Path
+          s=Path('site/index.html').read_text()
+          assert 'photo-motion-v27' in s and 'id="web-presentation-controls"' not in s
+          assert s.count('media/price-paradox-v27.mp4')==3
+          assert 'id="transformation"' not in s
           assert Path('site/media/film-photo-credits-v26.txt').is_file()
           PY
       - uses: actions/configure-pages@v5
