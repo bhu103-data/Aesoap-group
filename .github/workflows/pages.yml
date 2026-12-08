@@ -1,7 +1,7 @@
 name: Deploy Aesoap presentation
 on:
   push:
-    branches: [main, editorial-v7, product-story-v9]
+    branches: [main, editorial-v7, product-story-v9, film-first-v10]
   workflow_dispatch:
 permissions:
   contents: read
@@ -77,6 +77,27 @@ jobs:
           print('Original group slides, timing and templates unchanged')
           PY
           node --check /tmp/aesop-deck-v9.js
+      - name: Edit original film and remove standalone animation page
+        run: |
+          cp site/index.html /tmp/aesop-before-v10.html
+          python3 scripts/film_first_v10.py site
+          ffprobe -v error -show_entries stream=codec_name,width,height,r_frame_rate,duration -of compact site/media/price-paradox-v10.mp4
+          python3 - <<'PY'
+          from pathlib import Path
+          import re,json
+          a=Path('/tmp/aesop-before-v10.html').read_text()
+          b=Path('site/index.html').read_text()
+          def slides(s):
+              return json.loads(re.search(r'const slides=(\[.*?\]), \$=id',s,re.S).group(1))
+          x,y=slides(a),slides(b)
+          assert len(y)==18 and sum(z['dur'] for z in y)==720 and y[7]['start']==240
+          assert not any(z['kind']=='morph' for z in y)
+          assert all({k:v for k,v in old.items() if k!='k'}=={k:v for k,v in new.items() if k not in ('k','legacyScene')} for old,new in zip(x[8:],y[7:]))
+          assert re.findall(r'<template[^>]+id="wl-original-\d+".*?</template>',a,re.S)==re.findall(r'<template[^>]+id="wl-original-\d+".*?</template>',b,re.S)
+          Path('/tmp/aesop-deck-v10.js').write_text(next(j for j in re.findall(r'<script\b[^>]*>(.*?)</script>',b,re.S) if 'const slides=' in j))
+          print('18 scenes, group content unchanged, 720 seconds')
+          PY
+          node --check /tmp/aesop-deck-v10.js
       - uses: actions/configure-pages@v5
         if: github.ref == 'refs/heads/main'
       - uses: actions/upload-pages-artifact@v3
