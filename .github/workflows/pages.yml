@@ -1,7 +1,7 @@
 name: Deploy Aesoap presentation
 on:
   push:
-    branches: [main, editorial-v7, product-story-v9, film-first-v10, single-film-v13, website-polish-v14]
+    branches: [main, editorial-v7, product-story-v9, film-first-v10, single-film-v13, website-polish-v14, scroll-ritual-v15]
   workflow_dispatch:
 permissions:
   contents: read
@@ -159,6 +159,18 @@ jobs:
           assert len(re.findall(r'<template[^>]+id="wl-original-\d+"',s))==11
           slides=json.loads(re.search(r'const slides=(\[.*?\]), \$=id',s,re.S).group(1))
           assert len(slides)==18 and sum(x['dur'] for x in slides)==720
+          PY
+      - name: Add branded scroll micro-interaction
+        run: |
+          sha256sum site/media/price-paradox-v11.mp4 > /tmp/film-v15.sha
+          python3 scripts/scroll_ritual_v15.py site
+          sha256sum -c /tmp/film-v15.sha
+          python3 - <<'PY'
+          from pathlib import Path
+          s=Path('site/index.html').read_text()
+          assert 'scroll-ritual-v15' in s and 'ritual-scroll-cursor' in s
+          assert 'id="transformation"' not in s and 'id="compatAnimation"' not in s
+          assert s.count('id="ritual-scroll-cursor"')==1
           PY
       - uses: actions/configure-pages@v5
         if: github.ref == 'refs/heads/main'
