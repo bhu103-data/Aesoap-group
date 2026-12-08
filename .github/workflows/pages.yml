@@ -286,6 +286,18 @@ jobs:
           assert 'sensory-voyage-v23' in s and 'id="web-presentation-controls"' not in s
           assert 'id="transformation"' not in s and s.count('media/price-paradox-v20.mp4')==3
           PY
+      - name: Apply the approved atmospheric backgrounds and website layout
+        run: |
+          sha256sum site/media/price-paradox-v20.mp4 > /tmp/v24-film.sha
+          python3 scripts/atelier_realization_v24.py site
+          sha256sum -c /tmp/v24-film.sha
+          python3 - <<'PY'
+          from pathlib import Path
+          s=Path('site/index.html').read_text()
+          assert 'atelier-realization-v24' in s and 'id="web-presentation-controls"' not in s
+          assert 'id="transformation"' not in s and s.count('media/price-paradox-v20.mp4')==3
+          assert len(list(Path('site/media').glob('v24-*.jpg')))==7
+          PY
       - uses: actions/configure-pages@v5
         if: github.ref == 'refs/heads/main'
       - uses: actions/upload-pages-artifact@v3
