@@ -114,6 +114,24 @@ jobs:
           Path('/tmp/aesop-deck-v11.js').write_text(next(j for j in re.findall(r'<script\b[^>]*>(.*?)</script>',s,re.S) if 'const slides=' in j))
           PY
           node --check /tmp/aesop-deck-v11.js
+      - name: Migrate proposal into scroll-first website
+        run: |
+          cp site/index.html /tmp/aesop-before-v12.html
+          python3 scripts/website_first_v12.py site
+          python3 - <<'PY'
+          from pathlib import Path
+          import re,json
+          a=Path('/tmp/aesop-before-v12.html').read_text()
+          b=Path('site/index.html').read_text()
+          def slides(s):
+              return json.loads(re.search(r'const slides=(\[.*?\]), \$=id',s,re.S).group(1))
+          assert slides(a)==slides(b) and len(slides(b))==18
+          assert re.findall(r'<template[^>]+id="wl-original-\d+".*?</template>',a,re.S)==re.findall(r'<template[^>]+id="wl-original-\d+".*?</template>',b,re.S)
+          assert 'website-first-v12' in b and 'site-opening' in b
+          Path('/tmp/aesop-deck-v12.js').write_text(next(j for j in re.findall(r'<script\b[^>]*>(.*?)</script>',b,re.S) if 'const slides=' in j))
+          print('18 projection scenes, complete group templates and scroll-first website retained')
+          PY
+          node --check /tmp/aesop-deck-v12.js
       - uses: actions/configure-pages@v5
         if: github.ref == 'refs/heads/main'
       - uses: actions/upload-pages-artifact@v3
