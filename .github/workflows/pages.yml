@@ -44,6 +44,19 @@ jobs:
           assert len(re.findall(r'<template[^>]+id="wl-original-\d+"',s))==11
           print('Five cached retailer JPEGs and eleven original slides verified')
           PY
+      - name: Add verified brand story and retain presentation structure
+        run: |
+          python3 scripts/brand_story_v8.py site
+          python3 - <<'PY'
+          from pathlib import Path
+          import re,json
+          s=Path('site/index.html').read_text()
+          slides=json.loads(re.search(r'const slides=(\[.*?\]), \$=id',s,re.S).group(1))
+          assert len(slides)==19 and sum(x['dur'] for x in slides)==720
+          assert 'brand-story-v8' in s and 'social-v7' in s
+          assert len(re.findall(r'<template[^>]+id="wl-original-\d+"',s))==11
+          print('19 scenes, 720 seconds, 11 original group slides retained')
+          PY
       - uses: actions/configure-pages@v5
         if: github.ref == 'refs/heads/main'
       - uses: actions/upload-pages-artifact@v3
