@@ -415,6 +415,20 @@ jobs:
           assert q['duration']==48.55
           assert Path('site/media/price-paradox-v35.jpg').is_file()
           PY
+      - name: Render physical-label cinematic finale
+        run: |
+          python3 scripts/physical_label_v36.py site
+          ffmpeg -v error -xerror -i site/media/price-paradox-v36.mp4 -f null -
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          s=Path('site/index.html').read_text()
+          assert s.count('media/price-paradox-v36.mp4')==3 and 'physical-label-v36' in s
+          assert 'id="web-presentation-controls"' not in s and 'id="transformation"' not in s
+          q=json.loads(Path('site/media/physical-label-v36.json').read_text())
+          assert q['duration']==48.55
+          assert Path('site/media/price-paradox-v36.jpg').is_file()
+          PY
       - uses: actions/configure-pages@v5
         if: github.ref == 'refs/heads/main'
       - uses: actions/upload-pages-artifact@v3
