@@ -1,7 +1,7 @@
 name: Deploy Aesoap presentation
 on:
   push:
-    branches: [main, editorial-v7, product-story-v9, film-first-v10, single-film-v13, website-polish-v14, scroll-ritual-v15]
+    branches: [main, editorial-v7, product-story-v9, film-first-v10, single-film-v13, website-polish-v14, scroll-ritual-v15, film-master-v16]
   workflow_dispatch:
 permissions:
   contents: read
@@ -171,6 +171,17 @@ jobs:
           assert 'scroll-ritual-v15' in s and 'ritual-scroll-cursor' in s
           assert 'id="transformation"' not in s and 'id="compatAnimation"' not in s
           assert s.count('id="ritual-scroll-cursor"')==1
+          PY
+      - name: Master the approved film for desktop projection
+        run: |
+          python3 scripts/film_master_v16.py site
+          ffprobe -v error -show_entries stream=codec_name,width,height,r_frame_rate,duration,nb_frames -of compact site/media/price-paradox-v16.mp4
+          python3 - <<'PY'
+          from pathlib import Path
+          s=Path('site/index.html').read_text()
+          assert 'Film Master V16' in s and 'scroll-ritual-v15' in s
+          assert s.count('media/price-paradox-v16.mp4')==3
+          assert 'id="transformation"' not in s
           PY
       - uses: actions/configure-pages@v5
         if: github.ref == 'refs/heads/main'
