@@ -1,7 +1,7 @@
 name: Deploy Aesoap presentation
 on:
   push:
-    branches: [main, editorial-v7, product-story-v9, film-first-v10, single-film-v13, website-polish-v14, scroll-ritual-v15, film-master-v16, cinema-caption-v17, visual-editorial-v18, visual-projection-v19, sensory-voyage-v23, unique-imagery-v25]
+    branches: [main, editorial-v7, product-story-v9, film-first-v10, single-film-v13, website-polish-v14, scroll-ritual-v15, film-master-v16, cinema-caption-v17, visual-editorial-v18, visual-projection-v19, sensory-voyage-v23, unique-imagery-v25, film-photo-cutaways-v26]
   workflow_dispatch:
 permissions:
   contents: read
@@ -310,6 +310,17 @@ jobs:
           assert 'id="web-presentation-controls"' not in s
           assert s.count('media/price-paradox-v20.mp4')==3
           assert len(list(Path('site/media').glob('v25-*')))==3
+          PY
+      - name: Add photo cutaways to the final short film
+        run: |
+          python3 scripts/film_photo_cutaways_v26.py site
+          ffmpeg -v error -xerror -i site/media/price-paradox-v26.mp4 -f null -
+          python3 - <<'PY'
+          from pathlib import Path
+          s=Path('site/index.html').read_text()
+          assert 'photo-cutaways-v26' in s and 'id="web-presentation-controls"' not in s
+          assert 'id="transformation"' not in s and s.count('media/price-paradox-v26.mp4')==3
+          assert Path('site/media/film-photo-credits-v26.txt').is_file()
           PY
       - uses: actions/configure-pages@v5
         if: github.ref == 'refs/heads/main'
