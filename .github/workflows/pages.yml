@@ -388,6 +388,19 @@ jobs:
           q=json.loads(Path('site/media/cinematic-structure-v32.json').read_text())
           assert [a['frames'] for a in q['acts']]==[[0,211],[211,758],[758,971]]
           PY
+      - name: Integrate verified live-action cinematic footage
+        run: |
+          python3 scripts/cinematic_live_action_v33.py site
+          ffmpeg -v error -xerror -i site/media/price-paradox-v33.mp4 -f null -
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          s=Path('site/index.html').read_text()
+          assert s.count('media/price-paradox-v33.mp4')==3 and 'cinematic-live-action-v33' in s
+          assert 'id="web-presentation-controls"' not in s and 'id="transformation"' not in s
+          q=json.loads(Path('site/media/cinematic-live-action-v33.json').read_text())
+          assert len(q['source_hashes'])==4 and q['duration']==48.55
+          PY
       - uses: actions/configure-pages@v5
         if: github.ref == 'refs/heads/main'
       - uses: actions/upload-pages-artifact@v3
