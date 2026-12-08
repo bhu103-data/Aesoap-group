@@ -1,7 +1,7 @@
 name: Deploy Aesoap presentation
 on:
   push:
-    branches: [main]
+    branches: [main, editorial-v7]
   workflow_dispatch:
 permissions:
   contents: read
@@ -27,11 +27,31 @@ jobs:
           python3 scripts/motion_v6.py site
           test -s site/media/transformation-v6-60fps.mp4
           ffprobe -v error -select_streams v:0 -show_entries stream=r_frame_rate,duration,nb_frames -of json site/media/transformation-v6-60fps.mp4
+      - name: Apply editorial refinement and verify original retailer photo files
+        run: |
+          python3 scripts/polish_v7.py site --fetch
+          python3 - <<'PY'
+          from pathlib import Path
+          import re,json
+          p=Path('site')
+          s=(p/'index.html').read_text()
+          assert 'editorial-v7' in s and 'vdIndex' in s
+          manifest=json.loads((p/'media/retailer-v7-sources.json').read_text())
+          assert len(manifest)==5
+          for source,photo in manifest.items():
+              assert (p/photo).read_bytes()[:3]==b'\xff\xd8\xff'
+              assert photo in s
+          assert len(re.findall(r'<template[^>]+id="wl-original-\d+"',s))==11
+          print('Five cached retailer JPEGs and eleven original slides verified')
+          PY
       - uses: actions/configure-pages@v5
+        if: github.ref == 'refs/heads/main'
       - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main'
         with:
           path: site
   deploy:
+    if: github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
     environment:
