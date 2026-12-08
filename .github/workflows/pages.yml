@@ -246,6 +246,24 @@ jobs:
           assert b.count('media/price-paradox-v20.mp4')==3
           assert 'website-present-v20' in b and 'id="transformation"' not in b
           PY
+      - name: Finalize standalone brand website
+        run: |
+          cp site/index.html /tmp/before-v21.html
+          sha256sum site/media/price-paradox-v20.mp4 > /tmp/v21-film.sha
+          python3 scripts/final_website_v21.py site
+          sha256sum -c /tmp/v21-film.sha
+          python3 - <<'PY'
+          from pathlib import Path
+          import re,json
+          a=Path('/tmp/before-v21.html').read_text()
+          b=Path('site/index.html').read_text()
+          def slides(s):
+              return json.loads(re.search(r'const slides=(\[.*?\]), \$=id',s,re.S).group(1))
+          assert slides(a)==slides(b)
+          assert re.findall(r'<section[^>]+id="wl-\d+".*?</section>',a,re.S)==re.findall(r'<section[^>]+id="wl-\d+".*?</section>',b,re.S)
+          assert 'final-website-v21' in b and 'id="web-presentation-controls"' not in b
+          assert 'id="transformation"' not in b and b.count('media/price-paradox-v20.mp4')==3
+          PY
       - uses: actions/configure-pages@v5
         if: github.ref == 'refs/heads/main'
       - uses: actions/upload-pages-artifact@v3
