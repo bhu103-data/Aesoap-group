@@ -1,7 +1,7 @@
 name: Deploy Aesoap presentation
 on:
   push:
-    branches: [main, editorial-v7, product-story-v9, film-first-v10, single-film-v13, website-polish-v14, scroll-ritual-v15, film-master-v16]
+    branches: [main, editorial-v7, product-story-v9, film-first-v10, single-film-v13, website-polish-v14, scroll-ritual-v15, film-master-v16, cinema-caption-v17]
   workflow_dispatch:
 permissions:
   contents: read
@@ -181,6 +181,17 @@ jobs:
           s=Path('site/index.html').read_text()
           assert 'Film Master V16' in s and 'scroll-ritual-v15' in s
           assert s.count('media/price-paradox-v16.mp4')==3
+          assert 'id="transformation"' not in s
+          PY
+      - name: Finish the film and retypeset original captions
+        run: |
+          python3 scripts/cinema_caption_v17.py site
+          ffmpeg -v error -xerror -i site/media/price-paradox-v17.mp4 -f null -
+          python3 - <<'PY'
+          from pathlib import Path
+          s=Path('site/index.html').read_text()
+          assert 'Cinema Edition V17' in s and 'scroll-ritual-v15' in s
+          assert s.count('media/price-paradox-v17.mp4')==3
           assert 'id="transformation"' not in s
           PY
       - uses: actions/configure-pages@v5
