@@ -21,13 +21,13 @@ def ease(t):t=max(0,min(1,t));return t*t*(3-2*t)
 # separated fingers on a plane. No falsely represented live-action hand.
 def hand_shadow(x,y):
  im=Image.new('L',(W,H));d=ImageDraw.Draw(im)
- d.polygon([(-30,y+76),(x-99,y+18),(x-56,y-13),(x+2,y+12),(x-42,y+68),(-30,y+125)],fill=102)
- d.ellipse((x-91,y-30,x+12,y+58),fill=102)
+ d.polygon([(-30,y+76),(x-99,y+18),(x-56,y-13),(x+2,y+12),(x-42,y+68),(-30,y+125)],fill=150)
+ d.ellipse((x-91,y-30,x+12,y+58),fill=150)
  for i,(dx,dy,l) in enumerate([(0,-26,75),(7,-11,97),(10,6,84),(1,22,64)]):
   a=x+dx-23;b=y+dy
-  d.rounded_rectangle((a,b-8,a+l,b+9),radius=8,fill=102)
- d.line([(x-43,y+27),(x+3,y+61),(x+30,y+48)],fill=102,width=21,joint='curve')
- return im.filter(ImageFilter.GaussianBlur(15))
+  d.rounded_rectangle((a,b-8,a+l,b+9),radius=8,fill=150)
+ d.line([(x-43,y+27),(x+3,y+61),(x+30,y+48)],fill=150,width=21,joint='curve')
+ return im.filter(ImageFilter.GaussianBlur(7))
 def picture(n):
  t=(n-211)/36
  # Anticipation, reach, pause on the question, then withdraw.
@@ -35,7 +35,7 @@ def picture(n):
  elif t<.67:reach=1
  else:reach=1-ease((t-.67)/.33)
  im=back.copy().convert('RGBA')
- sh=Image.new('RGBA',(W,H),(20,17,12,0));sh.putalpha(hand_shadow(round(215+165*reach),235))
+ sh=Image.new('RGBA',(W,H),(20,17,12,0));sh.putalpha(hand_shadow(round(190+188*reach),210))
  im=Image.alpha_composite(im,sh);d=ImageDraw.Draw(im)
  # A hanging paper price tag is a prop, not a separate explanatory card.
  # Its price comes from the dialogue's satire, not the real retailer listing.
