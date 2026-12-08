@@ -1,7 +1,7 @@
 name: Deploy Aesoap presentation
 on:
   push:
-    branches: [main, editorial-v7, product-story-v9, film-first-v10, single-film-v13, website-polish-v14, scroll-ritual-v15, film-master-v16, cinema-caption-v17, visual-editorial-v18]
+    branches: [main, editorial-v7, product-story-v9, film-first-v10, single-film-v13, website-polish-v14, scroll-ritual-v15, film-master-v16, cinema-caption-v17, visual-editorial-v18, visual-projection-v19]
   workflow_dispatch:
 permissions:
   contents: read
@@ -210,6 +210,23 @@ jobs:
           assert slides(a)==slides(b)
           assert re.findall(r'<section[^>]+id="wl-\d+".*?</section>',a,re.S)==re.findall(r'<section[^>]+id="wl-\d+".*?</section>',b,re.S)
           assert 'visual-editorial-v18' in b and 'id="transformation"' not in b
+          PY
+      - name: Match projection mode to the visual website
+        run: |
+          cp site/index.html /tmp/before-v19.html
+          sha256sum site/media/price-paradox-v17.mp4 > /tmp/v19-film.sha
+          python3 scripts/visual_projection_v19.py site
+          sha256sum -c /tmp/v19-film.sha
+          python3 - <<'PY'
+          from pathlib import Path
+          import re,json
+          a=Path('/tmp/before-v19.html').read_text()
+          b=Path('site/index.html').read_text()
+          def slides(s):
+              return json.loads(re.search(r'const slides=(\[.*?\]), \$=id',s,re.S).group(1))
+          assert slides(a)==slides(b)
+          assert re.findall(r'<section[^>]+id="wl-\d+".*?</section>',a,re.S)==re.findall(r'<section[^>]+id="wl-\d+".*?</section>',b,re.S)
+          assert 'visual-projection-v19' in b and 'id="transformation"' not in b
           PY
       - uses: actions/configure-pages@v5
         if: github.ref == 'refs/heads/main'
