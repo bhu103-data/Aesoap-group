@@ -21,6 +21,12 @@ jobs:
           unzip -q Aesop_Group_Web_Ready_Updated.zip -d site
           test -s site/index.html
           touch site/.nojekyll
+      - name: Render smooth transformation video
+        run: |
+          command -v ffmpeg >/dev/null || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+          python3 scripts/motion_v6.py site
+          test -s site/media/transformation-v6-60fps.mp4
+          ffprobe -v error -select_streams v:0 -show_entries stream=r_frame_rate,duration,nb_frames -of json site/media/transformation-v6-60fps.mp4
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
