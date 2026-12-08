@@ -9,7 +9,6 @@ def patch(a,b):
 # Scope to the first eight scenes; preserve all original notes, images and group slides.
 patch('"title": "An everyday object. An extraordinary ritual.", "sub": "Resurrection Aromatique Hand Wash"','"title": "The art of the everyday.", "sub": "Resurrection Aromatique Hand Wash"')
 patch("el('p','vd-flag-meta','500 mL · Historical price'),el('p','vd-flag-note'","el('p','vd-flag-meta','500 mL · Historical price'),el('p','v9-question','Why pay more for an everyday ritual?'),el('p','vd-flag-note'")
-)
 patch('"title": "From soap to ritual.", "sub": "$2 → Aesop"','"title": "From soap to ritual.", "sub": "An ordinary object. A new perception."')
 patch("12-second material study · Artistic metaphor, not manufacturing.","12-second material study · $2 illustrative · A SOAP → AESOP is a creator’s wordplay, not brand history.")
 # The comparison uses the same rounded historical unit prices on the page.
