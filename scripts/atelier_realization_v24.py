@@ -65,6 +65,39 @@ body.atelier-realized.web-first:not(.vdeck-on) header nav a[aria-current=locatio
 @keyframes atelier-copy-in{from{transform:translateY(16px);opacity:.35}to{transform:none;opacity:1}}
 @media(max-width:850px){#web-story .atelier-scene{grid-template-columns:1fr!important;grid-template-rows:auto minmax(280px,55vh)!important;min-height:0!important}#web-story .atelier-scene .atelier-copy{grid-column:1;grid-row:1;padding:36px 24px}#web-story .atelier-scene .atelier-visual{grid-column:1;grid-row:2}#web-story .atelier-scene .atelier-visual:after{background:linear-gradient(180deg,var(--atelier-shadow) 0%,transparent 22%)}#web-story .atelier-campaign-head{display:block}#web-story .atelier-campaign-head .atelier-words{margin-top:12px}#web-story .web-chapter .vd-main.film{grid-template-columns:1fr!important}#web-story .atelier-tiles{gap:10px}#web-story .atelier-tiles figcaption{font-size:10px;letter-spacing:.08em}}
 @media(prefers-reduced-motion:reduce){#web-story .atelier-scene.atelier-enter .atelier-copy{animation:none}#web-story .atelier-tiles img{transition:none}}
+
+/* V24.1: classroom contrast, editorial display and group conclusion */
+#web-story #intro .atelier-product{--atelier-shadow:#303429;background:#303429;color:#fff3dd}
+#web-story #intro .atelier-product .atelier-copy{color:#fff3dd!important}
+#web-story #intro .atelier-product .atelier-title,#web-story #intro .atelier-product .atelier-kicker,#web-story #intro .atelier-product .atelier-words,#web-story #intro .atelier-product .atelier-link,#web-story #intro .atelier-product .atelier-credit{color:#fff3dd!important;opacity:1!important}
+#web-story #intro .atelier-product .atelier-visual img{background:#d8c3a6}
+#web-story #intro .atelier-product .atelier-visual:after{background:linear-gradient(90deg,#303429 0%,transparent 19%)}
+#web-story .atelier-hero .atelier-title{font-size:clamp(54px,6.7vw,118px);max-width:12ch}
+#web-story .atelier-hero .atelier-words{max-width:44ch;font:400 clamp(16px,1.35vw,23px)/1.55 Georgia,serif;letter-spacing:0;text-transform:none}
+#web-story .atelier-scene .atelier-link{padding:12px 0;min-height:44px;transition:opacity .2s ease}
+#web-story .atelier-scene .atelier-link:focus-visible{outline:2px solid currentColor;outline-offset:5px}
+#web-story #compare .vd-main.compare{background:#e9dfce;color:#27291f}
+#web-story #compare .vd-products{gap:clamp(12px,1.6vw,28px)}
+#web-story #compare .vd-product{border:0!important;border-bottom:2px solid #afa086!important;background:#e5d9c4;box-shadow:0 12px 20px #3c30200e;padding:0 10px 16px;transition:transform .3s ease}
+#web-story #compare .vd-product:hover{transform:translateY(-5px)}
+#web-story #compare .vd-product .vd-retail-photo{background:#fff;border:0;margin:0 -10px 8px;width:calc(100% + 20px)}
+#web-story #compare .vd-product .vd-retail-photo img{mix-blend-mode:normal!important;object-fit:contain!important}
+#web-story #compare .vd-product.vd-aesop-focus{background:#34382a;color:#fff3dd;border-bottom-color:#ad946b!important}
+#web-story #compare .vd-aesop-focus :is(small,b,.vd-variant,.vd-focus-tag){color:#fff3dd!important}
+#web-story #compare .vd-market-focus{border-top:1px solid #a79a82;padding-top:12px}
+#web-story .v9-value-signals>div{padding:15px 0;border-top:1px solid #a29177}
+#web-story .v9-value-signals strong{font-size:clamp(18px,1.6vw,28px)}
+#web-story #wl-11 .atelier-closing{--atelier-shadow:#24281e;background:#24281e;color:#fff3dd;min-height:calc(100vh - 64px)!important}
+#web-story #wl-11 .atelier-closing .atelier-copy{padding:clamp(28px,5vw,88px)}
+#web-story #wl-11 .atelier-closing .atelier-title{font-size:clamp(42px,4.7vw,86px);line-height:1.02;max-width:14ch}
+#web-story #wl-11 .atelier-closing .atelier-words{font:400 clamp(15px,1.1vw,20px)/1.5 Georgia,serif;letter-spacing:0;text-transform:none;max-width:45ch;margin-bottom:12px}
+#web-story .proposal-conclusion-summary{font:400 clamp(15px,1.12vw,21px)/1.5 Georgia,serif;max-width:48ch;margin:0 0 24px;color:#fff3dd}
+#web-story .proposal-conclusion-points{display:grid;grid-template-columns:1fr 1fr;gap:13px 20px;margin:0 0 18px;padding:0;list-style:none}
+#web-story .proposal-conclusion-points li{font:400 clamp(15px,1.2vw,22px)/1.3 Georgia,serif;border-bottom:1px solid #c8ae82;padding:0 0 10px;color:#fff3dd}
+#web-story #wl-11 .atelier-closing .atelier-credit{color:#f3e4ca;opacity:1}
+@media(max-width:850px){#web-story #intro .atelier-product .atelier-visual:after{background:linear-gradient(180deg,#303429,transparent 20%)}#web-story #wl-11 .atelier-closing{min-height:0!important}#web-story #compare .vd-product:hover{transform:none}}
+@media(prefers-reduced-motion:reduce){#web-story #compare .vd-product,#web-story .atelier-scene .atelier-link{transition:none!important}}
+
 </style>"""
 js="""<script id="atelier-realization-behavior-v24">
 (()=>{'use strict';
@@ -81,14 +114,19 @@ function init(){
  }
  function replace(host,scene,sec){const old=[...host.children];const archive=make('div','atelier-preserved');archive.hidden=true;archive.inert=true;old.forEach(e=>archive.append(e));host.append(scene,archive);sec.setAttribute('aria-labelledby',scene.querySelector('h1,h2').id)}
  const opening=$('site-opening');opening.classList.remove('voyage-opening','website-opening');opening.classList.add('atelier-opening-host');opening.style.cssText='display:block;padding:0;min-height:0';
- replace(opening,scene('hero','site-opening','atelier','Concept interior with warm shelves, amber bottles and a stone counter','Object & ritual','The everyday. The shared story.','Aesoap / Object & Ritual','Independent classroom concept · Beier Hu · Minji Jung · Minji Kim',['#intro','Explore the ritual ↓'],true),opening);
+ replace(opening,scene('hero','site-opening','atelier','Concept interior with warm shelves, amber bottles and a stone counter','Object & ritual','The art of everyday ritual.','From a familiar object to a platform for women’s voices.','Independent classroom concept · Beier Hu · Minji Jung · Minji Kim',['#intro','Explore the ritual ↓'],true),opening);
  const intro=$('intro'),chapter=intro.querySelector('.web-chapter'),old=chapter.querySelector('.vd-main');old.hidden=true;old.inert=true;
  const product=scene('product','intro','handwash','Concept amber hand wash bottle on stone with natural leaves','The product','Hand Wash','Cleanse / Care / Discover','Concept product image · Actual retailer comparison follows.',['#compare','Explore the comparison →']);chapter.prepend(product);intro.setAttribute('aria-labelledby',product.querySelector('h2').id);
  const lib=$('wl-1');lib.classList.add('atelier-library-host');replace(lib.querySelector('.wl-inner'),scene('library','wl-1','library','Concept reading room with timber bookshelves, books and a glowing lamp','The library','The Women’s Library.','Reading / Dialogue / Culture','Concept reading space · Original campaign images follow.',['#wl-3','Explore the library →']),lib);
  const campaign=$('wl-7');campaign.classList.add('atelier-campaign-host');const c=make('div','atelier-campaign'),head=make('div','atelier-campaign-head'),copy=make('div');const h=make('h2','atelier-title','Voices in Every Neighborhood.');h.id='atelier-heading-wl-7';copy.append(make('p','atelier-kicker','The campaign'),h);head.append(copy,make('p','atelier-words','People / Place / Story'));const tiles=make('div','atelier-tiles');
  [['read','Books in warm sunlight','READ · Free reading list','#wl-8'],['care','Hands holding a concept amber bottle','WATCH · Local writers','#wl-8'],['share','Leaves and shadows on stone','JOIN · Events & feedback','#wl-9']].forEach(([name,alt,label,href])=>{const f=make('figure'),a=make('a','atelier-tile-image');a.href=href;a.setAttribute('aria-label',label);const im=make('img');im.src='media/v24-'+name+'.jpg';im.alt=alt;im.loading='lazy';im.decoding='async';a.append(im);f.append(a,make('figcaption','',label));tiles.append(f)});
  c.append(head,tiles,make('p','atelier-credit','Proposed campaign · Concept illustrations, not documentary photographs'));replace(campaign.querySelector('.wl-inner'),c,campaign);
- const closing=$('wl-11');closing.classList.add('atelier-closing-host');replace(closing.querySelector('.wl-inner'),scene('closing','wl-11','closing','Concept ceramic vase, books and warm stone wall','Object & ritual','Aesoap.','Beier Hu / Minji Jung / Minji Kim','Thank you. · Independent classroom proposal.',['#site-opening','Back to the beginning ↑']),closing);
+ const closing=$('wl-11');closing.classList.add('atelier-closing-host');replace(closing.querySelector('.wl-inner'),scene('closing','wl-11','closing','Concept ceramic vase, books and warm stone wall','11 / The proposal','Her Stories, Closer to Home','Aesop’s Women’s Library uses books, digital storytelling, and audience participation to highlight women’s voices.','Thank you · Beier Hu / Minji Jung / Minji Kim · Independent classroom proposal.',['#site-opening','Back to the beginning ↑']),closing);
+ const closingCopy=closing.querySelector('.atelier-closing .atelier-copy');
+ const summary=make('p','proposal-conclusion-summary','Our proposal builds on this approach by making local writers and online participation more accessible.');
+ const points=make('ul','proposal-conclusion-points');
+ ['Local writers','Online reading lists','Neighborhood events','Accessibility'].forEach(t=>points.append(make('li','',t)));
+ closingCopy.querySelector('.atelier-words').after(summary,points);
  const nav=document.querySelector('body > header');nav.querySelector('.brand').textContent='Aesoap';const labels={'#intro':'Ritual','#compare':'Compare','#retail':'Story','#parody':'Film','#wl-1':'Library','#wl-7':'Campaign'};for(const a of nav.querySelectorAll('nav a')){if(labels[a.getAttribute('href')])a.textContent=labels[a.getAttribute('href')]}
  document.body.classList.add('atelier-realized');
  if('IntersectionObserver'in window){const observer=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('atelier-enter');observer.unobserve(e.target)}}),{threshold:.18});document.querySelectorAll('.atelier-scene').forEach(e=>observer.observe(e))}
