@@ -30,3 +30,15 @@ User approved the Instagram editorial lifestyle direction and requested moving f
 - HERO: Separate distinct angle of the approved concept pack, gentle practical sunlight and a single subtle camera movement. No repeated reference frame from other scenes.
 
 Integration candidate: preserve the deployed main film and its exact dialogue/subtitles; review the complete independent advertising insert before appending or presenting it in the final website. No generation or merge until authorization and actual asset gates are satisfied. Current state: style confirmed, image-to-video not submitted, visual/temporal/audio review pending.
+
+## V53 source acquisition — candidate list, not approved media
+V52 local preview remains the editing baseline; V48 remains deployed. No generative calls authorized unless unlimited is verified. Do not use ordinary credits. New candidates are distinct catalog IDs from the previously documented V48 latte (5928820), sled (4944663), and wash (5422179), but perceptual identity and complete ancestry still require actual-file inspection.
+
+| Candidate | Pexels page | Intended role |
+| --- | --- | --- |
+| 8295304 | https://www.pexels.com/video/a-person-pouring-syrup-on-the-milk-8295304/ | Matcha poured into milk; portrait source, check landscape crop and visible ice. |
+| 4944811 | https://www.pexels.com/video/couple-working-out-at-the-gym-4944811/ | Alternate sled clip, same creator as old shot: reject if same setup/recording looks repetitive or lacks clear equipment. |
+| 5975251 | https://www.pexels.com/video/a-woman-walking-on-the-sidewalk-while-drinking-her-coffee-drink-5975251/ | Landscape urban walk; verify actual location and not a product endorsement. |
+| 10574228 | https://www.pexels.com/video/washing-hand-in-bathroom-sink-10574228/ | Close-up handwashing; verify aesthetic and physical action. |
+
+License https://www.pexels.com/license/ permits edited illustrative footage; do not imply endorsement. Product pack must be separately verified against locked Aesoap reference. Download endpoints not accessible from current editing environment; actual media not acquired or inspected. No source admitted, no output rendered, no integration, no workflow triggered. Keep new clips distinct from main film, and block if actual reference/rights/quality evidence is missing.
