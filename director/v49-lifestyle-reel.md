@@ -19,3 +19,14 @@ Use different source recordings for every shot and no V48 source reuse. No still
 - Use only verified unlimited generation if available; otherwise no generative jobs, no ordinary credits. Non-generative stock editing permitted only with inspected licensed media.
 - Build standalone candidate and compare against approved references, review physical actions, product spelling and full sound. 1920×1080 landscape, 24 fps candidate, no synthetic product label. No duplicate shot assets.
 - Keep V48 intact until separate candidate is accepted; inspect desktop website and final media before integration. No claim of completion based on this brief.
+
+## Confirmed visual direction / image-to-video handoff
+User approved the Instagram editorial lifestyle direction and requested moving footage based on the reference concept collage, then integration into the film. Treat this as style approval only, not approval of exact product packaging or actor identity. Do not use the collage as a literal initial frame or animate its panel borders or central text. Prepare distinct clean, full-width shot references when the authorized engine is available. Each task has one core action, no captions generated in pixels, and no copied HYROX signage or implication of sponsorship. English shot directions:
+
+- LATTE: Macro side view of iced green matcha swirling slowly into pale milk in a clear glass, subtle ice motion, realistic refraction and condensation, sunlight across natural stone, slow controlled camera drift.
+- TRAINING: Low three-quarter tracking of an adult athlete driving a visibly weighted sled forward in a real-looking training space, grounded feet and hands on both poles, no invented event signage.
+- STREET: An adult woman in understated neutral city clothes walks naturally along a Manhattan sidewalk, light wind, believable background motion, gentle tracking, no copied celebrity identity.
+- RITUAL: Close-up of hands naturally washing beneath a flowing faucet, physically coherent lather and droplets, warm stone, no product substitution. Product action and hero require the separately verified approved Aesoap pack reference; lock geometry and typography.
+- HERO: Separate distinct angle of the approved concept pack, gentle practical sunlight and a single subtle camera movement. No repeated reference frame from other scenes.
+
+Integration candidate: preserve the deployed main film and its exact dialogue/subtitles; review the complete independent advertising insert before appending or presenting it in the final website. No generation or merge until authorization and actual asset gates are satisfied. Current state: style confirmed, image-to-video not submitted, visual/temporal/audio review pending.
