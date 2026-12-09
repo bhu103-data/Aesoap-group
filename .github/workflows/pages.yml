@@ -1,7 +1,10 @@
-name: Deploy Aesoap presentation
+name: Deploy verified Aesoap release
 on:
   push:
     branches: [main]
+    paths:
+      - aesoap-release.json
+      - 'aesoap-release-v*.part*'
   workflow_dispatch:
 permissions:
   contents: read
@@ -12,583 +15,58 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Extract presentation
+      - name: Verify and assemble approved release without re-rendering film
         run: |
-          mkdir -p site
-          unzip -q Aesop_Group_Web_Ready_Updated.zip -d site
-          test -s site/index.html
-          touch site/.nojekyll
-      - name: Render smooth transformation video
-        run: |
-          command -v ffmpeg >/dev/null || (sudo apt-get update && sudo apt-get install -y ffmpeg)
-          python3 scripts/motion_v6.py site
-          test -s site/media/transformation-v6-60fps.mp4
-          ffprobe -v error -select_streams v:0 -show_entries stream=r_frame_rate,duration,nb_frames -of json site/media/transformation-v6-60fps.mp4
-      - name: Apply editorial refinement and verify original retailer photo files
-        run: |
-          python3 scripts/polish_v7.py site --fetch
           python3 - <<'PY'
-          from pathlib import Path
-          import re,json
-          p=Path('site')
-          s=(p/'index.html').read_text()
-          assert 'editorial-v7' in s and 'vdIndex' in s
-          manifest=json.loads((p/'media/retailer-v7-sources.json').read_text())
-          assert len(manifest)==5
-          for source,photo in manifest.items():
-              assert (p/photo).read_bytes()[:3]==b'\xff\xd8\xff'
-              assert photo in s
-          assert len(re.findall(r'<template[^>]+id="wl-original-\d+"',s))==11
-          print('Five cached retailer JPEGs and eleven original slides verified')
-          PY
-      - name: Add verified brand story and retain presentation structure
-        run: |
-          python3 scripts/brand_story_v8.py site
-          python3 - <<'PY'
-          from pathlib import Path
-          import re,json
-          s=Path('site/index.html').read_text()
-          slides=json.loads(re.search(r'const slides=(\[.*?\]), \$=id',s,re.S).group(1))
-          assert len(slides)==19 and sum(x['dur'] for x in slides)==720
-          assert 'brand-story-v8' in s and 'social-v7' in s
-          assert len(re.findall(r'<template[^>]+id="wl-original-\d+"',s))==11
-          print('19 scenes, 720 seconds, 11 original group slides retained')
-          PY
-      - name: Refine original product narrative
-        run: |
-          cp site/index.html /tmp/aesop-before-v9.html
-          python3 scripts/product_story_v9.py site
-          python3 - <<'PY'
-          import re,json
-          from pathlib import Path
-          a=Path('/tmp/aesop-before-v9.html').read_text()
-          b=Path('site/index.html').read_text()
-          def slides(s):
-              return json.loads(re.search(r'const slides=(\[.*?\]), \$=id',s,re.S).group(1))
-          x,y=slides(a),slides(b)
-          assert len(y)==19 and sum(z['dur'] for z in y)==720 and x[8:]==y[8:]
-          assert re.findall(r'<template[^>]+id="wl-original-\d+".*?</template>',a,re.S)==re.findall(r'<template[^>]+id="wl-original-\d+".*?</template>',b,re.S)
-          for i,j in enumerate(re.findall(r'<script\b[^>]*>(.*?)</script>',b,re.S)):
-              if 'const slides=' in j: Path('/tmp/aesop-deck-v9.js').write_text(j)
-          assert 'product-story-v9' in b
-          print('Original group slides, timing and templates unchanged')
-          PY
-          node --check /tmp/aesop-deck-v9.js
-      - name: Edit original film and remove standalone animation page
-        run: |
-          cp site/index.html /tmp/aesop-before-v10.html
-          python3 scripts/film_first_v10.py site
-          ffprobe -v error -show_entries stream=codec_name,width,height,r_frame_rate,duration -of compact site/media/price-paradox-v10.mp4
-          python3 - <<'PY'
-          from pathlib import Path
-          import re,json
-          a=Path('/tmp/aesop-before-v10.html').read_text()
-          b=Path('site/index.html').read_text()
-          def slides(s):
-              return json.loads(re.search(r'const slides=(\[.*?\]), \$=id',s,re.S).group(1))
-          x,y=slides(a),slides(b)
-          assert len(y)==18 and sum(z['dur'] for z in y)==720 and y[7]['start']==240
-          assert not any(z['kind']=='morph' for z in y)
-          assert all({k:v for k,v in old.items() if k!='k'}=={k:v for k,v in new.items() if k not in ('k','legacyScene')} for old,new in zip(x[8:],y[7:]))
-          assert re.findall(r'<template[^>]+id="wl-original-\d+".*?</template>',a,re.S)==re.findall(r'<template[^>]+id="wl-original-\d+".*?</template>',b,re.S)
-          Path('/tmp/aesop-deck-v10.js').write_text(next(j for j in re.findall(r'<script\b[^>]*>(.*?)</script>',b,re.S) if 'const slides=' in j))
-          print('18 scenes, group content unchanged, 720 seconds')
-          PY
-          node --check /tmp/aesop-deck-v10.js
-      - name: Polish film soundtrack and chapter navigation
-        run: |
-          python3 scripts/film_polish_v11.py site
-          ffprobe -v error -show_entries stream=codec_name,duration,nb_frames -of compact site/media/price-paradox-v11.mp4
-          python3 - <<'PY'
-          from pathlib import Path
-          import re,json
-          s=Path('site/index.html').read_text()
-          slides=json.loads(re.search(r'const slides=(\[.*?\]), \$=id',s,re.S).group(1))
-          assert len(slides)==18 and sum(z['dur'] for z in slides)==720
-          assert not any(z['kind']=='morph' for z in slides)
-          assert len(re.findall(r'<template[^>]+id="wl-original-\d+"',s))==11
-          assert 'film-polish-v11' in s
-          Path('/tmp/aesop-deck-v11.js').write_text(next(j for j in re.findall(r'<script\b[^>]*>(.*?)</script>',s,re.S) if 'const slides=' in j))
-          PY
-          node --check /tmp/aesop-deck-v11.js
-      - name: Migrate proposal into scroll-first website
-        run: |
-          cp site/index.html /tmp/aesop-before-v12.html
-          python3 scripts/website_first_v12.py site
-          python3 - <<'PY'
-          from pathlib import Path
-          import re,json
-          a=Path('/tmp/aesop-before-v12.html').read_text()
-          b=Path('site/index.html').read_text()
-          def slides(s):
-              return json.loads(re.search(r'const slides=(\[.*?\]), \$=id',s,re.S).group(1))
-          assert slides(a)==slides(b) and len(slides(b))==18
-          assert re.findall(r'<template[^>]+id="wl-original-\d+".*?</template>',a,re.S)==re.findall(r'<template[^>]+id="wl-original-\d+".*?</template>',b,re.S)
-          assert 'website-first-v12' in b and 'site-opening' in b
-          Path('/tmp/aesop-deck-v12.js').write_text(next(j for j in re.findall(r'<script\b[^>]*>(.*?)</script>',b,re.S) if 'const slides=' in j))
-          print('18 projection scenes, complete group templates and scroll-first website retained')
-          PY
-          node --check /tmp/aesop-deck-v12.js
-      - name: Remove obsolete animation and retain one film
-        run: |
-          python3 scripts/single_film_v13.py site
-          python3 - <<'PY'
-          from pathlib import Path
-          import re,json
-          s=Path('site/index.html').read_text()
-          assert not any(x in s for x in ['id="transformation"','id="compatAnimation"','data-film=','media/6f95781b3108587fccd4.mp4'])
-          slides=json.loads(re.search(r'const slides=(\[.*?\]), \$=id',s,re.S).group(1))
-          assert len(slides)==18 and not any(z['kind']=='morph' for z in slides)
-          assert len(re.findall(r'<template[^>]+id="wl-original-\d+"',s))==11
-          assert Path('site/media/price-paradox-v11.mp4').is_file()
-          PY
-      - name: Polish website navigation and opening
-        run: |
-          sha256sum site/media/price-paradox-v11.mp4 > /tmp/film-approved.sha
-          python3 scripts/website_polish_v14.py site
-          sha256sum -c /tmp/film-approved.sha
-          python3 - <<'PY'
-          from pathlib import Path
-          import re,json
-          s=Path('site/index.html').read_text()
-          assert 'website-polish-v14' in s and 'opening-chapters' in s
-          assert 'id="transformation"' not in s and 'id="compatAnimation"' not in s
-          assert len(re.findall(r'<template[^>]+id="wl-original-\d+"',s))==11
-          slides=json.loads(re.search(r'const slides=(\[.*?\]), \$=id',s,re.S).group(1))
-          assert len(slides)==18 and sum(x['dur'] for x in slides)==720
-          PY
-      - name: Add branded scroll micro-interaction
-        run: |
-          sha256sum site/media/price-paradox-v11.mp4 > /tmp/film-v15.sha
-          python3 scripts/scroll_ritual_v15.py site
-          sha256sum -c /tmp/film-v15.sha
-          python3 - <<'PY'
-          from pathlib import Path
-          s=Path('site/index.html').read_text()
-          assert 'scroll-ritual-v15' in s and 'ritual-scroll-cursor' in s
-          assert 'id="transformation"' not in s and 'id="compatAnimation"' not in s
-          assert s.count('id="ritual-scroll-cursor"')==1
-          PY
-      - name: Master the approved film for desktop projection
-        run: |
-          python3 scripts/film_master_v16.py site
-          ffprobe -v error -show_entries stream=codec_name,width,height,r_frame_rate,duration,nb_frames -of compact site/media/price-paradox-v16.mp4
-          python3 - <<'PY'
-          from pathlib import Path
-          s=Path('site/index.html').read_text()
-          assert 'Film Master V16' in s and 'scroll-ritual-v15' in s
-          assert s.count('media/price-paradox-v16.mp4')==3
-          assert 'id="transformation"' not in s
-          PY
-      - name: Finish the film and retypeset original captions
-        run: |
-          python3 scripts/cinema_caption_v17.py site
-          ffmpeg -v error -xerror -i site/media/price-paradox-v17.mp4 -f null -
-          python3 - <<'PY'
-          from pathlib import Path
-          s=Path('site/index.html').read_text()
-          assert 'Cinema Edition V17' in s and 'scroll-ritual-v15' in s
-          assert s.count('media/price-paradox-v17.mp4')==3
-          assert 'id="transformation"' not in s
-          PY
-      - name: Apply visual-first website layouts
-        run: |
-          cp site/index.html /tmp/before-v18.html
-          sha256sum site/media/price-paradox-v17.mp4 > /tmp/v18-film.sha
-          python3 scripts/visual_editorial_v18.py site
-          sha256sum -c /tmp/v18-film.sha
-          python3 - <<'PY'
-          from pathlib import Path
-          import re,json
-          a=Path('/tmp/before-v18.html').read_text()
-          b=Path('site/index.html').read_text()
-          def slides(s):
-              return json.loads(re.search(r'const slides=(\[.*?\]), \$=id',s,re.S).group(1))
-          assert slides(a)==slides(b)
-          assert re.findall(r'<section[^>]+id="wl-\d+".*?</section>',a,re.S)==re.findall(r'<section[^>]+id="wl-\d+".*?</section>',b,re.S)
-          assert 'visual-editorial-v18' in b and 'id="transformation"' not in b
-          PY
-      - name: Match projection mode to the visual website
-        run: |
-          cp site/index.html /tmp/before-v19.html
-          sha256sum site/media/price-paradox-v17.mp4 > /tmp/v19-film.sha
-          python3 scripts/visual_projection_v19.py site
-          sha256sum -c /tmp/v19-film.sha
-          python3 - <<'PY'
-          from pathlib import Path
-          import re,json
-          a=Path('/tmp/before-v19.html').read_text()
-          b=Path('site/index.html').read_text()
-          def slides(s):
-              return json.loads(re.search(r'const slides=(\[.*?\]), \$=id',s,re.S).group(1))
-          assert slides(a)==slides(b)
-          assert re.findall(r'<section[^>]+id="wl-\d+".*?</section>',a,re.S)==re.findall(r'<section[^>]+id="wl-\d+".*?</section>',b,re.S)
-          assert 'visual-projection-v19' in b and 'id="transformation"' not in b
-          PY
-      - name: Center subtitles and enable native website presentation
-        run: |
-          python3 -c 'import PIL' || (sudo apt-get update && sudo apt-get install -y python3-pil)
-          cp site/index.html /tmp/before-v20.html
-          python3 scripts/website_present_v20.py site
-          ffmpeg -v error -xerror -i site/media/price-paradox-v20.mp4 -f null -
-          python3 - <<'PY'
-          from pathlib import Path
-          import re,json
-          a=Path('/tmp/before-v20.html').read_text()
-          b=Path('site/index.html').read_text()
-          def slides(s):
-              return json.loads(re.search(r'const slides=(\[.*?\]), \$=id',s,re.S).group(1))
-          assert slides(a)==slides(b)
-          assert re.findall(r'<section[^>]+id="wl-\d+".*?</section>',a,re.S)==re.findall(r'<section[^>]+id="wl-\d+".*?</section>',b,re.S)
-          assert b.count('media/price-paradox-v20.mp4')==3
-          assert 'website-present-v20' in b and 'id="transformation"' not in b
-          PY
-      - name: Finalize standalone brand website
-        run: |
-          cp site/index.html /tmp/before-v21.html
-          sha256sum site/media/price-paradox-v20.mp4 > /tmp/v21-film.sha
-          python3 scripts/final_website_v21.py site
-          sha256sum -c /tmp/v21-film.sha
-          python3 - <<'PY'
-          from pathlib import Path
-          import re,json
-          a=Path('/tmp/before-v21.html').read_text()
-          b=Path('site/index.html').read_text()
-          def slides(s):
-              return json.loads(re.search(r'const slides=(\[.*?\]), \$=id',s,re.S).group(1))
-          assert slides(a)==slides(b)
-          assert re.findall(r'<section[^>]+id="wl-\d+".*?</section>',a,re.S)==re.findall(r'<section[^>]+id="wl-\d+".*?</section>',b,re.S)
-          assert 'final-website-v21' in b and 'id="web-presentation-controls"' not in b
-          assert 'id="transformation"' not in b and b.count('media/price-paradox-v20.mp4')==3
-          PY
-      - name: Refine library editorial and site performance
-        run: |
-          sha256sum site/media/price-paradox-v20.mp4 > /tmp/v22-film.sha
-          python3 scripts/library_editorial_v22.py site
-          sha256sum -c /tmp/v22-film.sha
-          python3 - <<'PY'
-          from pathlib import Path
-          s=Path('site/index.html').read_text()
-          assert 'library-editorial-v22' in s and 'id="web-presentation-controls"' not in s
-          assert 'id="transformation"' not in s and s.count('media/price-paradox-v20.mp4')==3
-          PY
-      - name: Apply the sensory editorial design
-        run: |
-          sha256sum site/media/price-paradox-v20.mp4 > /tmp/v23-film.sha
-          python3 scripts/sensory_voyage_v23.py site
-          sha256sum -c /tmp/v23-film.sha
-          python3 - <<'PY'
-          from pathlib import Path
-          s=Path('site/index.html').read_text()
-          assert 'sensory-voyage-v23' in s and 'id="web-presentation-controls"' not in s
-          assert 'id="transformation"' not in s and s.count('media/price-paradox-v20.mp4')==3
-          PY
-      - name: Apply the approved atmospheric backgrounds and website layout
-        run: |
-          sha256sum site/media/price-paradox-v20.mp4 > /tmp/v24-film.sha
-          python3 scripts/atelier_realization_v24.py site
-          sha256sum -c /tmp/v24-film.sha
-          python3 - <<'PY'
-          from pathlib import Path
-          s=Path('site/index.html').read_text()
-          assert 'atelier-realization-v24' in s and 'id="web-presentation-controls"' not in s
-          assert 'id="transformation"' not in s and s.count('media/price-paradox-v20.mp4')==3
-          assert len(list(Path('site/media').glob('v24-*.jpg')))==7
-          PY
-      - name: Replace duplicated visible imagery
-        run: |
-          sha256sum site/media/price-paradox-v20.mp4 > /tmp/v25-film.sha
-          python3 scripts/unique_imagery_v25.py site
-          sha256sum -c /tmp/v25-film.sha
-          python3 - <<'PY'
-          from pathlib import Path
-          s=Path('site/index.html').read_text()
-          assert 'unique-imagery-v25' in s
-          assert 'id="web-presentation-controls"' not in s
-          assert s.count('media/price-paradox-v20.mp4')==3
-          assert len(list(Path('site/media').glob('v25-*')))==3
-          PY
-      - name: Add photo cutaways to the final short film
-        run: |
-          python3 scripts/film_photo_cutaways_v26.py site
-          ffmpeg -v error -xerror -i site/media/price-paradox-v26.mp4 -f null -
-          python3 - <<'PY'
-          from pathlib import Path
-          s=Path('site/index.html').read_text()
-          assert 'photo-cutaways-v26' in s and 'id="web-presentation-controls"' not in s
-          assert 'id="transformation"' not in s and s.count('media/price-paradox-v26.mp4')==3
-          assert Path('site/media/film-photo-credits-v26.txt').is_file()
-          PY
-      - name: Refine the cinematic photo inserts
-        run: |
-          python3 scripts/film_motion_v27.py site
-          ffmpeg -v error -xerror -i site/media/price-paradox-v27.mp4 -f null -
-          python3 - <<'PY'
-          from pathlib import Path
-          s=Path('site/index.html').read_text()
-          assert 'photo-motion-v27' in s and 'id="web-presentation-controls"' not in s
-          assert s.count('media/price-paradox-v27.mp4')==3
-          assert 'id="transformation"' not in s
-          assert Path('site/media/film-photo-credits-v26.txt').is_file()
-          PY
-      - name: Build and verify the director cut
-        run: |
-          python3 scripts/director_cut_v28.py site
-          ffmpeg -v error -xerror -i site/media/price-paradox-v28.mp4 -f null -
-          python3 - <<'PY'
-          from pathlib import Path
-          s=Path('site/index.html').read_text()
-          assert 'director-cut-v28' in s and 'id="web-presentation-controls"' not in s
-          assert s.count('media/price-paradox-v28.mp4')==3
-          assert 'id="transformation"' not in s
-          assert Path('site/media/director-cut-v28.json').is_file()
-          PY
-      - name: Render dialogue-driven animation and aligned subtitles
-        run: |
-          python3 scripts/director_animation_v30.py site
-          ffmpeg -v error -xerror -i site/media/price-paradox-v30.mp4 -f null -
-          python3 - <<'PY'
-          from pathlib import Path
-          import json
-          s=Path('site/index.html').read_text()
-          assert 'director-animation-v30' in s and 'id="web-presentation-controls"' not in s
-          assert s.count('media/price-paradox-v30.mp4')==3
-          assert 'id="transformation"' not in s
-          q=json.loads(Path('site/media/director-animation-v30.json').read_text())
-          assert len(q['captions'])==28 and q['duration']==48.55
-          assert Path('site/media/price-paradox-v30.vtt').is_file()
-          PY
-      - name: Correct audio synchronization and render remaining visual beats
-        run: |
-          python3 -c "import numpy" || python3 -m pip install --break-system-packages numpy
-          python3 scripts/director_sync_v31.py site
-          ffmpeg -v error -xerror -i site/media/price-paradox-v31.mp4 -f null -
-          python3 - <<'PY'
-          from pathlib import Path
-          import json
-          s=Path('site/index.html').read_text()
-          assert s.count('media/price-paradox-v31.mp4')==3 and 'director-sync-v31' in s
-          assert 'id="web-presentation-controls"' not in s and 'id="transformation"' not in s
-          q=json.loads(Path('site/media/director-sync-v31.json').read_text())
-          assert abs(q['source_audio_lag_after']-2.5)<.025 and q['audio_correlation_after']>.9
-          PY
-      - name: Assemble three-act cinematic structure
-        run: |
-          python3 scripts/cinematic_structure_v32.py site
-          ffmpeg -v error -xerror -i site/media/price-paradox-v32.mp4 -f null -
-          python3 - <<'PY'
-          from pathlib import Path
-          import json
-          s=Path('site/index.html').read_text()
-          assert s.count('media/price-paradox-v32.mp4')==3 and 'cinematic-structure-v32' in s
-          assert 'id="web-presentation-controls"' not in s and 'id="transformation"' not in s
-          q=json.loads(Path('site/media/cinematic-structure-v32.json').read_text())
-          assert [a['frames'] for a in q['acts']]==[[0,211],[211,758],[758,971]]
-          PY
-      - name: Integrate verified live-action cinematic footage
-        run: |
-          python3 scripts/cinematic_live_action_v33.py site
-          ffmpeg -v error -xerror -i site/media/price-paradox-v33.mp4 -f null -
-          python3 - <<'PY'
-          from pathlib import Path
-          import json
-          s=Path('site/index.html').read_text()
-          assert s.count('media/price-paradox-v33.mp4')==3 and 'cinematic-live-action-v33' in s
-          assert 'id="web-presentation-controls"' not in s and 'id="transformation"' not in s
-          q=json.loads(Path('site/media/cinematic-live-action-v33.json').read_text())
-          assert len(q['source_hashes'])==4 and q['duration']==48.55
-          PY
-      - name: Render product-led cinematic director cut
-        run: |
-          python3 scripts/product_cinema_v35.py site
-          ffmpeg -v error -xerror -i site/media/price-paradox-v35.mp4 -f null -
-          python3 - <<'PY'
-          from pathlib import Path
-          import json
-          s=Path('site/index.html').read_text()
-          assert s.count('media/price-paradox-v35.mp4')==3 and 'product-cinema-v35' in s
-          assert 'id="web-presentation-controls"' not in s and 'id="transformation"' not in s
-          q=json.loads(Path('site/media/product-cinema-v35.json').read_text())
-          assert q['duration']==48.55
-          assert Path('site/media/price-paradox-v35.jpg').is_file()
-          PY
-      - name: Render physical-label cinematic finale
-        run: |
-          python3 scripts/physical_label_v36.py site
-          ffmpeg -v error -xerror -i site/media/price-paradox-v36.mp4 -f null -
-          python3 - <<'PY'
-          from pathlib import Path
-          import json
-          s=Path('site/index.html').read_text()
-          assert s.count('media/price-paradox-v36.mp4')==3 and 'physical-label-v36' in s
-          assert 'id="web-presentation-controls"' not in s and 'id="transformation"' not in s
-          q=json.loads(Path('site/media/physical-label-v36.json').read_text())
-          assert q['duration']==48.55
-          assert Path('site/media/price-paradox-v36.jpg').is_file()
-          PY
-      - name: Refine the buyer hesitation sequence
-        run: |
-          python3 scripts/buyer_hesitation_v37.py site
-          ffmpeg -v error -xerror -i site/media/price-paradox-v37.mp4 -f null -
-          python3 - <<'PY'
-          from pathlib import Path
-          import json
-          s=Path('site/index.html').read_text()
-          assert s.count('media/price-paradox-v37.mp4')==3 and 'buyer-hesitation-v37' in s
-          assert 'id="web-presentation-controls"' not in s and 'id="transformation"' not in s
-          q=json.loads(Path('site/media/buyer-hesitation-v37.json').read_text())
-          assert q['duration']==48.55 and q['question_frames']==[218,240]
-          PY
-      - name: Render buyer-question live-action montage
-        run: |
-          python3 scripts/buyer_montage_v38.py site
-          ffmpeg -v error -xerror -i site/media/price-paradox-v38.mp4 -f null -
-          python3 - <<'PY'
-          from pathlib import Path
-          import json
-          s=Path('site/index.html').read_text()
-          assert s.count('media/price-paradox-v38.mp4')==3 and 'buyer-montage-v38' in s
-          assert 'id="web-presentation-controls"' not in s and 'id="transformation"' not in s
-          q=json.loads(Path('site/media/buyer-montage-v38.json').read_text())
-          assert q['duration']==48.55 and q['edited_frames']==[[224,248],[248,297]]
-          PY
-      - name: Finish full-film grade, animation and captions
-        run: |
-          python3 scripts/cinematic_finish_v39.py site
-          ffmpeg -v error -xerror -i site/media/price-paradox-v39.mp4 -f null -
-          python3 - <<'PY'
-          from pathlib import Path
-          import json
-          s=Path('site/index.html').read_text()
-          assert s.count('media/price-paradox-v39.mp4')==3 and 'cinematic-finish-v39' in s
-          assert 'id="web-presentation-controls"' not in s and 'id="transformation"' not in s
-          q=json.loads(Path('site/media/cinematic-finish-v39.json').read_text())
-          assert q['duration']==48.55 and len(q['captions'])==28 and q['extended_cues']==5
-          PY
-      - name: Render cinematic live-action continuity
-        run: |
-          python3 scripts/cinematic_continuity_v40.py site
-          ffmpeg -v error -xerror -i site/media/price-paradox-v40.mp4 -f null -
-          python3 - <<'PY'
-          from pathlib import Path
-          import json
-          s=Path('site/index.html').read_text()
-          assert s.count('media/price-paradox-v40.mp4')==3 and 'cinematic-continuity-v40' in s
-          assert 'id="web-presentation-controls"' not in s and 'id="transformation"' not in s
-          q=json.loads(Path('site/media/cinematic-continuity-v40.json').read_text())
-          assert q['duration']==48.55 and len(q['source_hashes'])==3
-          PY
-      - name: Render motion-led opening and revised subtitle phrases
-        run: |
-          python3 scripts/opening_cinema_v41.py site
-          ffmpeg -v error -xerror -i site/media/price-paradox-v41.mp4 -f null -
-          python3 - <<'PY'
-          from pathlib import Path
-          import json
-          s=Path('site/index.html').read_text()
-          assert s.count('media/price-paradox-v41.mp4')==3 and 'opening-cinema-v41' in s
-          assert 'id="web-presentation-controls"' not in s and 'id="transformation"' not in s
-          q=json.loads(Path('site/media/opening-cinema-v41.json').read_text())
-          assert q['duration']==48.55 and len(q['captions'])==28 and len(q['source_hashes'])==2
-          PY
-      - name: Render the non-destructive product match cut
-        run: |
-          python3 scripts/product_matchcut_v42.py site
-          ffmpeg -v error -xerror -i site/media/price-paradox-v42.mp4 -f null -
-          python3 - <<'PY'
-          from pathlib import Path
-          import json
-          s=Path('site/index.html').read_text()
-          assert s.count('media/price-paradox-v42.mp4')==3 and 'product-matchcut-v42' in s
-          assert 'id="web-presentation-controls"' not in s and 'id="transformation"' not in s
-          q=json.loads(Path('site/media/product-matchcut-v42.json').read_text())
-          assert q['duration']==48.55 and q['unchanged_decoded_frames']==783
-          PY
-      - name: Render cinematic ritual continuity
-        run: |
-          python3 scripts/ritual_continuity_v43.py site
-          ffmpeg -v error -xerror -i site/media/price-paradox-v43.mp4 -f null -
-          python3 - <<'PY'
-          from pathlib import Path
-          import json
-          s=Path('site/index.html').read_text()
-          assert s.count('media/price-paradox-v43.mp4')==3 and 'ritual-continuity-v43' in s
-          assert 'id="web-presentation-controls"' not in s and 'id="transformation"' not in s
-          q=json.loads(Path('site/media/ritual-continuity-v43.json').read_text())
-          assert q['duration']==48.55 and q['unchanged_decoded_frames']==728
-          PY
-      - name: Render tactile product hero reveal
-        run: |
-          python3 scripts/hero_reveal_v44.py site
-          ffmpeg -v error -xerror -i site/media/price-paradox-v44.mp4 -f null -
-          python3 - <<'PY'
-          from pathlib import Path
-          import json
-          s=Path('site/index.html').read_text()
-          assert s.count('media/price-paradox-v44.mp4')==3 and 'hero-reveal-v44' in s
-          assert 'id="web-presentation-controls"' not in s and 'id="transformation"' not in s
-          q=json.loads(Path('site/media/hero-reveal-v44.json').read_text())
-          assert q['duration']==48.55 and q['unchanged_decoded_frames']==831
-          PY
-      - name: Render the tactile naming payoff
-        run: |
-          python3 scripts/tactile_payoff_v45.py site
-          ffmpeg -v error -xerror -i site/media/price-paradox-v45.mp4 -f null -
-          python3 - <<'PY'
-          from pathlib import Path
-          import json
-          s=Path('site/index.html').read_text()
-          assert s.count('media/price-paradox-v45.mp4')==3 and 'tactile-payoff-v45' in s
-          assert 'id="web-presentation-controls"' not in s and 'id="transformation"' not in s
-          q=json.loads(Path('site/media/tactile-payoff-v45.json').read_text())
-          assert q['duration']==48.55 and q['unchanged_decoded_frames']==758
-          PY
-      - name: Render continuous opening and refined captions
-        run: |
-          python3 scripts/opening_continuity_v46.py site
-          ffmpeg -v error -xerror -i site/media/price-paradox-v46.mp4 -f null -
-          python3 - <<'PY'
-          from pathlib import Path
-          import json
-          s=Path('site/index.html').read_text()
-          assert s.count('media/price-paradox-v46.mp4')==3 and 'opening-continuity-v46' in s
-          assert 'id="web-presentation-controls"' not in s and 'id="transformation"' not in s
-          q=json.loads(Path('site/media/opening-continuity-v46.json').read_text())
-          assert q['duration']==48.55 and q['unchanged_decoded_frames']==783 and len(q['captions'])==28
-          PY
-      - name: Render corrected Matcha and HYROX-style lifestyle shots
-        run: |
-          python3 scripts/matcha_hyrox_v47.py site
-          ffmpeg -v error -xerror -i site/media/price-paradox-v47.mp4 -f null -
-          python3 - <<'PY'
-          from pathlib import Path
-          import json
-          s=Path('site/index.html').read_text()
-          assert s.count('media/price-paradox-v47.mp4')==3 and 'matcha-hyrox-v47' in s
-          assert 'id="web-presentation-controls"' not in s and 'id="transformation"' not in s
-          q=json.loads(Path('site/media/matcha-hyrox-v47.json').read_text())
-          assert q['duration']==48.55 and q['unchanged_decoded_frames']==831
-          PY
-      - name: Render cafe iced matcha latte insert
-        run: |
-          python3 scripts/matcha_latte_v48.py site
-          ffmpeg -v error -xerror -i site/media/price-paradox-v48.mp4 -f null -
-          python3 - <<'PY'
-          from pathlib import Path
-          import json
-          s=Path('site/index.html').read_text()
-          assert s.count('media/price-paradox-v48.mp4')==3 and 'matcha-latte-v48' in s
-          assert 'id="web-presentation-controls"' not in s and 'id="transformation"' not in s
-          q=json.loads(Path('site/media/matcha-latte-v48.json').read_text())
-          assert q['duration']==48.55 and q['unchanged_decoded_frames']==831 and q['edited_picture_frames']==[[297,318]]
+          from pathlib import Path, PurePosixPath
+          import hashlib, json, re, stat, zipfile
+          from io import BytesIO
+          root = Path('.').resolve()
+          site = root / 'site'
+          m = json.loads((root / 'aesoap-release.json').read_text())
+          assert isinstance(m['release'], int) and m['release'] >= 75, 'Refusing older release'
+          assert m['version_marker'] == f"director-cut-v{m['release']}"
+          assert 1 <= len(m['parts']) <= 15
+          assert 0 < m['archive_bytes'] <= 300_000_000
+          sha = lambda b: hashlib.sha256(b).hexdigest()
+          archive = bytearray()
+          for i, p in enumerate(m['parts'], 1):
+              assert p['name'] == f"aesoap-release-v{m['release']}.part{i:02d}"
+              b = (root / p['name']).read_bytes()
+              assert len(b) == p['size'] and sha(b) == p['sha256'], p['name']
+              archive.extend(b)
+          assert len(archive) == m['archive_bytes'] and sha(archive) == m['archive_sha256']
+          with zipfile.ZipFile(BytesIO(archive)) as z:
+              assert len(z.infolist()) <= 3000 and sum(i.file_size for i in z.infolist()) < 500_000_000
+              assert len(z.namelist()) == len(set(z.namelist()))
+              for i in z.infolist():
+                  p = PurePosixPath(i.filename)
+                  assert not p.is_absolute() and '..' not in p.parts and chr(92) not in i.filename
+                  assert not stat.S_ISLNK(i.external_attr >> 16)
+              assert z.testzip() is None
+              s = z.read('index.html').decode('utf-8')
+              assert f'<meta name="aesoap-film-edition" content="{m["version_marker"]}">' in s
+              assert m['film'] == f"media/price-paradox-v{m['release']}.mp4"
+              assert m['caption'] == f"media/price-paradox-v{m['release']}.vtt"
+              assert s.count(m['film']) == 3
+              assert sha(z.read(m['film'])) == m['film_sha256']
+              captions = z.read(m['caption'])
+              assert sha(captions) == m['caption_sha256'] and captions.count(b'-->') == m['caption_count'] == 28
+              assert len(re.findall(r'<template[^>]+id="wl-original-\d+"', s)) == m['original_library_templates'] == 11
+              assert 'Her Stories, Closer to Home' in s
+              assert 'id="web-presentation-controls"' not in s and 'id="transformation"' not in s
+              assert not site.exists() or not any(site.iterdir()), 'Destination must be empty'
+              z.extractall(site)
+          (site / '.nojekyll').touch()
+          (site / 'release.json').write_text(json.dumps({'release': m['release'], 'film': m['film'], 'archive_sha256': m['archive_sha256'], 'caption_count': m['caption_count']}, indent=2) + '\n')
+          print(f"Verified release V{m['release']}: {len(m['parts'])} parts, 28 captions, 11 original templates; archive {m['archive_sha256']}")
           PY
       - uses: actions/configure-pages@v5
-        if: github.ref == 'refs/heads/main'
       - uses: actions/upload-pages-artifact@v3
-        if: github.ref == 'refs/heads/main'
         with:
           path: site
   deploy:
