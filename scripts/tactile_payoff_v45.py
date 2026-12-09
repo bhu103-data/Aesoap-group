@@ -79,11 +79,11 @@ def frame(n):
  return im.convert('RGB').resize((1920,880),Image.Resampling.LANCZOS)
 with tempfile.TemporaryDirectory() as tmp:
  root=Path(tmp);folder=root/'frames';folder.mkdir()
- for n in range(758,971):frame(n).save(folder/f'{n-758:04d}.png')
+ for n in range(758,971):frame(n).save(folder/f'{n-758:04d}.jpg',quality=96,subsampling=0)
  run(['-i',base,'-map','0:v:0','-an','-c:v','copy','-f','segment','-segment_times','37.9','-reset_timestamps','1',root/'seg-%d.mp4'])
  assert [int(probe(root/f'seg-{i}.mp4')['nb_frames']) for i in range(2)]==[758,213]
  tail=root/'tail.mp4'
- run(['-ss','37.9','-i',base,'-framerate','20','-i',folder/'%04d.png','-filter_complex_threads','2','-filter_complex','[0:v][1:v]overlay=0:0:shortest=1[v]','-map','[v]','-an','-frames:v','213','-c:v','libx264','-threads','2','-preset','slow','-crf','14','-profile:v','high','-level:v','4.0','-pix_fmt','yuv420p','-r','20',tail])
+ run(['-ss','37.9','-i',base,'-framerate','20','-i',folder/'%04d.jpg','-filter_complex_threads','2','-filter_complex','[0:v][1:v]overlay=0:0:shortest=1[v]','-map','[v]','-an','-frames:v','213','-c:v','libx264','-threads','2','-preset','fast','-crf','14','-profile:v','high','-level:v','4.0','-pix_fmt','yuv420p','-r','20',tail])
  assert int(probe(tail)['nb_frames'])==213
  (root/'list.txt').write_text("file 'seg-0.mp4'\nduration 37.9\nfile 'tail.mp4'\n")
  joined=root/'joined.mp4'
