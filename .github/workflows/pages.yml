@@ -1,7 +1,7 @@
 name: Deploy verified Aesoap release
 on:
   push:
-    branches: [main]
+    branches: [main, 'candidate/r30-webkit-on-r29']
     paths:
       - aesoap-release.json
       - 'aesoap-release-v*.part*'
@@ -24,11 +24,10 @@ permissions:
   pages: write
   id-token: write
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   build:
-    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -258,13 +257,13 @@ jobs:
             python3 scripts/reference-281-r7-home.py
           fi
       - name: Gate R6 on actual browser checks before publishing
-        timeout-minutes: 8
+        timeout-minutes: 15
         run: |
           if python3 -c "import json; assert json.load(open('site/release.json')).get('visual_revision') == '281-r6'"; then
             python3 -m venv /tmp/aesoap-qa
             /tmp/aesoap-qa/bin/pip install --disable-pip-version-check playwright==1.56.0
-            /tmp/aesoap-qa/bin/python -m playwright install --with-deps chromium
-            /tmp/aesoap-qa/bin/python scripts/reference-281-r6-qa.py
+            /tmp/aesoap-qa/bin/python -m playwright install --with-deps chromium webkit
+            AESOAP_WEBKIT_QA=1 /tmp/aesoap-qa/bin/python scripts/reference-281-r6-qa.py
           fi
       - name: Retain R6 browser evidence
         if: always()
@@ -277,7 +276,9 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
       - uses: actions/configure-pages@v5
+        if: github.ref == 'refs/heads/main'
       - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main'
         with:
           path: site
   deploy:
