@@ -1026,12 +1026,15 @@ clean="""<style id="r21-quiet-home">
 @media(prefers-reduced-motion:reduce){#art-catalogue .ac-hero .r7-frame *{animation-play-state:paused!important}}
 </style><script id="r21-quiet-home-js">
 (()=>{'use strict';function init(){const h=document.querySelector('#art-catalogue .ac-hero');if(!h)return;
-let onScreen=false,pageActive=true;const mq=matchMedia('(prefers-reduced-motion: reduce)');
-const sync=()=>{const available=pageActive&&!document.hidden&&!mq.matches;document.documentElement.dataset.aesoapPageActive=String(available);const active=available&&onScreen;h.dataset.r7Active=String(active);h.dataset.r8Paused=String(!active)};
-const measure=()=>{const r=h.getBoundingClientRect();onScreen=r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth;sync()};
-if('IntersectionObserver'in window)new IntersectionObserver(entries=>{onScreen=entries[0].isIntersecting;sync()},{threshold:0}).observe(h);
-else{window.addEventListener('scroll',measure,{passive:true});window.addEventListener('resize',measure,{passive:true})}
-document.addEventListener('visibilitychange',sync);window.addEventListener('pagehide',()=>{pageActive=false;sync()});window.addEventListener('pageshow',()=>{pageActive=true;measure()});mq.addEventListener?.('change',sync);
+let onScreen=false,pageActive=true,frame=0;const mq=matchMedia('(prefers-reduced-motion: reduce)');
+const sync=()=>{const available=pageActive&&!document.hidden&&!mq.matches;document.documentElement.dataset.aesoapPageActive=String(available);const active=available&&onScreen;h.dataset.r7Active=String(active);h.dataset.r8Paused=String(!active);for(const e of h.querySelectorAll('.r22-page,.r22-candle-light'))e.style.setProperty('animation-play-state',active?'running':'paused','important')};
+const measure=()=>{const scene=h.querySelector('.r7-frame')||h,r=scene.getBoundingClientRect(),head=document.querySelector('body>header'),top=head&&['fixed','sticky'].includes(getComputedStyle(head).position)?Math.max(0,head.getBoundingClientRect().bottom):0;onScreen=r.width>0&&r.height>0&&r.bottom>top&&r.top<innerHeight&&r.right>0&&r.left<innerWidth;sync()};
+const schedule=()=>{if(!frame)frame=requestAnimationFrame(()=>{frame=0;measure()})};
+if('IntersectionObserver'in window)new IntersectionObserver(schedule,{threshold:[0,.02,.2]}).observe(h.querySelector('.r7-frame')||h);
+if('ResizeObserver'in window)new ResizeObserver(schedule).observe(h);
+window.addEventListener('scroll',schedule,{passive:true,capture:true});window.addEventListener('resize',schedule,{passive:true});
+new MutationObserver(schedule).observe(h,{childList:true,subtree:true});
+document.addEventListener('visibilitychange',()=>{measure();schedule()});window.addEventListener('pagehide',()=>{pageActive=false;if(frame){cancelAnimationFrame(frame);frame=0}sync()});window.addEventListener('pageshow',()=>{pageActive=true;measure();schedule()});mq.addEventListener?.('change',measure);
 const technical=/^(?:animated background|background animation|animation background|pause animation|resume animation|pause motion|resume motion|live background|animation preview|motion preview)$/i;
 for(const e of h.querySelectorAll('button,small,span,p,figcaption')){if(e.children.length===0&&technical.test(e.textContent.trim()))e.remove()}
 h.querySelectorAll('.r8-motion-toggle,[data-animation-control]').forEach(e=>e.remove());measure();
