@@ -440,7 +440,7 @@ legacy="location.pathname+'?release=281-r1#ac-home'"
 # The first legacy script may use an escaped literal in the Python source,
 # but its emitted HTML contains this exact expression.
 assert s.count(legacy)==2, 'Expected exactly two legacy entry redirects'
-revision='281-r35-entry-candidate'
+revision='281-r38-entry-candidate'
 replacement="(()=>{const u=new URL(location.href);u.searchParams.set('release','"+revision+"');u.hash='ac-home';return u.pathname+u.search+u.hash})()"
 s=s.replace(legacy,replacement)
 # Mark the assembled revision without adding another user-visible heading.
@@ -525,7 +525,7 @@ qa.write_text(q,encoding='utf-8')
 
 # Living botanical scene: correct actual on-screen insect size, animate
 # independent optical layers and add local foliage shadows to every chapter.
-assert m['entry_revision']=='281-r35-entry-candidate' and m['product_detail_revision']=='281-r12-candidate' and sha(p)==m['index_sha256']
+assert m['entry_revision']=='281-r38-entry-candidate' and m['product_detail_revision']=='281-r12-candidate' and sha(p)==m['index_sha256']
 assert (site/'media/v240-dapple-shadow.webp').is_file()
 living = r"""<style id="r11-living-scenes">
 #art-catalogue .r8-scene{--living-butterfly-scale:1.0}
@@ -2245,6 +2245,8 @@ curl=r"""<style id="r37-spine-bound-paper">
 #web-story .r22-page[data-r37-curl]{transform:none!important;transform-origin:0 0!important;pointer-events:none;filter:none!important}
 #web-story .r37-sheet{stroke:#a48a61;stroke-width:.45;stroke-linejoin:round;shape-rendering:geometricPrecision}
 #web-story .r37-edge{fill:none;stroke:#e6c99b;stroke-width:.65;stroke-linecap:round}
+#web-story .r38-fibers{stroke:#765b3d;stroke-width:.28;fill:none;opacity:.30;stroke-linecap:round}
+#web-story .r38-paper-rim{fill:none;stroke:#f0d5a9;stroke-width:.48;opacity:.54}
 @media(prefers-reduced-motion:reduce){#web-story .r22-page[data-r37-curl]{display:none!important}}
 </style><script id="r37-spine-bound-paper-js">
 (()=>{'use strict';const NS='http://www.w3.org/2000/svg',mq=matchMedia('(prefers-reduced-motion: reduce)');let items=[],raf=0;
@@ -2258,13 +2260,13 @@ function render(o,ms){const phase=((ms%9000)+9000)%9000/9000,t=Math.max(0,Math.m
  const topControl=lerp(startTop,freeTop,.52),bottomControl=lerp(startBottom,freeBottom,.52);
  topControl[1]-=lift*15;bottomControl[1]-=lift*12;
  const d='M '+fmt(startTop)+' Q '+fmt(topControl)+' '+fmt(freeTop)+' L '+fmt(freeBottom)+' Q '+fmt(bottomControl)+' '+fmt(startBottom)+' Z';
- o.sheet.setAttribute('d',d);o.edge.setAttribute('d','M '+fmt(freeTop)+' L '+fmt(freeBottom));o.fold.setAttribute('d','M '+fmt(startTop)+' Q '+fmt(topControl)+' '+fmt(freeTop));o.grad.setAttribute('x1',String(startTop[0]));o.grad.setAttribute('y1',String(startTop[1]));o.grad.setAttribute('x2',String(freeTop[0]));o.grad.setAttribute('y2',String(freeTop[1]));o.shadow.setAttribute('opacity',String(lift*.20));o.g.dataset.r37Time=String(Math.round(ms));o.g.dataset.r37Phase=u.toFixed(4);
+ o.sheet.setAttribute('d',d);o.clip.setAttribute('d',d);const quad=(a,c,b,t)=>[0,1].map(i=>(1-t)*(1-t)*a[i]+2*t*(1-t)*c[i]+t*t*b[i]);const strokes=[];for(let n=0;n<13;n++){const v=.10+n*.063;const a=quad(startTop,topControl,freeTop,.12),b=quad(startBottom,bottomControl,freeBottom,.12),c=quad(startTop,topControl,freeTop,.88),d=quad(startBottom,bottomControl,freeBottom,.88);const left=lerp(a,b,v),right=lerp(c,d,v),mid=lerp(left,right,.5);mid[1]-=lift*3.4;strokes.push('M '+fmt(left)+' Q '+fmt(mid)+' '+fmt(right))}o.fibers.setAttribute('d',strokes.join(' '));o.rim.setAttribute('d','M '+fmt(startBottom)+' Q '+fmt(bottomControl)+' '+fmt(freeBottom));o.edge.setAttribute('d','M '+fmt(freeTop)+' L '+fmt(freeBottom));o.fold.setAttribute('d','M '+fmt(startTop)+' Q '+fmt(topControl)+' '+fmt(freeTop));o.grad.setAttribute('x1',String(startTop[0]));o.grad.setAttribute('y1',String(startTop[1]));o.grad.setAttribute('x2',String(freeTop[0]));o.grad.setAttribute('y2',String(freeTop[1]));o.shadow.setAttribute('opacity',String(lift*.20));o.g.dataset.r37Time=String(Math.round(ms));o.g.dataset.r37Phase=u.toFixed(4);
 }
 function tick(){raf=0;if(document.hidden||mq.matches)return;let again=false;for(const o of items){if(!o.visible)continue;const a=o.g.getAnimations()[0];if(!a)continue;const ms=Number(a.currentTime);if(Number.isFinite(ms)&&ms!==o.last){render(o,ms);o.last=ms}again=true}if(again)raf=requestAnimationFrame(tick)}
 function wake(){if(!raf&&!document.hidden&&!mq.matches&&items.some(o=>o.visible))raf=requestAnimationFrame(tick)}
-function init(){for(const [i,g] of Array.from(document.querySelectorAll('.r22-page')).entries()){if(g.hasAttribute('data-r37-curl'))continue;const svg=g.ownerSVGElement,id='r37-paper-'+i,defs=el('defs',{}),grad=el('linearGradient',{id,gradientUnits:'userSpaceOnUse'});for(const [offset,color] of [['0%','#8c7450'],['24%','#c8ae82'],['58%','#e1c99f'],['84%','#d2b88d'],['100%','#b99b70']])grad.append(el('stop',{offset,'stop-color':color}));defs.append(grad);const mask=el('mask',{id:id+'-hands',maskUnits:'userSpaceOnUse',x:740,y:590,width:230,height:160});mask.append(el('rect',{x:740,y:590,width:230,height:160,fill:'white'}),el('path',{d:'M790 713 Q810 700 831 704 Q858 697 884 692 L890 709 Q870 724 838 739 L789 739Z',fill:'black'}));defs.append(mask);svg.prepend(defs);
+function init(){for(const [i,g] of Array.from(document.querySelectorAll('.r22-page')).entries()){if(g.hasAttribute('data-r37-curl'))continue;const svg=g.ownerSVGElement,id='r37-paper-'+i,defs=el('defs',{}),grad=el('linearGradient',{id,gradientUnits:'userSpaceOnUse'});for(const [offset,color] of [['0%','#8c7450'],['24%','#c8ae82'],['58%','#e1c99f'],['84%','#d2b88d'],['100%','#b99b70']])grad.append(el('stop',{offset,'stop-color':color}));defs.append(grad);const clipPath=el('clipPath',{id:id+'-surface',clipPathUnits:'userSpaceOnUse'}),clip=el('path',{});clipPath.append(clip);defs.append(clipPath);const mask=el('mask',{id:id+'-hands',maskUnits:'userSpaceOnUse',x:740,y:590,width:230,height:160});mask.append(el('rect',{x:740,y:590,width:230,height:160,fill:'white'}),el('path',{d:'M790 713 Q810 700 831 704 Q858 697 884 692 L890 709 Q870 724 838 739 L789 739Z',fill:'black'}));defs.append(mask);svg.prepend(defs);
  const shadow=el('path',{d:'M891 650 L944 642 887 704 840 717Z',fill:'#32251a',opacity:'0'}),sheet=el('path',{class:'r37-sheet',fill:'url(#'+id+')'}),edge=el('path',{class:'r37-edge'}),fold=el('path',{class:'r37-edge',opacity:'.65'}),layer=el('g',{mask:'url(#'+id+'-hands)'});
- layer.append(shadow,sheet,edge,fold);g.replaceChildren(layer);g.dataset.r37Curl='true';const o={g,grad,sheet,edge,fold,shadow,visible:false,last:null};items.push(o);render(o,0);
+ const fibers=el('path',{class:'r38-fibers','clip-path':'url(#'+id+'-surface)'}),rim=el('path',{class:'r38-paper-rim'});layer.append(shadow,sheet,fibers,rim,edge,fold);g.replaceChildren(layer);g.dataset.r37Curl='true';g.dataset.r38Surface='true';const o={g,grad,sheet,edge,fold,shadow,clip,fibers,rim,visible:false,last:null};items.push(o);render(o,0);
  const target=g.closest('.ac-hero,.r20-reading-study')||svg;if('IntersectionObserver'in window)new IntersectionObserver(es=>{o.visible=es[0].isIntersecting;wake()},{threshold:.02}).observe(target);else o.visible=true;
  }wake()}
  document.addEventListener('visibilitychange',wake);mq.addEventListener?.('change',wake);window.addEventListener('pageshow',wake);if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
@@ -2273,7 +2275,7 @@ function init(){for(const [i,g] of Array.from(document.querySelectorAll('.r22-pa
 s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
 p.write_text(s.replace('</body>',curl+'</body>'),encoding='utf-8')
 assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
-m.update(index_sha256=sha(p),reading_curl_revision='281-r37-spine-curl-candidate',reading_hand_motion_status='projected curved page with photographed hand occlusion; original hands static; not filmed performance')
+m.update(index_sha256=sha(p),reading_curl_revision='281-r38-paper-surface-candidate',reading_hand_motion_status='projected curved page with photographed hand occlusion; original hands static; not filmed performance')
 r.write_text(json.dumps(m,indent=2)+'\n')
 q=qa.read_text(encoding='utf-8')
 anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
@@ -2284,15 +2286,19 @@ gate="""   # Inspect the actual paper surface in both scenes at three phases.
     paper=area.locator('.r22-page[data-r37-curl]')
     assert paper.count()==1 and paper.locator('.r37-sheet').count()==1
     page.wait_for_function("(sel)=>getComputedStyle(document.querySelector(sel+' .r22-page')).animationPlayState==='running'",arg='#art-catalogue .ac-hero' if label=='home' else '.r20-reading-study')
-    frames=[]
+    assert paper.locator('.r38-fibers').count()==1
+    frames=[];fibers=[]
     for ms in [1600,2700,4600]:
      paper.evaluate("(e,t)=>{const a=e.getAnimations()[0];a.pause();a.currentTime=t}",ms)
      page.wait_for_function("([sel,t])=>Math.abs(Number(document.querySelector(sel+' .r22-page').dataset.r37Time)-t)<=2",arg=['#art-catalogue .ac-hero' if label=='home' else '.r20-reading-study',ms])
      shape=paper.locator('.r37-sheet').get_attribute('d')
      assert shape.startswith('M 891.00 650.00 Q ') and shape.endswith('840.00 717.00 Z'),shape
      frames.append(shape)
+     grain=paper.locator('.r38-fibers').get_attribute('d')
+     assert grain.count('M ')==13 and 'NaN' not in grain,grain
+     fibers.append(grain)
      page.screenshot(path=f'qa-r6-{w}-r37-{label}-{ms}.png')
-    assert len(set(frames))==3,frames
+    assert len(set(frames))==3 and len(set(fibers))==3,(frames,fibers)
     paper.evaluate("(e)=>e.getAnimations()[0].play()")
     print('R37 fixed spine and three different curved paper shapes:',w,label,frames,flush=True)
    hero.scroll_into_view_if_needed()
@@ -2300,6 +2306,70 @@ gate="""   # Inspect the actual paper surface in both scenes at three phases.
 q=q.replace(anchor,gate+anchor)
 qa.write_text(q,encoding='utf-8')
 
+
+# R38 user-requested single-row persistent brand header.
+# Move (not clone or delete) the seven original chapter links into the
+# normal document flow below the hero. Only the original wordmark and
+# shared Shop / Account / Bag stay pinned at every scroll position.
+assert sha(p)==m['index_sha256']
+single_header=r"""<style id="r38-single-row-header">
+body.delivery-v77.web-first:not(.vdeck-on)>header{position:sticky!important;top:0!important;box-sizing:border-box!important;display:flex!important;flex-wrap:nowrap!important;justify-content:space-between!important;align-items:center!important;height:auto!important;min-height:58px!important;max-height:76px!important;padding:6px clamp(12px,2.7vw,42px)!important;gap:8px!important;z-index:1000!important}
+body.delivery-v77.web-first:not(.vdeck-on)>header>nav{display:none!important}
+body.delivery-v77.web-first:not(.vdeck-on)>header>.r22-global-tools{order:0!important;flex:0 0 auto!important;min-width:0!important;max-width:none!important;margin:0 0 0 auto!important;gap:clamp(2px,.7vw,10px)!important}
+body.delivery-v77.web-first:not(.vdeck-on)>header>.r22-global-tools>.r22-control{min-width:44px!important;min-height:44px!important;flex-shrink:0!important}
+#web-story #art-catalogue .r38-chapter-nav{position:relative!important;inset:auto!important;z-index:auto!important;box-sizing:border-box;display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr));width:100%!important;padding:12px clamp(12px,4vw,58px)!important;gap:4px 10px!important;background:#292b20;color:#f3e6cf;align-items:center}
+#web-story #art-catalogue .r38-chapter-nav>a{display:flex!important;min-width:0;min-height:44px;align-items:center;justify-content:center;text-align:center;white-space:normal;color:#f3e6cf!important;text-decoration:none;font:500 12px/1.3 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase}
+#web-story #art-catalogue .r38-chapter-nav>a:focus-visible{outline:2px solid #d4b36c;outline-offset:-3px}
+html:has(body.delivery-v77.web-first:not(.vdeck-on)){scroll-padding-top:var(--r22-header-height,70px)!important}
+@media(max-width:599px){
+body.delivery-v77.web-first:not(.vdeck-on)>header{min-height:56px!important;max-height:68px!important;padding:6px 10px!important;gap:4px!important}
+body.delivery-v77.web-first:not(.vdeck-on)>header>.r22-global-tools>.r22-control{padding:4px 6px!important;letter-spacing:0!important}
+body.delivery-v77.web-first:not(.vdeck-on)>header>.r22-global-tools{gap:2px!important}
+#web-story #art-catalogue .r38-chapter-nav{grid-template-columns:repeat(4,minmax(0,1fr));padding:6px 10px!important;gap:0 4px!important}
+#web-story #art-catalogue .r38-chapter-nav>a{font-size:10px;letter-spacing:.04em}
+}
+</style><script id="r38-single-row-header-js">
+(()=>{'use strict';function init(){const header=document.querySelector('body > header'),hero=document.querySelector('#art-catalogue .ac-hero');if(!header||!hero)return;const nav=header.querySelector(':scope > nav')||document.querySelector('.r38-chapter-nav');if(!nav)return;nav.classList.add('r38-chapter-nav');nav.setAttribute('aria-label','Story chapters');if(nav.parentElement===header)hero.after(nav);for(const a of nav.querySelectorAll('a'))if(a.hash==='#wl-1')a.setAttribute('href','#wl-2');const size=()=>document.documentElement.style.setProperty('--r22-header-height',Math.ceil(header.getBoundingClientRect().height+12)+'px');size();header.dataset.r38SingleRow='true';}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();window.addEventListener('pageshow',init);})();
+</script>"""
+s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
+# Keep runtime navigation lookup available to existing original handlers.
+s=s.replace("body > header nav a, #parody a","body > header nav a, .r38-chapter-nav a, #parody a")
+s=s.replace('</body>',single_header+'</body>')
+p.write_text(s,encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),persistent_header_revision='281-r38-single-row-candidate')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+# The original tests assumed the seven story links lived within the sticky
+# header. Preserve count, bounds, minimum touch target and content parity,
+# but now assert those links are a normal-flow chapter strip.
+q=q.replace("page.locator('body > header nav')","page.locator('.r38-chapter-nav')")
+q=q.replace("document.querySelectorAll('body>header nav a')","document.querySelectorAll('.r38-chapter-nav a')")
+assert q.count("assert len(layout['items'])==10,layout")==1
+q=q.replace("assert len(layout['items'])==10,layout","assert len(layout['items'])==3,layout")
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks="""   fixed_header=page.locator('body > header')
+   chapter_nav=page.locator('.r38-chapter-nav')
+   assert fixed_header.locator('nav').count()==0
+   assert chapter_nav.locator('a').count()==7
+   assert chapter_nav.evaluate("(e)=>getComputedStyle(e).position==='relative'&&!e.closest('header')")
+   assert chapter_nav.locator('a').evaluate_all("(aa)=>aa.every(a=>a.getBoundingClientRect().height>=43)")
+   for cid in ['ac-home','ac-craft','ac-compare','wl-2','wl-4','wl-11']:
+    target=page.locator('#'+cid)
+    assert target.count()==1,cid
+    target.evaluate("(e)=>e.scrollIntoView({block:'start',behavior:'instant'})")
+    page.wait_for_function("()=>document.querySelector('body > header').dataset.r38SingleRow==='true'")
+    rect=fixed_header.evaluate('''(e)=>{const r=e.getBoundingClientRect(),a=[...e.querySelectorAll('.r22-global-tools .r22-control')].map(x=>{const b=x.getBoundingClientRect();return {top:b.top,bottom:b.bottom,left:b.left,right:b.right}});return {top:r.top,bottom:r.bottom,h:r.height,items:a,navCount:e.querySelectorAll('nav').length}}''')
+    assert abs(rect['top'])<=2 and 44<=rect['h']<=77 and rect['navCount']==0, (cid,rect)
+    assert len(rect['items'])==3 and all(x['top']>=rect['top']-1 and x['bottom']<=rect['bottom']+1 and x['left']>=-1 and x['right']<=w+1 for x in rect['items']),(cid,rect)
+    assert not page.evaluate('document.documentElement.scrollWidth>innerWidth+2')
+    if cid in ['ac-craft','wl-4']:
+     page.screenshot(path=f'qa-r6-{w}-r38-{cid}-single-header.png')
+   data['single_row_header']=True
+"""
+q=q.replace(anchor,checks+anchor)
+qa.write_text(q,encoding='utf-8')
 
 
 # R41 Campaign book art direction: retain all three actions and original
