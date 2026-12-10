@@ -554,16 +554,16 @@ living = r"""<style id="r11-living-scenes">
 #art-catalogue .r8-scene .local-candle:nth-child(2)>ellipse:last-child{animation-duration:2.3s;animation-delay:-.6s}
 #art-catalogue .r8-scene .local-candle:nth-child(3)>ellipse:last-child{animation-duration:1.4s;animation-delay:-.3s}
 @keyframes r11-flame{0%,100%{transform:scale(.88,.95) rotate(-3deg);opacity:.78}45%{transform:scale(1.12,1.14) rotate(4deg);opacity:1}75%{transform:scale(.94,.9) rotate(-1deg);opacity:.86}}
-#art-catalogue .r8-scene .water{stroke-width:1.6;stroke-dasharray:5 8;opacity:.70;animation:r11-flow 1.45s linear infinite}
-#art-catalogue .r8-scene .r11-water-glint{fill:none;stroke:#ffedbd;stroke-width:1.2;stroke-linecap:round;stroke-dasharray:3 10;opacity:.65;animation:r11-flow 1.8s linear infinite}
+#art-catalogue .r8-scene .water{stroke-width:1.15;stroke-dasharray:2 3 7 5 1 8;stroke-linecap:round;opacity:.48;animation:r11-flow 2.15s linear infinite}
+#art-catalogue .r8-scene .r11-water-glint{fill:none;stroke:#ffedbd;stroke-width:.78;stroke-linecap:round;stroke-dasharray:1 6 3 8 2 6;opacity:.42;animation:r11-flow 1.67s linear infinite}
 @keyframes r11-flow{to{stroke-dashoffset:-26}}
 #web-story .r11-positioned{position:relative}
 #web-story .r11-living-chapter>.r11-leaf-shadow{position:absolute;inset:0 0 auto auto;width:clamp(100px,32%,430px);height:clamp(82px,18vw,225px);overflow:hidden;pointer-events:none;z-index:2;opacity:.26;mix-blend-mode:multiply;mask-image:radial-gradient(ellipse at 92% 4%,#000 6%,#000a 40%,transparent 76%)}
-#web-story .r11-leaf-shadow:before{content:'';position:absolute;inset:-15%;background:url('media/v240-dapple-shadow.webp') center/cover no-repeat;animation:r11-leaf-shade 12s ease-in-out infinite alternate;animation-play-state:paused;transform-origin:90% 0}
+#web-story .r11-leaf-shadow:before{content:'';position:absolute;inset:-15%;background:url('media/v240-dapple-shadow.webp') center/cover no-repeat;animation:r11-leaf-shade var(--r46-shade-duration,13s) ease-in-out infinite alternate;animation-delay:var(--r46-shade-delay,0s);animation-play-state:paused;transform-origin:90% 0}
 #web-story .r11-living-chapter[data-r11-active=true]>.r11-leaf-shadow:before{animation-play-state:running}
 #web-story .r11-living-chapter.r11-library>.r11-leaf-shadow{opacity:.20;mix-blend-mode:screen}
 #web-story .r11-living-chapter.r11-film>.r11-leaf-shadow{opacity:.10;height:80px}
-@keyframes r11-leaf-shade{from{transform:translate(-4%,1%) rotate(-1.6deg);opacity:.66}to{transform:translate(4%,-1%) rotate(1.6deg);opacity:1}}
+@keyframes r11-leaf-shade{0%{transform:translate(-2.8%,.7%) rotate(-1.1deg);opacity:.69}27%{transform:translate(-1.4%,-.4%) rotate(-.2deg);opacity:.81}53%{transform:translate(2.2%,.2%) rotate(1.2deg);opacity:.94}71%{transform:translate(1.1%,-.7%) rotate(.3deg);opacity:.83}100%{transform:translate(3.2%,-.9%) rotate(1.5deg);opacity:.97}}
 @media(max-width:1049px){#art-catalogue .r8-scene{--living-butterfly-scale:1.12}}
 @media(max-width:599px){#art-catalogue .r8-scene{--living-butterfly-scale:1.28}#web-story .r11-living-chapter>.r11-leaf-shadow{width:42%;height:86px;opacity:.19}}
 @media(prefers-reduced-motion:reduce){#web-story .r11-leaf-shadow:before{animation:none!important;transform:none!important}}
@@ -576,7 +576,8 @@ function init(){
  const chapters=ids.map(id=>document.getElementById(id)).filter(Boolean),visible=new Set(),mq=matchMedia('(prefers-reduced-motion: reduce)');
  const sync=()=>chapters.forEach(e=>e.dataset.r11Active=String(visible.has(e)&&!document.hidden&&!mq.matches&&document.documentElement.dataset.aesoapPageActive!=='false'));
  const observer='IntersectionObserver'in window?new IntersectionObserver(entries=>{for(const e of entries){if(e.isIntersecting)visible.add(e.target);else visible.delete(e.target)}sync()},{threshold:0}):null;
- for(const e of chapters){
+ for(const [i,e] of chapters.entries()){
+  e.style.setProperty('--r46-shade-duration',String(11.2+(i*7%11)*.83)+'s');e.style.setProperty('--r46-shade-delay',String(-(i*3.7%9))+'s');
   e.classList.add('r11-living-chapter');if(getComputedStyle(e).position==='static')e.classList.add('r11-positioned');
   if(e.id.startsWith('wl-')||e.id==='ac-library')e.classList.add('r11-library');if(e.id==='parody')e.classList.add('r11-film');
   const shade=document.createElement('span');shade.className='r11-leaf-shadow';shade.setAttribute('aria-hidden','true');e.append(shade);if(observer)observer.observe(e);else visible.add(e);
@@ -2576,4 +2577,23 @@ checks="""   campaign=page.locator('#wl-7')
    data['campaign_book_geometry']=geo
 """
 q=q.replace(anchor,checks+anchor)
+qa.write_text(q,encoding='utf-8')
+
+
+# R46 optical realism: irregular water glints and staggered, restrained
+# photographic leaf shadows. Retain the actual source photo and film.
+assert sha(p)==m['index_sha256']
+m.update(optical_motion_revision='281-r46-optical-candidate')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
+assert q.count(anchor)==1
+gate="""   optical=hero.locator('.r8-scene').evaluate('''e=>{const a=getComputedStyle(e.querySelector('.water')),b=getComputedStyle(e.querySelector('.r11-water-glint'));return {base:a.strokeDasharray,glint:b.strokeDasharray,baseDuration:a.animationDuration,glintDuration:b.animationDuration,baseOpacity:Number(a.opacity),glintOpacity:Number(b.opacity)}}''')
+   assert optical['base']!=optical['glint'] and optical['baseDuration']!=optical['glintDuration'],optical
+   assert 0<optical['glintOpacity']<optical['baseOpacity']<.6,optical
+   phases=page.locator('.r11-living-chapter').evaluate_all("(es)=>es.map(e=>[e.style.getPropertyValue('--r46-shade-duration'),e.style.getPropertyValue('--r46-shade-delay')])")
+   assert len(set(tuple(x) for x in phases))>=10,phases
+   print('R46 irregular optical motion:',w,optical,flush=True)
+"""
+q=q.replace(anchor,gate+anchor)
 qa.write_text(q,encoding='utf-8')
