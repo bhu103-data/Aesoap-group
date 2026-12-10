@@ -109,15 +109,19 @@ with sync_playwright() as pw:
             # Older releases are audited without retroactively failing their legacy CSS.
             page.evaluate("()=>{for(const i of document.images){if(i.getClientRects().length)i.loading='eager'}}")
             page.wait_for_function("()=>[...document.images].filter(i=>i.getClientRects().length&&i.clientWidth>0&&i.clientHeight>0&&getComputedStyle(i).visibility!=='hidden').every(i=>i.complete)",timeout=30000)
-            image_geometry=page.evaluate("""()=>[...document.images].filter(i=>{const s=getComputedStyle(i);return i.getClientRects().length&&i.clientWidth>0&&i.clientHeight>0&&s.visibility!=='hidden'}).map(i=>{const s=getComputedStyle(i),px=v=>parseFloat(v)||0,w=i.clientWidth-px(s.paddingLeft)-px(s.paddingRight),h=i.clientHeight-px(s.paddingTop)-px(s.paddingBottom),nw=i.naturalWidth,nh=i.naturalHeight,f=s.objectFit,err=nw&&nh&&w>0&&h>0?Math.abs((w/h)/(nw/nh)-1):null;return {source:(i.currentSrc||i.src).startsWith('data:')?'inline':i.currentSrc||i.src,native:[nw,nh],content:[w,h],fit:f,decoded:i.complete&&nw>0&&nh>0,boxRatioError:err,transform:s.transform}})""")
+            image_geometry=page.evaluate("""()=>[...document.images].filter(i=>{const s=getComputedStyle(i);return i.getClientRects().length&&i.clientWidth>0&&i.clientHeight>0&&s.visibility!=='hidden'}).map(i=>{const s=getComputedStyle(i),px=v=>parseFloat(v)||0,w=i.clientWidth-px(s.paddingLeft)-px(s.paddingRight),h=i.clientHeight-px(s.paddingTop)-px(s.paddingBottom),nw=i.naturalWidth,nh=i.naturalHeight,f=s.objectFit,err=nw&&nh&&w>0&&h>0?Math.abs((w/h)/(nw/nh)-1):null;return {source:(i.currentSrc||i.src).startsWith('data:')?'inline':i.currentSrc||i.src,native:[nw,nh],content:[w,h],fit:f,decoded:i.complete&&nw>0&&nh>0,boxRatioError:err,transform:s.transform,section:i.closest('section[id]')?.id||'',editorial:!!i.closest('#wl-4 .r21-panel-gallery,#wl-7 .r21-panel-gallery'),cropFraction:f==='cover'&&err!==null?1-Math.min((w/h)/(nw/nh),(nw/nh)/(w/h)):0,displayScale:nw&&nh?Math.min(w/nw,h/nh):null}})""")
             issues=[v for v in image_geometry if not v['decoded'] or min(v['content'])<=0 or (v['fit']=='fill' and (v['boxRatioError'] is None or v['boxRatioError']>.02))]
             svg_none=page.evaluate("()=>[...document.querySelectorAll('svg image[preserveAspectRatio]')].filter(i=>i.getClientRects().length&&i.getAttribute('preserveAspectRatio').trim().split(/\\s+/)[0]==='none').map(i=>({source:i.getAttribute('href')||i.getAttribute('xlink:href'),width:i.getAttribute('width'),height:i.getAttribute('height')}))")
-            record={'profile':name,'state':state,'index_sha256':expected,'html_images':image_geometry,'distortion_or_decode_issues':issues,'svg_explicit_nonproportional_scaling_review':svg_none,'r53_live_image_geometry':True}
+            editorial_crops=[v for v in image_geometry if v['editorial'] and (v['cropFraction']>.025 or (v['fit']=='none' and any(n>c+1 for n,c in zip(v['native'],v['content']))))]
+            enlarged=[v for v in image_geometry if v['displayScale'] is not None and v['displayScale']>1.25]
+            record={'profile':name,'state':state,'index_sha256':expected,'html_images':image_geometry,'distortion_or_decode_issues':issues,'svg_explicit_nonproportional_scaling_review':svg_none,'r53_live_image_geometry':True,'editorial_crops':editorial_crops,'upscaled_review':enlarged}
             (out/f'{name}-{state}-image-proportions.json').write_text(json.dumps(record,indent=2))
             print('Live image proportions:',name,state,'images',len(image_geometry),'issues',len(issues),'SVG review',len(svg_none),flush=True)
             if m.get('image_proportion_revision'):
                 assert len(image_geometry)>10,(name,state,'image audit unexpectedly empty')
                 assert not issues,(name,state,issues)
+            if m.get('campaign_layout_revision'):
+                assert not editorial_crops,(name,state,'editorial images cropped',editorial_crops)
             page.screenshot(path=str(out/f'{name}-{state}.png'),timeout=30000)
 
             # Validate the actual approved white gallery, not merely the HTML hash.
@@ -135,7 +139,8 @@ with sync_playwright() as pw:
                     assert c['background']=='rgb(255, 255, 255)' and c['caption']=='rgb(41, 40, 35)',(name,state,c)
                     assert c['native'][0]>0 and c['native'][1]>0 and c['image'][1]>0 and c['image'][0]>=(c['bounds'][2]-c['bounds'][0])*.89,(name,state,c)
                     assert c['fit']=='contain' and abs(c['image'][0]/c['image'][1]-c['native'][0]/c['native'][1])<.035 and len(c['text'])>25,(name,state,c)
-                if w>=700:
+                phone_layout=page.evaluate("()=>matchMedia('(max-width:699px), (hover:none) and (pointer:coarse) and (max-height:500px)').matches") if m.get('campaign_layout_revision') else w<700
+                if not phone_layout:
                     assert max(c['bounds'][1] for c in cards)-min(c['bounds'][1] for c in cards)<=2,(name,state,cards)
                 else:
                     assert all(cards[i]['bounds'][3]<=cards[i+1]['bounds'][1]+1 for i in range(2)),(name,state,cards)
