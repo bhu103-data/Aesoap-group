@@ -1054,10 +1054,36 @@ checks="""   for area,label in [(hero,'home'),(page.locator('.r20-reading-study'
     area.scroll_into_view_if_needed()
     page.wait_for_function("(sel)=>{const e=document.querySelector(sel+' .r22-page');return e&&getComputedStyle(e).animationPlayState==='running'}",arg='#art-catalogue .ac-hero' if label=='home' else '.r20-reading-study')
     paper=area.locator('.r22-page')
-    glow=area.locator('.r22-candle-light').first
+    glow=area.locator('.r22-candle-light').last
     assert paper.count()==1
-    measurements=glow.evaluate('''(e)=>{const a=e.getAnimations()[0];a.pause();a.currentTime=0;const x=Number(getComputedStyle(e).opacity);a.currentTime=950;const y=Number(getComputedStyle(e).opacity);a.play();return [x,y]}''')
+    measurements=glow.evaluate('''(e)=>{const a=e.getAnimations()[0];a.pause();const t=a.effect.getTiming(),delay=Number(t.delay),duration=Number(t.duration);a.currentTime=delay+duration;const x=Number(getComputedStyle(e).opacity);a.currentTime=delay+duration*1.23;const y=Number(getComputedStyle(e).opacity);return [x,y,delay,duration]}''')
     assert abs(measurements[1]-measurements[0])>.35,measurements
+    # Compare actual rendered pixels in the candle ROI with every unrelated
+    # running animation temporarily frozen. No computed-style-only pass.
+    frozen=area.evaluate("e=>e.getAnimations({subtree:true}).map(a=>({state:a.playState,time:a.currentTime})).length")
+    assert frozen>0
+    area.evaluate("e=>{e.__r22Frozen=e.getAnimations({subtree:true}).map(a=>[a,a.playState]);for(const [a] of e.__r22Frozen)a.pause()}")
+    clip=glow.bounding_box()
+    assert clip and clip['width']>8 and clip['height']>8,clip
+    vp=page.viewport_size
+    x=max(0,clip['x']);y=max(0,clip['y'])
+    crop={'x':x,'y':y,'width':min(vp['width'],clip['x']+clip['width'])-x,'height':min(vp['height'],clip['y']+clip['height'])-y}
+    assert crop['width']>8 and crop['height']>8,crop
+    low=f'qa-r6-{w}-r22-{label}-candle-low.png'
+    high=f'qa-r6-{w}-r22-{label}-candle-high.png'
+    glow.evaluate("(e)=>{const a=e.getAnimations()[0],t=a.effect.getTiming();a.currentTime=Number(t.delay)+Number(t.duration)}")
+    page.screenshot(path=low,clip=crop)
+    glow.evaluate("(e)=>{const a=e.getAnimations()[0],t=a.effect.getTiming();a.currentTime=Number(t.delay)+Number(t.duration)*1.23}")
+    page.screenshot(path=high,clip=crop)
+    # FFmpeg is already installed by the release pipeline; measure decoded RGB.
+    import subprocess
+    pixels=[subprocess.check_output(['ffmpeg','-v','error','-i',p,'-f','rawvideo','-pix_fmt','rgb24','-']) for p in [low,high]]
+    assert len(pixels[0])==len(pixels[1]) and len(pixels[0])>0
+    delta=sum(abs(a-b) for a,b in zip(*pixels))/len(pixels[0])
+    assert delta>=1.0,(label,w,delta)
+    print('R22 rendered candle RGB difference:',w,label,delta,flush=True)
+    area.evaluate("e=>{for(const [a,s] of e.__r22Frozen)if(s==='running')a.play();delete e.__r22Frozen}")
+    glow.evaluate("(e)=>e.getAnimations()[0].play()")
     paper.evaluate("(e)=>{const a=e.getAnimations()[0];a.pause();a.currentTime=0}")
     page.screenshot(path=f'qa-r6-{w}-r22-{label}-before.png')
     paper.evaluate("(e)=>{e.getAnimations()[0].currentTime=2700}")
