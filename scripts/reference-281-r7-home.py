@@ -2260,7 +2260,7 @@ function render(o,ms){const phase=((ms%9000)+9000)%9000/9000,t=Math.max(0,Math.m
  const d='M '+fmt(startTop)+' Q '+fmt(topControl)+' '+fmt(freeTop)+' L '+fmt(freeBottom)+' Q '+fmt(bottomControl)+' '+fmt(startBottom)+' Z';
  o.sheet.setAttribute('d',d);o.edge.setAttribute('d','M '+fmt(freeTop)+' L '+fmt(freeBottom));o.fold.setAttribute('d','M '+fmt(startTop)+' Q '+fmt(topControl)+' '+fmt(freeTop));o.grad.setAttribute('x1',String(startTop[0]));o.grad.setAttribute('y1',String(startTop[1]));o.grad.setAttribute('x2',String(freeTop[0]));o.grad.setAttribute('y2',String(freeTop[1]));o.shadow.setAttribute('opacity',String(lift*.20));o.g.dataset.r37Time=String(Math.round(ms));o.g.dataset.r37Phase=u.toFixed(4);
 }
-function tick(){raf=0;if(document.hidden||mq.matches)return;let again=false;for(const o of items){if(!o.visible)continue;const a=o.g.getAnimations()[0];if(!a)continue;const ms=Number(a.currentTime);if(Number.isFinite(ms)&&ms!==o.last){render(o,ms);o.last=ms}again=true}if(again)raf=requestAnimationFrame(tick)}
+function tick(){raf=0;if(document.hidden||mq.matches)return;let again=false;for(const o of items){if(!o.visible)continue;const a=o.g.getAnimations()[0];if(!a)continue;const ms=Number(a.currentTime);if(Number.isFinite(ms)&&ms!==o.last){const phase=Math.max(0,Math.min(1,(((ms%9000)+9000)%9000/9000-.13)/.44));if(phase!==o.lastPhase||a.playState==='paused'){render(o,ms);o.lastPhase=phase}o.last=ms}again=true}if(again)raf=requestAnimationFrame(tick)}
 function wake(){if(!raf&&!document.hidden&&!mq.matches&&items.some(o=>o.visible))raf=requestAnimationFrame(tick)}
 function init(){for(const [i,g] of Array.from(document.querySelectorAll('.r22-page')).entries()){if(g.hasAttribute('data-r37-curl'))continue;const svg=g.ownerSVGElement,id='r37-paper-'+i,defs=el('defs',{}),grad=el('linearGradient',{id,gradientUnits:'userSpaceOnUse'});for(const [offset,color] of [['0%','#8c7450'],['24%','#c8ae82'],['58%','#e1c99f'],['84%','#d2b88d'],['100%','#b99b70']])grad.append(el('stop',{offset,'stop-color':color}));defs.append(grad);const mask=el('mask',{id:id+'-hands',maskUnits:'userSpaceOnUse',x:740,y:590,width:230,height:160});mask.append(el('rect',{x:740,y:590,width:230,height:160,fill:'white'}),el('path',{d:'M790 713 Q810 700 831 704 Q858 697 884 692 L890 709 Q870 724 838 739 L789 739Z',fill:'black'}));defs.append(mask);svg.prepend(defs);
  const shadow=el('path',{d:'M891 650 L944 642 887 704 840 717Z',fill:'#32251a',opacity:'0'}),sheet=el('path',{class:'r37-sheet',fill:'url(#'+id+')'}),edge=el('path',{class:'r37-edge'}),fold=el('path',{class:'r37-edge',opacity:'.65'}),layer=el('g',{mask:'url(#'+id+'-hands)'});
@@ -2298,4 +2298,344 @@ gate="""   # Inspect the actual paper surface in both scenes at three phases.
    hero.scroll_into_view_if_needed()
 """
 q=q.replace(anchor,gate+anchor)
+qa.write_text(q,encoding='utf-8')
+
+
+# R37: desktop editorial canvas and chapter-heading clearance.
+# Retain all source images inside their editorial panels; retire only the
+# repeated decorative photographic backgrounds on the three affected chapters.
+assert sha(p)==m['index_sha256']
+desktop_editorial=r"""<style id="r37-desktop-editorial-anchors">
+@media(min-width:1050px){
+#web-story :is(#wl-4,#wl-5,#wl-7).r25-library-panel{background-image:none!important;background-color:#292f22!important;isolation:isolate}
+#web-story :is(#wl-4,#wl-5,#wl-7).r25-library-panel::before,#web-story :is(#wl-4,#wl-5,#wl-7).r25-library-panel::after{background-image:none!important;animation:none!important}
+#web-story :is(#wl-4,#wl-5,#wl-7).r25-library-panel :is(.visual-scene,.atelier-campaign){background-image:none!important;background-color:transparent!important}
+#web-story :is(#wl-4,#wl-5,#wl-7).r25-library-panel :is(.visual-scene,.atelier-campaign)::before,#web-story :is(#wl-4,#wl-5,#wl-7).r25-library-panel :is(.visual-scene,.atelier-campaign)::after{background-image:none!important;animation:none!important}
+#web-story :is(#wl-4,#wl-5,#wl-7).r25-library-panel .visual-heading{color:#f3e6cf!important}
+}
+html:has(body.delivery-v77.web-first:not(.vdeck-on)){scroll-padding-top:var(--r22-header-height,144px)!important}
+#web-story :is(section[id^="wl-"],#ac-library){scroll-margin-top:8px!important}
+</style>"""
+s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
+p.write_text(s.replace('</body>',desktop_editorial+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),desktop_editorial_anchors_revision='281-r37-candidate')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks="""   if w>=1050:
+    for cid,count in [('wl-4',3),('wl-5',2),('wl-7',3)]:
+     section=page.locator('#'+cid)
+     section.evaluate("(e)=>e.scrollIntoView({block:'start',behavior:'instant'})")
+     page.wait_for_function('''(id)=>{const e=document.getElementById(id),h=document.querySelector('body > header'),t=e.querySelector('.visual-heading,h2,h3');if(!t)return false;const r=t.getBoundingClientRect(),b=h.getBoundingClientRect().bottom;return r.top>=b-1&&r.top<innerHeight&&r.bottom<=innerHeight+1}''',arg=cid)
+     assert section.locator('.r21-panel').count()==count
+     assert section.evaluate("e=>getComputedStyle(e).backgroundImage==='none'&&getComputedStyle(e,'::before').backgroundImage==='none'&&getComputedStyle(e,'::after').backgroundImage==='none'")
+     page.screenshot(path=f'qa-r6-{w}-r37-{cid}-heading.png')
+"""
+q=q.replace(anchor,checks+anchor)
+qa.write_text(q,encoding='utf-8')
+
+
+# Desktop product introduction: re-use the actual approved photographic
+# plate at its native resolution, rather than stretching v24's small crop.
+# The historic source image and original classroom templates remain intact.
+assert sha(p)==m['index_sha256']
+product_plate=site/'media/native-product-ritual.webp'
+subprocess.run(['ffmpeg','-hide_banner','-loglevel','error','-y','-i',str(asset),'-vf','crop=530:690:1010:190','-frames:v','1','-c:v','libwebp','-quality','95',str(product_plate)],check=True)
+assert product_plate.stat().st_size>2000
+s=p.read_text(encoding='utf-8')
+# The botanical opener now renders a separate art stage and intentionally
+# hides its legacy base photograph. Put the native photograph in the actual
+# product introduction, rather than asserting visibility of a hidden opener.
+old="wide.addEventListener?wide.addEventListener('change',imageMode):wide.addListener(imageMode);imageMode();"
+new=old+"const nativeIntro=product.querySelector('.atelier-visual>img');if(nativeIntro){nativeIntro.src='media/native-product-ritual.webp';nativeIntro.alt='Photographic Aesoap concept amber hand wash bottle in natural window light';}"
+assert s.count(old)==1,'Expected original product introduction runtime'
+s=s.replace(old,new)
+product_style="""<style id="native-desktop-product-plate">
+#web-story img[src$="native-product-ritual.webp"]{object-fit:contain!important;object-position:center!important;filter:none!important;transform:none!important;background:#302a20!important}
+</style>"""
+assert s.count('</body>')==1
+p.write_text(s.replace('</body>',product_style+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),native_desktop_product_revision='native-photographic-530x690-all-viewports-candidate',native_desktop_product_sha256=sha(product_plate))
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks='''   product=page.locator('#intro .atelier-product .atelier-visual>img[src$="native-product-ritual.webp"]')
+   assert product.count()==1
+   product.evaluate("(i)=>{i.loading='eager';return i.decode()}")
+   assert product.evaluate("(i)=>[i.naturalWidth,i.naturalHeight]")==[530,690]
+   assert product.evaluate("(i)=>getComputedStyle(i).objectFit")=='contain'
+   assert product.evaluate("(i)=>getComputedStyle(i).filter")=='none'
+   # The native product is in the introduction; the approved botanical
+   # opener is a separate visible stage. Both must render on every device.
+   assert product.is_visible()
+   product.evaluate("(i)=>i.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'})")
+   print('R40 native introduction geometry:',w,product.evaluate("(i)=>{const r=i.getBoundingClientRect(),s=getComputedStyle(i);return {x:r.x,y:r.y,w:r.width,h:r.height,display:s.display,visibility:s.visibility,chapter:i.closest('section')?.id}}"),flush=True)
+   page.wait_for_function("()=>{const i=Array.from(document.querySelectorAll('#intro .atelier-product .atelier-visual>img')).find(n=>n.getAttribute('src')?.endsWith('native-product-ritual.webp')),r=i?.getBoundingClientRect(),s=i&&getComputedStyle(i);return !!r&&s.visibility==='visible'&&s.display!=='none'&&r.width>80&&r.height>80&&r.top<innerHeight&&r.bottom>0&&r.left>=-2&&r.right<=innerWidth+2}")
+   page.screenshot(path=f'qa-r6-{w}-native-responsive-product.png')
+   visible_stage=page.locator('#site-opening .atelier-hero .v150-stage')
+   assert visible_stage.is_visible()
+   assert visible_stage.locator('.v150-set').is_visible()
+   assert visible_stage.locator('.v150-bottle').is_visible()
+   assert page.locator('template[id^=wl-original]').count()==11
+'''
+q=q.replace(anchor,checks+anchor)
+qa.write_text(q,encoding='utf-8')
+
+
+# R38 user-requested single-row persistent brand header.
+# Move (not clone or delete) the seven original chapter links into the
+# normal document flow below the hero. Only the original wordmark and
+# shared Shop / Account / Bag stay pinned at every scroll position.
+assert sha(p)==m['index_sha256']
+single_header=r"""<style id="r38-single-row-header">
+body.delivery-v77.web-first:not(.vdeck-on)>header{position:sticky!important;top:0!important;box-sizing:border-box!important;display:flex!important;flex-wrap:nowrap!important;justify-content:space-between!important;align-items:center!important;height:auto!important;min-height:58px!important;max-height:76px!important;padding:6px clamp(12px,2.7vw,42px)!important;gap:8px!important;z-index:1000!important}
+body.delivery-v77.web-first:not(.vdeck-on)>header>nav{display:none!important}
+body.delivery-v77.web-first:not(.vdeck-on)>header>.r22-global-tools{order:0!important;flex:0 0 auto!important;min-width:0!important;max-width:none!important;margin:0 0 0 auto!important;gap:clamp(2px,.7vw,10px)!important}
+body.delivery-v77.web-first:not(.vdeck-on)>header>.r22-global-tools>.r22-control{min-width:44px!important;min-height:44px!important;flex-shrink:0!important}
+#web-story #art-catalogue .r38-chapter-nav{position:relative!important;inset:auto!important;z-index:auto!important;box-sizing:border-box;display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr));width:100%!important;padding:12px clamp(12px,4vw,58px)!important;gap:4px 10px!important;background:#292b20;color:#f3e6cf;align-items:center}
+#web-story #art-catalogue .r38-chapter-nav>a{display:flex!important;min-width:0;min-height:44px;align-items:center;justify-content:center;text-align:center;white-space:normal;color:#f3e6cf!important;text-decoration:none;font:500 12px/1.3 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase}
+#web-story #art-catalogue .r38-chapter-nav>a:focus-visible{outline:2px solid #d4b36c;outline-offset:-3px}
+html:has(body.delivery-v77.web-first:not(.vdeck-on)){scroll-padding-top:var(--r22-header-height,70px)!important}
+@media(max-width:599px){
+body.delivery-v77.web-first:not(.vdeck-on)>header{min-height:56px!important;max-height:68px!important;padding:6px 10px!important;gap:4px!important}
+body.delivery-v77.web-first:not(.vdeck-on)>header>.r22-global-tools>.r22-control{padding:4px 6px!important;letter-spacing:0!important}
+body.delivery-v77.web-first:not(.vdeck-on)>header>.r22-global-tools{gap:2px!important}
+#web-story #art-catalogue .r38-chapter-nav{grid-template-columns:repeat(4,minmax(0,1fr));padding:6px 10px!important;gap:0 4px!important}
+#web-story #art-catalogue .r38-chapter-nav>a{font-size:10px;letter-spacing:.04em}
+}
+</style><script id="r38-single-row-header-js">
+(()=>{'use strict';function init(){const header=document.querySelector('body > header'),hero=document.querySelector('#art-catalogue .ac-hero');if(!header||!hero)return;const nav=header.querySelector(':scope > nav')||document.querySelector('.r38-chapter-nav');if(!nav)return;nav.classList.add('r38-chapter-nav');nav.setAttribute('aria-label','Story chapters');if(nav.parentElement===header)hero.after(nav);for(const a of nav.querySelectorAll('a'))if(a.hash==='#wl-1')a.setAttribute('href','#wl-2');const size=()=>document.documentElement.style.setProperty('--r22-header-height',Math.ceil(header.getBoundingClientRect().height+12)+'px');size();header.dataset.r38SingleRow='true';}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();window.addEventListener('pageshow',init);})();
+</script>"""
+s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
+# Keep runtime navigation lookup available to existing original handlers.
+s=s.replace("body > header nav a, #parody a","body > header nav a, .r38-chapter-nav a, #parody a")
+s=s.replace('</body>',single_header+'</body>')
+p.write_text(s,encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),persistent_header_revision='281-r38-single-row-candidate')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+# The original tests assumed the seven story links lived within the sticky
+# header. Preserve count, bounds, minimum touch target and content parity,
+# but now assert those links are a normal-flow chapter strip.
+q=q.replace("page.locator('body > header nav')","page.locator('.r38-chapter-nav')")
+q=q.replace("document.querySelectorAll('body>header nav a')","document.querySelectorAll('.r38-chapter-nav a')")
+assert q.count("assert len(layout['items'])==10,layout")==1
+q=q.replace("assert len(layout['items'])==10,layout","assert len(layout['items'])==3,layout")
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks="""   fixed_header=page.locator('body > header')
+   chapter_nav=page.locator('.r38-chapter-nav')
+   assert fixed_header.locator('nav').count()==0
+   assert chapter_nav.locator('a').count()==7
+   assert chapter_nav.evaluate("(e)=>getComputedStyle(e).position==='relative'&&!e.closest('header')")
+   assert chapter_nav.locator('a').evaluate_all("(aa)=>aa.every(a=>a.getBoundingClientRect().height>=43)")
+   for cid in ['ac-home','ac-craft','ac-compare','wl-2','wl-4','wl-11']:
+    target=page.locator('#'+cid)
+    assert target.count()==1,cid
+    target.evaluate("(e)=>e.scrollIntoView({block:'start',behavior:'instant'})")
+    page.wait_for_function("()=>document.querySelector('body > header').dataset.r38SingleRow==='true'")
+    rect=fixed_header.evaluate('''(e)=>{const r=e.getBoundingClientRect(),a=[...e.querySelectorAll('.r22-global-tools .r22-control')].map(x=>{const b=x.getBoundingClientRect();return {top:b.top,bottom:b.bottom,left:b.left,right:b.right}});return {top:r.top,bottom:r.bottom,h:r.height,items:a,navCount:e.querySelectorAll('nav').length}}''')
+    assert abs(rect['top'])<=2 and 44<=rect['h']<=77 and rect['navCount']==0, (cid,rect)
+    assert len(rect['items'])==3 and all(x['top']>=rect['top']-1 and x['bottom']<=rect['bottom']+1 and x['left']>=-1 and x['right']<=w+1 for x in rect['items']),(cid,rect)
+    assert not page.evaluate('document.documentElement.scrollWidth>innerWidth+2')
+    if cid in ['ac-craft','wl-4']:
+     page.screenshot(path=f'qa-r6-{w}-r38-{cid}-single-header.png')
+   data['single_row_header']=True
+"""
+q=q.replace(anchor,checks+anchor)
+qa.write_text(q,encoding='utf-8')
+
+
+# Native archival texture plates: preserve the authentic small texture and
+# decorative textile sources; do not stretch them across large display boxes.
+assert sha(p)==m['index_sha256']
+for name in ['v180-texture-concept.webp','v150-left-textile.webp','v150-right-textile.webp']:
+ assert (site/'media'/name).is_file(),name
+texture_plates="""<style id="native-texture-plates">
+#web-story #art-catalogue #ac-craft .ac-gallery a:has(img[src$="v180-texture-concept.webp"]){background:#302a20!important;isolation:isolate}
+#web-story #art-catalogue #ac-craft .ac-gallery img[src$="v180-texture-concept.webp"]{display:block!important;object-fit:contain!important;object-position:center!important;width:min(100%,231px)!important;max-width:231px!important;height:auto!important;max-height:100px!important;aspect-ratio:231/100;align-self:center!important;justify-self:center!important;margin:auto!important;transform:none!important;filter:none!important}
+#web-story :is(#site-opening,#wl-11) img.v150-textile.left{object-fit:contain!important;object-position:center!important;max-width:108px!important;max-height:467px!important;transform:none!important;filter:none!important}
+#web-story :is(#site-opening,#wl-11) img.v150-textile.right{object-fit:contain!important;object-position:center!important;max-width:114px!important;max-height:455px!important;transform:none!important;filter:none!important}
+</style>"""
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1
+p.write_text(s.replace('</body>',texture_plates+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),native_texture_plates_revision='r35-native-textures-candidate')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks='''   texture=page.locator('#ac-craft .ac-gallery img[src$="v180-texture-concept.webp"]')
+   assert texture.count()==1
+   texture.evaluate("(i)=>{i.loading='eager';return i.decode()}")
+   assert texture.evaluate("(i)=>[i.naturalWidth,i.naturalHeight]")==[231,100]
+   def assert_native_image(im):
+    measure=im.evaluate("""(i)=>{const r=i.getBoundingClientRect(),s=getComputedStyle(i);return {w:r.width,h:r.height,nw:i.naturalWidth,nh:i.naturalHeight,fit:s.objectFit,scale:Math.min(r.width/i.naturalWidth,r.height/i.naturalHeight)}}""")
+    assert measure['w']>0 and measure['h']>0 and measure['fit']=='contain' and measure['scale']<=1.01,measure
+    return measure
+   records=[assert_native_image(texture)]
+   for im in page.locator(':is(#site-opening,#wl-11) img.v150-textile:visible').all():
+    im.evaluate("(i)=>{i.loading='eager';return i.decode()}")
+    records.append(assert_native_image(im))
+   data['native_texture_plates']=records
+   gallery=page.locator('#ac-craft .ac-gallery')
+   gallery.scroll_into_view_if_needed()
+   gallery.screenshot(path=f'qa-r6-{w}-native-texture-plates.png')
+'''
+q=q.replace(anchor,checks+anchor)
+qa.write_text(q,encoding='utf-8')
+
+
+
+# Visual inspection of the passing native-texture screenshots exposed uneven
+# photo baselines and overlaid captions. Give all three studies a deliberate
+# shared mounting frame with a separate, aligned editorial caption.
+assert sha(p)==m['index_sha256']
+atelier_alignment="""<style id="r36-material-atelier-alignment">
+#web-story #art-catalogue #ac-craft .ac-gallery{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:clamp(10px,1.2vw,20px)!important;align-items:stretch!important}
+#web-story #art-catalogue #ac-craft .ac-gallery a{box-sizing:border-box;display:grid!important;grid-template-rows:clamp(110px,9.5vw,148px) 1fr!important;height:auto!important;min-height:0!important;gap:12px;padding:clamp(10px,1vw,16px)!important;background:#302a20!important;color:#f0e3cb!important;border:1px solid #a38e6e!important;box-shadow:none!important;align-items:center!important;justify-items:center!important}
+#web-story #art-catalogue #ac-craft .ac-gallery a>img{display:block!important;grid-row:1;width:100%!important;height:100%!important;max-height:148px!important;max-width:100%!important;object-fit:contain!important;object-position:center!important;aspect-ratio:auto!important;align-self:center!important;justify-self:center!important;filter:none!important;transform:none!important;margin:0!important}
+#web-story #art-catalogue #ac-craft .ac-gallery a>img[src$="v180-texture-concept.webp"]{width:min(100%,231px)!important;height:auto!important;max-height:100px!important;max-width:231px!important;aspect-ratio:231/100!important}
+#web-story #art-catalogue #ac-craft .ac-gallery a>span:not(.ac-cinema-light){box-sizing:border-box;position:static!important;inset:auto!important;grid-row:2;align-self:stretch!important;justify-self:stretch!important;display:block!important;min-height:62px;padding:12px 0 4px!important;border-top:1px solid #8c795b;background:transparent!important;color:#f0e3cb!important;font:400 clamp(13px,1.1vw,16px)/1.35 Georgia,serif!important;letter-spacing:.025em!important;text-transform:none!important}
+#web-story #art-catalogue #ac-craft .ac-gallery a>span:not(.ac-cinema-light) small{color:#cbbda1!important;font:400 12px/1.4 Georgia,serif!important;margin-top:4px}
+#web-story #art-catalogue #ac-craft .ac-gallery .ac-cinema-light{display:none!important}
+@media(max-width:599px){
+#web-story #art-catalogue #ac-craft .ac-gallery{grid-template-columns:minmax(0,1fr)!important}
+#web-story #art-catalogue #ac-craft .ac-gallery a{grid-template-columns:minmax(0,44%) minmax(0,1fr)!important;grid-template-rows:minmax(126px,auto)!important;min-height:148px!important;gap:12px;padding:10px!important}
+#web-story #art-catalogue #ac-craft .ac-gallery a>img{grid-column:1;grid-row:1;height:112px!important;max-height:112px!important}
+#web-story #art-catalogue #ac-craft .ac-gallery a>img[src$="v180-texture-concept.webp"]{height:auto!important;max-height:100px!important}
+#web-story #art-catalogue #ac-craft .ac-gallery a>span:not(.ac-cinema-light){grid-column:2;grid-row:1;align-self:center!important;min-height:0;border-top:0;border-left:1px solid #8c795b;padding:8px 0 8px 12px!important;font-size:16px!important}
+}
+</style>"""
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1
+p.write_text(s.replace('</body>',atelier_alignment+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),material_atelier_alignment_revision='r36-editorial-mount-candidate')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks='''   gallery=page.locator('#ac-craft .ac-gallery')
+   gallery.scroll_into_view_if_needed()
+   mounts=gallery.locator('a').evaluate_all("""(cards)=>cards.map(c=>{const i=c.querySelector('img'),s=c.querySelector('span:not(.ac-cinema-light)'),r=i.getBoundingClientRect(),t=s.getBoundingClientRect(),b=c.getBoundingClientRect();return {image:[r.left,r.top,r.right,r.bottom],caption:[t.left,t.top,t.right,t.bottom],card:[b.left,b.top,b.right,b.bottom],text:s.textContent.trim(),position:getComputedStyle(s).position,scale:Math.min(r.width/i.naturalWidth,r.height/i.naturalHeight)}})""")
+   assert len(mounts)==3 and all(x['position']=='static' and x['text'] for x in mounts),mounts
+   assert all(x['card'][3]-x['card'][1]>=140 for x in mounts),mounts
+   print('Material mounts actual dimensions:',w,[(round(x['card'][2]-x['card'][0]),round(x['card'][3]-x['card'][1])) for x in mounts],flush=True)
+   for mount in mounts:
+    i,t,b=mount['image'],mount['caption'],mount['card']
+    assert i[0]>=b[0]-1 and i[2]<=b[2]+1 and t[0]>=b[0]-1 and t[2]<=b[2]+1 and t[3]<=b[3]+1,mount
+    assert (i[2]<=t[0]+1 if w<600 else i[3]<=t[1]+1),mount
+   assert mounts[2]['scale']<=1.01,mounts
+   if w>=600: assert max(x['caption'][1] for x in mounts)-min(x['caption'][1] for x in mounts)<=2,mounts
+   else: assert all(mounts[j]['card'][3]<=mounts[j+1]['card'][1]+1 for j in range(2)),mounts
+   data['material_atelier_alignment']=mounts
+   gallery.screenshot(path=f'qa-r6-{w}-editorial-material-alignment.png')
+'''
+q=q.replace(anchor,checks+anchor)
+qa.write_text(q,encoding='utf-8')
+
+
+# User-approved reference: the FIRST panel of r36-visual-audit.jpg shows
+# the existing v150 botanical product stage, not the separate reading plate.
+# Reuse precisely the same scene and bottle assets on desktop, tablet and phone.
+# Keep the reading hero, classroom narrative, shopping and full media intact.
+assert sha(p)==m['index_sha256']
+for name in ['v150-botanical-set.webp','v150-hero-bottle.webp']:
+ assert (site/'media'/name).is_file(),name
+reference_parity="""<style id="r37-reference-botanical-parity">
+#web-story #site-opening .atelier-hero .v150-stage-core .v150-set{image-rendering:auto}
+#web-story #site-opening .atelier-hero .v150-stage-core .v150-bottle{image-rendering:auto}
+@media(max-width:1049px){
+#web-story #site-opening .atelier-hero{--reference-art-height:clamp(300px,49vw,420px);position:relative!important;display:flex!important;flex-direction:column!important;min-height:0!important;height:auto!important;overflow:hidden!important;isolation:isolate;background:#29291e!important;color:#f9edd7!important;gap:0!important}
+#web-story #site-opening .atelier-hero::before,#web-story #site-opening .atelier-hero::after{display:none!important}
+#web-story #site-opening .atelier-hero>.atelier-visual{order:0;position:relative!important;inset:auto!important;display:block!important;width:100%!important;max-width:none!important;height:var(--reference-art-height)!important;min-height:0!important;max-height:none!important;aspect-ratio:auto!important;flex:none!important;overflow:hidden!important;background:#362b20!important;z-index:0!important;transform:none!important;filter:none!important}
+#web-story #site-opening .atelier-hero .atelier-visual>img,#web-story #site-opening .atelier-hero .atelier-visual::after,#web-story #site-opening .atelier-hero .atelier-visual>.ritual-embroidery,#web-story #site-opening .atelier-hero .atelier-visual>.thread-motion-layer{display:none!important}
+#web-story #site-opening .atelier-hero .v150-stage{display:block!important;position:absolute!important;inset:0!important;overflow:hidden!important;isolation:isolate;pointer-events:none}
+#web-story #site-opening .atelier-hero .v150-stage-core{position:absolute!important;left:50%!important;bottom:0!important;height:100%!important;width:calc(var(--reference-art-height)*2.4137931)!important;max-width:none!important;aspect-ratio:1260/522!important;transform:translateX(-50%)!important;scale:1!important;overflow:visible!important}
+#web-story #site-opening .atelier-hero .v150-stage-core>.v150-set{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;object-fit:contain!important;object-position:center!important;transform:none!important;scale:none!important;visibility:visible!important;opacity:1!important;mask-image:none!important;-webkit-mask-image:none!important;filter:none!important}
+#web-story #site-opening .atelier-hero .v150-stage-core>.v150-bottle{position:absolute!important;inset:auto!important;left:40.8%!important;bottom:9%!important;height:87%!important;width:auto!important;max-width:none!important;object-fit:contain!important;transform:translateX(-50%)!important;scale:none!important;visibility:visible!important;opacity:1!important;mask-image:none!important;-webkit-mask-image:none!important;filter:drop-shadow(5px 7px 6px #19180e35)!important;z-index:1}
+#web-story #site-opening .atelier-hero>.atelier-copy{order:1;position:relative!important;inset:auto!important;width:100%!important;max-width:none!important;height:auto!important;min-height:0!important;display:flex!important;flex-direction:column!important;justify-content:flex-start!important;align-items:flex-start!important;text-align:left!important;padding:clamp(22px,4vw,44px) clamp(22px,6vw,60px)!important;background:#29291e!important;color:#f9edd7!important;z-index:3!important}
+#web-story #site-opening .atelier-hero .atelier-title{max-width:16ch!important;font-size:clamp(35px,5.7vw,64px)!important;line-height:1.03!important;color:#f9edd7!important}
+#web-story #site-opening .atelier-hero .atelier-words{max-width:36ch!important;font-style:italic;color:#e8d8b9!important;line-height:1.5!important}
+#web-story #site-opening .atelier-hero .atelier-link{background:#963f2d!important;color:#fff0d4!important;border:1px solid #bc7859!important;min-height:44px!important;display:inline-flex!important;align-items:center!important;padding:12px 20px!important;text-decoration:none!important}
+#web-story #site-opening .atelier-hero .v150-chapter-rail,#web-story #site-opening .atelier-hero>.v150-textile{display:none!important}
+}
+@media(max-width:599px){
+#web-story #site-opening .atelier-hero{--reference-art-height:clamp(222px,73vw,300px)}
+#web-story #site-opening .atelier-hero .v150-stage-core{transform:translateX(-54%)!important}
+}
+@media(prefers-reduced-motion:reduce){#web-story #site-opening .v150-stage-core{scale:1!important;animation:none!important;transition:none!important}}
+</style>"""
+s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
+p.write_text(s.replace('</body>',reference_parity+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),reference_botanical_parity_revision='r37-approved-first-panel-all-devices-candidate',reference_botanical_sources=['v150-botanical-set.webp','v150-hero-bottle.webp'])
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks='''   approved=page.locator('#site-opening .atelier-hero')
+   assert approved.count()==1
+   approved.evaluate("(e)=>e.scrollIntoView({block:'start',behavior:'instant'})")
+   for selector,source,size in [('.v150-set','v150-botanical-set.webp',[1260,522]),('.v150-bottle','v150-hero-bottle.webp',[173,366])]:
+    im=approved.locator(selector)
+    assert im.count()==1
+    im.evaluate("(i)=>{i.loading='eager';return i.decode()}")
+    assert im.is_visible() and im.get_attribute('src').endswith(source)
+    assert im.evaluate("(i)=>[i.naturalWidth,i.naturalHeight]")==size
+   art=approved.evaluate("""e=>{const stage=e.querySelector('.v150-stage').getBoundingClientRect(),set=e.querySelector('.v150-set').getBoundingClientRect(),b=e.querySelector('.v150-bottle').getBoundingClientRect(),flower={x:set.left+set.width*.72,y:set.top+set.height*.39},c=e.querySelector('.atelier-copy').getBoundingClientRect();return {stage:[stage.left,stage.top,stage.right,stage.bottom],bottle:[b.left,b.top,b.right,b.bottom],flower,copy:[c.left,c.top,c.right,c.bottom],set:[set.width,set.height],bottleVisibleWidth:Math.max(0,Math.min(b.right,stage.right)-Math.max(b.left,stage.left)),sourceVisible:getComputedStyle(e.querySelector('.atelier-visual>img')).visibility!=='hidden'&&getComputedStyle(e.querySelector('.atelier-visual>img')).display!=='none'}}""")
+   assert art['bottleVisibleWidth']>=art['bottle'][2]-art['bottle'][0]-2,art
+   assert art['stage'][0]<=art['flower']['x']<=art['stage'][2] and art['stage'][1]<=art['flower']['y']<=art['stage'][3],art
+   assert abs(art['set'][0]/art['set'][1]-1260/522)<.035,art
+   assert not art['sourceVisible'],art
+   if w<1050: assert art['copy'][1]>=art['stage'][3]-2,art
+   assert approved.locator('.atelier-link').is_visible()
+   assert approved.evaluate("(e)=>e.scrollWidth<=e.clientWidth+2")
+   data['approved_botanical_reference']=art
+   approved.screenshot(path=f'qa-r6-{w}-approved-botanical-reference.png',animations='disabled')
+'''
+q=q.replace(anchor,checks+anchor)
+qa.write_text(q,encoding='utf-8')
+
+
+
+# R40 smooth-browsing gate: sample actual painted scroll-frame intervals
+# during short traversals of three representative sections with effects
+# enabled. Conservative CI floor, not a promise of device-specific 60fps.
+assert sha(p)==m['index_sha256']
+s=p.read_text(encoding='utf-8')
+smooth_css="""<style id="r40-scroll-performance">
+/* Avoid costly offscreen filter layers while retaining the approved image. */
+#web-story .ac-hero:not([data-r7-active=true]) .r7-frame *,
+#web-story .r20-reading-study:not(.r20-reading-active) .r22-page,
+#web-story .r20-reading-study:not(.r20-reading-active) .r22-candle-light{animation-play-state:paused!important}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}}
+</style>"""
+assert s.count('</body>')==1
+p.write_text(s.replace('</body>',smooth_css+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),scroll_performance_revision='r40-visible-motion-and-frame-budget-candidate')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks='''   perf=[]
+   for cid in ['ac-home','site-opening','ac-library']:
+    section=page.locator('#'+cid)
+    section.evaluate("(e)=>e.scrollIntoView({block:'start',behavior:'instant'})")
+    sample=page.evaluate("""async(id)=>{const e=document.getElementById(id),root=document.scrollingElement,origin=root.scrollTop,distance=Math.min(760,Math.max(150,root.scrollHeight-innerHeight-origin)),frames=[],tasks=[];let observer=null;if(window.PerformanceObserver&&PerformanceObserver.supportedEntryTypes?.includes('longtask')){observer=new PerformanceObserver(l=>tasks.push(...l.getEntries().map(x=>x.duration)));observer.observe({entryTypes:['longtask']})}await new Promise(resolve=>{let start=null,last=null;function step(now){if(start===null){start=now;last=now;requestAnimationFrame(step);return}const t=now-start;frames.push(now-last);last=now;window.scrollTo({top:origin+distance*Math.min(1,t/1250),behavior:'instant'});if(t<1250)requestAnimationFrame(step);else resolve()}requestAnimationFrame(step)});if(observer){tasks.push(...observer.takeRecords().map(x=>x.duration));observer.disconnect()}const sorted=frames.slice().sort((a,b)=>a-b);return {section:id,samples:frames.length,p50:sorted[Math.floor((sorted.length-1)*.5)],p95:sorted[Math.floor((sorted.length-1)*.95)],max:Math.max(...frames),slow:frames.filter(x=>x>50).length,longTasks:tasks,scrollDistance:root.scrollTop-origin}}""",cid)
+    assert sample['samples']>=25 and sample['p95']<=50 and sample['slow']<=max(3,int(sample['samples']*.12)),(w,sample)
+    assert sample['scrollDistance']>=100 and max(sample['longTasks'] or [0])<=300,(w,sample)
+    perf.append(sample)
+    print('R40 actual scroll frame budget:',w,json.dumps(sample),flush=True)
+   data['scroll_frame_budget']=perf
+'''
+q=q.replace(anchor,checks+anchor)
 qa.write_text(q,encoding='utf-8')
