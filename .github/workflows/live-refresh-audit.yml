@@ -1,0 +1,118 @@
+name: Post-deploy live three-device first-paint regression
+on:
+  workflow_run:
+    workflows: ['Deploy verified Aesoap release']
+    branches: [main]
+    types: [completed]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: aesoap-post-deploy-live-audit
+  cancel-in-progress: true
+jobs:
+  live:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Install browser engine
+        run: |
+          python -m pip install playwright==1.56.0
+          python -m playwright install --with-deps chromium webkit
+      - name: Verify the actual published website
+        run: |
+          python - <<'PY'
+          import json, hashlib, urllib.request, time
+          from pathlib import Path
+          from playwright.sync_api import sync_playwright
+          base='https://bhu103-data.github.io/Aesoap-group/'
+          def snapshot():
+              tag=str(time.time_ns())
+              def read(path):
+                  req=urllib.request.Request(base+path+'?live-audit='+tag,headers={'Cache-Control':'no-cache','Pragma':'no-cache'})
+                  with urllib.request.urlopen(req,timeout=30) as res:return res.read()
+              m=json.loads(read('release.json'))
+              h=hashlib.sha256(read('index.html')).hexdigest()
+              assert h==m['index_sha256'],{'expected':m['index_sha256'],'actual':h}
+              assert m.get('first_paint_revision') and m['first_paint_revision']!='281-r32-candidate' and m.get('library_layout_revision'),'Current photographic first-paint protection is not live'
+              return m
+          # Do not begin on an obsolete release while Pages is propagating.
+          for attempt in range(40):
+              try:
+                  manifest=snapshot()
+                  time.sleep(3)
+                  assert snapshot()['index_sha256']==manifest['index_sha256'],'Release changed during initial check'
+                  break
+              except Exception as exc:
+                  print('Waiting for coherent live release:',str(exc),flush=True)
+                  if attempt==39:raise
+                  time.sleep(6)
+          rev=manifest['entry_revision']
+          expected=manifest['index_sha256']
+          print('LIVE RELEASE MANIFEST',json.dumps(manifest),flush=True)
+          results=[]
+          with sync_playwright() as pw:
+              for engine, browser in [('chromium',pw.chromium.launch()),('webkit',pw.webkit.launch())]:
+                  for width,height in [(1440,900),(768,1024),(390,844)]:
+                      options={'viewport':{'width':width,'height':height}}
+                      if width==390:
+                          options.update(is_mobile=True,has_touch=True)
+                      ctx=browser.new_context(**options)
+                      page=ctx.new_page()
+                      page.add_init_script("""(()=>{const frames=[];window.__livePaintFrames=frames;const tick=()=>{const root=document.documentElement,b=document.body;if(b&&frames.length<900){const boot=root.dataset.aesoapBoot||null;const opacity=getComputedStyle(b).opacity;const photo=b.querySelector('.r7-frame .ac-concept-scene');frames.push({ms:Math.round(performance.now()),boot,opacity,photo:!!photo&&photo.naturalWidth>=1600,preview:root.dataset.aesoapPreview||null});if(boot==='ready')return}requestAnimationFrame(tick)};requestAnimationFrame(tick)})();""")
+                      errors=[]
+                      page.on('pageerror',lambda e:errors.append(str(e)))
+                      for kind in ('cold','reload','legacy'):
+                          if kind=='reload':
+                              response=page.reload(wait_until='domcontentloaded',timeout=30000)
+                          else:
+                              url=base+('?release=281-r1&utm_source=live-audit#intro' if kind=='legacy' else '?live-audit='+str(time.time_ns())+'#ac-home')
+                              response=page.goto(url,wait_until='domcontentloaded',timeout=30000)
+                          assert response is not None and response.ok,'Missing successful navigation response'
+                          received=hashlib.sha256(response.body()).hexdigest()
+                          assert received==expected,{'reason':'Release changed or cached HTML diverged during audit; rerun full audit','expected':expected,'actual':received,'engine':engine,'viewport':width,'visit':kind}
+                          page.wait_for_function("()=>!!window.__aesoapDecorativeAudit&&document.querySelector('.r7-frame .ac-concept-scene')?.naturalWidth>=1600",timeout=30000)
+                          if manifest.get('first_paint_revision'):
+                              page.wait_for_function("()=>document.documentElement.dataset.aesoapBoot==='ready'",timeout=20000)
+                          info=page.evaluate("""()=>({revision:document.querySelector('meta[name=aesoap-home-revision]').content,boot:document.documentElement.dataset.aesoapBoot||null,controls:window.__aesoapDecorativeAudit.remaining(),panels:document.querySelectorAll('.r21-panel-gallery').length,photo:document.querySelector('.r7-frame .ac-concept-scene').naturalWidth,captionCount:document.querySelectorAll('template[id^=wl-original]').length,overflow:document.documentElement.scrollWidth>innerWidth+2,href:location.href})""")
+                          if manifest.get('first_paint_revision'):
+                              page.wait_for_function("()=>window.__livePaintFrames.some(x=>x.boot==='ready')",timeout=5000)
+                              frames=page.evaluate("()=>window.__livePaintFrames")
+                              assert frames and all(x['opacity']=='0' for x in frames if x['boot']=='pending'),frames
+                              assert all(x['boot'] in ('pending','ready') for x in frames),frames
+                              assert all(x['photo'] for x in frames if x['boot']=='ready'),frames
+                              assert any(x['boot']=='ready' for x in frames),frames
+                              info['firstPaintFrames']=len(frames)
+                              info['pendingFrames']=sum(x['boot']=='pending' for x in frames)
+                              Path(f'live-paint-{engine}-{width}-{kind}.json').write_text(json.dumps(frames,indent=2))
+                          else:
+                              info['firstPaintAudit']='not yet deployed; baseline only'
+                          info['browser_response_sha256']=received
+                          print(engine,width,kind,json.dumps(info),flush=True)
+                          assert info['revision']==rev and info['controls']==[] and info['panels']==3 and info['captionCount']==11 and not info['overflow'],info
+                          if kind=='legacy':
+                              assert 'utm_source=live-audit' in info['href'] and '#ac-home' in info['href']
+                          if manifest.get('first_paint_revision'):
+                              assert info['boot']=='ready'
+                          page.screenshot(path=f'live-{engine}-{width}-{kind}.png')
+                          results.append({'engine':engine,'width':width,'visit':kind,**info})
+                      assert not errors,errors
+                      ctx.close()
+                  browser.close()
+          Path('live-results.json').write_text(json.dumps(results,indent=2))
+          assert len(results)==18
+          assert snapshot()['index_sha256']==expected,'Release changed before final verification; repeat whole audit'
+          print('LIVE AUDIT PASSED',rev,flush=True)
+          print('FIRST PAINT AUDIT', 'PASS' if manifest.get('first_paint_revision') else 'NOT DEPLOYED', flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: live-refresh-evidence
+          path: |
+            live-*.png
+            live-results.json
+            live-paint-*.json
+          if-no-files-found: ignore
+          retention-days: 7
