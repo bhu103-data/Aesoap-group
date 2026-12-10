@@ -159,7 +159,7 @@ jobs:
   native-safari:
     needs: snapshot
     runs-on: macos-15
-    timeout-minutes: 15
+    timeout-minutes: 25
     env:
       EXPECTED_INDEX_SHA: ${{ needs.snapshot.outputs.sha }}
     steps:
@@ -177,12 +177,15 @@ jobs:
           import json,os,hashlib,urllib.request
           from selenium import webdriver
           from selenium.webdriver.support.ui import WebDriverWait
+          from selenium.webdriver.common.by import By
+          from selenium.webdriver.common.keys import Keys
           base='https://bhu103-data.github.io/Aesoap-group/'
           expected=os.environ['EXPECTED_INDEX_SHA']
           def manifest():
               req=urllib.request.Request(base+'release.json',headers={'Cache-Control':'no-cache'})
               with urllib.request.urlopen(req,timeout=30) as r:return json.load(r)
-          assert manifest()['index_sha256']==expected
+          release=manifest()
+          assert release['index_sha256']==expected
           d=webdriver.Safari()
           evidence={'browser':d.capabilities,'expected_index_sha256':expected,'checks':[],'physical_user_mac':False}
           try:
@@ -199,6 +202,27 @@ jobs:
                       WebDriverWait(d,30).until(lambda b:b.execute_script("return [...document.querySelectorAll('#'+arguments[0]+' .r21-panel-gallery img')].length===3 && [...document.querySelectorAll('#'+arguments[0]+' .r21-panel-gallery img')].every(i=>i.complete&&i.naturalWidth>0)",section))
                       info=d.execute_script("return {width:innerWidth,dpr:devicePixelRatio,overflow:document.documentElement.scrollWidth>innerWidth+2,images:[...document.querySelectorAll('#'+arguments[0]+' .r21-panel-gallery img')].map(i=>({src:i.currentSrc||i.src,width:i.naturalWidth,height:i.naturalHeight,fit:getComputedStyle(i).objectFit}))}",section)
                       assert not info['overflow'] and all(i['fit']=='contain' for i in info['images']),info
+                      if release.get('campaign_detail_revision'):
+                          selectors='#'+section+' .r58-photo-detail'
+                          controls=d.find_elements(By.CSS_SELECTOR,selectors)
+                          assert len(controls)==3,(width,section,len(controls))
+                          details=[]
+                          for index,control in enumerate(controls):
+                              original=d.execute_script("const i=arguments[0].closest('.r21-panel').querySelector('img');return [i.currentSrc||i.src,i.naturalWidth,i.naturalHeight]",control)
+                              control.click()
+                              WebDriverWait(d,10).until(lambda b:b.execute_script("return document.getElementById('r58-campaign-detail').open"))
+                              WebDriverWait(d,15).until(lambda b:b.execute_script("const i=document.querySelector('#r58-campaign-detail img');return i.complete&&i.naturalWidth>0"))
+                              actual=d.execute_script("const i=document.querySelector('#r58-campaign-detail img'),r=document.querySelector('#r58-campaign-detail').getBoundingClientRect();return {source:[i.currentSrc||i.src,i.naturalWidth,i.naturalHeight],fit:getComputedStyle(i).objectFit,within:r.left>=-1&&r.top>=-1&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1}")
+                              assert actual['source']==original and actual['fit']=='contain' and actual['within'],(width,section,index,actual)
+                              d.save_screenshot(f'safari-evidence/{width}-{section}-{index}-detail.png')
+                              d.find_element(By.CSS_SELECTOR,'#r58-campaign-detail button').click()
+                              WebDriverWait(d,10).until(lambda b:b.execute_script("return !document.getElementById('r58-campaign-detail').open&&document.activeElement===arguments[0]",control))
+                              control.send_keys(Keys.ENTER)
+                              WebDriverWait(d,10).until(lambda b:b.execute_script("return document.getElementById('r58-campaign-detail').open"))
+                              d.find_element(By.CSS_SELECTOR,'#r58-campaign-detail button').send_keys(Keys.ESCAPE)
+                              WebDriverWait(d,10).until(lambda b:b.execute_script("return !document.getElementById('r58-campaign-detail').open&&document.activeElement===arguments[0]",control))
+                              details.append({'index':index,'original':original,'pointer_keyboard_escape_focus':'passed'})
+                          info['details']=details
                       d.save_screenshot(f'safari-evidence/{width}-{section}.png')
                       evidence['checks'].append({'requested_width':width,'section':section,'in_browser_fetch_sha256':digest,**info})
               assert manifest()['index_sha256']==expected,'Release changed during Safari capture'
