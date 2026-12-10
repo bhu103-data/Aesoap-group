@@ -1545,3 +1545,55 @@ checks="""   controls=page.locator('#parody .v279-controls')
 """
 q=q.replace(anchor,checks+anchor)
 qa.write_text(q,encoding='utf-8')
+
+
+
+# Native-pixel detail repair: the legacy v180 runtime overwrites initial
+# material-card image URLs. Fix that assignment, not merely the static HTML.
+assert sha(p)==m['index_sha256']
+native_crops={'native-label-detail.webp':'360:310:1030:455','native-pump-detail.webp':'400:280:1000:185'}
+for name,crop in native_crops.items():
+ target=site/'media'/name
+ subprocess.run(['ffmpeg','-hide_banner','-loglevel','error','-y','-i',str(asset),'-vf','crop='+crop,'-frames:v','1','-c:v','libwebp','-quality','95',str(target)],check=True)
+ assert target.stat().st_size>2000
+s=p.read_text(encoding='utf-8')
+old="im.src='media/v180-'+d[0]+'.webp';"
+assert s.count(old)==1,'Unexpected material runtime source assignment'
+new="im.src=({'label-concept':'media/native-label-detail.webp','pump-concept':'media/native-pump-detail.webp'}[d[0]]||'media/v180-'+d[0]+'.webp');"
+s=s.replace(old,new)
+detail_style="""<style id="native-material-photographic-detail">
+#web-story #art-catalogue #ac-craft .ac-gallery img[src*="native-"]{object-fit:contain!important;object-position:center!important;filter:none!important;transform:none!important;background:#302a20}
+#web-story #art-catalogue #ac-craft .ac-gallery a{border-radius:0!important;box-shadow:none!important}
+</style>"""
+assert s.count('</body>')==1
+p.write_text(s.replace('</body>',detail_style+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),native_material_revision='r29-native-runtime-source-candidate',native_crops={name:sha(site/'media'/name) for name in native_crops})
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks='''   craft=page.locator('#art-catalogue #ac-craft')
+   craft.scroll_into_view_if_needed()
+   for file,expected in [('native-label-detail.webp',[360,310]),('native-pump-detail.webp',[400,280])]:
+    im=craft.locator('img[src$='+json.dumps(file)+']')
+    assert im.count()==1,craft.locator('img').evaluate_all("(nodes)=>nodes.map(n=>n.currentSrc||n.src)")
+    im.evaluate("(i)=>i.decode()")
+    assert im.evaluate("(i)=>[i.naturalWidth,i.naturalHeight]")==expected
+    assert im.evaluate("(i)=>getComputedStyle(i).objectFit")=='contain'
+    im.locator('..').click()
+    dialog=page.locator('#aesoap-material-dialog')
+    assert dialog.is_visible()
+    assert dialog.locator('img').evaluate("(i)=>i.src.endsWith("+json.dumps(file)+")")
+    dialog.locator('.material-close').click()
+   craft.scroll_into_view_if_needed()
+   craft.screenshot(path=f'qa-r6-{w}-native-material-detail.png')
+   data['full_visible_media_audit']=page.evaluate("""()=>Array.from(document.images).filter(i=>{const r=i.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(i).visibility!=='hidden'}).map(i=>{const r=i.getBoundingClientRect(),s=getComputedStyle(i),w=i.naturalWidth,h=i.naturalHeight,f=s.objectFit,ratio=w&&h?(f==='contain'?Math.min(r.width/w,r.height/h):Math.max(r.width/w,r.height/h)):null;return {src:(i.currentSrc||i.src).startsWith('data:')?'inline image':i.currentSrc||i.src,chapter:i.closest('section[id],article[id],div[id]')?.id||'',source:[w,h],box:[Math.round(r.width),Math.round(r.height)],fit:f,paintedScale:ratio,loaded:i.complete&&w>0}})""")
+   for cid in ['ac-craft','ac-compare','ac-library','ac-finale']:
+    panel=page.locator('#'+cid)
+    assert panel.count()==1 and panel.is_visible()
+    panel.scroll_into_view_if_needed()
+    panel.screenshot(path=f'qa-r6-{w}-asset-audit-{cid}.png')
+'''
+q=q.replace(anchor,checks+anchor)
+qa.write_text(q,encoding='utf-8')
