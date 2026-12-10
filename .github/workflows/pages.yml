@@ -1,7 +1,7 @@
 name: Deploy verified Aesoap release
 on:
   push:
-    branches: [main, candidate/r67-mac-retina-parity]
+    branches: [main, candidate/r68-mac-native-reading-and-hd]
     paths:
       - aesoap-release.json
       - 'assets/campaign-native/**'
@@ -29,7 +29,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build:
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/candidate/r67-mac-retina-parity'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/candidate/r68-mac-native-reading-and-hd'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -278,9 +278,9 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
       - uses: actions/upload-artifact@v4
-        if: github.ref == 'refs/heads/candidate/r67-mac-retina-parity'
+        if: github.ref == 'refs/heads/candidate/r68-mac-native-reading-and-hd'
         with:
-          name: r67-mac-candidate-site
+          name: r68-mac-candidate-site
           path: site/
           include-hidden-files: true
           retention-days: 2
@@ -303,7 +303,7 @@ jobs:
         uses: actions/deploy-pages@v4
 
   mac-retina-candidate:
-    if: github.ref == 'refs/heads/candidate/r67-mac-retina-parity'
+    if: github.ref == 'refs/heads/candidate/r68-mac-native-reading-and-hd'
     needs: build
     strategy:
       fail-fast: false
@@ -318,7 +318,7 @@ jobs:
           python-version: '3.12'
       - uses: actions/download-artifact@v4
         with:
-          name: r67-mac-candidate-site
+          name: r68-mac-candidate-site
           path: candidate-site
       - run: python -m pip install playwright==1.56.0
       - run: python -m playwright install webkit
@@ -336,7 +336,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: r67-retina-evidence-${{ matrix.runner }}
+          name: r68-retina-evidence-${{ matrix.runner }}
           path: platform-evidence/
           retention-days: 3
           if-no-files-found: ignore
