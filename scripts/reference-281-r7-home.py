@@ -2345,13 +2345,13 @@ product_plate=site/'media/native-product-ritual.webp'
 subprocess.run(['ffmpeg','-hide_banner','-loglevel','error','-y','-i',str(asset),'-vf','crop=530:690:1010:190','-frames:v','1','-c:v','libwebp','-quality','95',str(product_plate)],check=True)
 assert product_plate.stat().st_size>2000
 s=p.read_text(encoding='utf-8')
-old="const src=wide.matches?'media/v24-handwash.jpg':oldSrc;"
-new="const src='media/native-product-ritual.webp';"
-assert s.count(old)==1, 'Expected actual responsive product image assignment'
+# The botanical opener now renders a separate art stage and intentionally
+# hides its legacy base photograph. Put the native photograph in the actual
+# product introduction, rather than asserting visibility of a hidden opener.
+old="wide.addEventListener?wide.addEventListener('change',imageMode):wide.addListener(imageMode);imageMode();"
+new=old+"const nativeIntro=product.querySelector('.atelier-visual>img');if(nativeIntro){nativeIntro.src='media/native-product-ritual.webp';nativeIntro.alt='Photographic Aesoap concept amber hand wash bottle in natural window light';}"
+assert s.count(old)==1,'Expected original product introduction runtime'
 s=s.replace(old,new)
-old="Existing concept amber hand wash bottle on stone with natural"
-assert old in s
-s=s.replace(old,"Photographic concept Aesoap amber hand wash bottle on stone with natural",1)
 product_style="""<style id="native-desktop-product-plate">
 #web-story img[src$="native-product-ritual.webp"]{object-fit:contain!important;object-position:center!important;filter:none!important;transform:none!important;background:#302a20!important}
 </style>"""
@@ -2363,14 +2363,15 @@ r.write_text(json.dumps(m,indent=2)+'\n')
 q=qa.read_text(encoding='utf-8')
 anchor="   data['chapters']=chapters"
 assert q.count(anchor)==1
-checks='''   product=page.locator('img[src$="native-product-ritual.webp"]')
+checks='''   product=page.locator('#intro .atelier-product .atelier-visual>img[src$="native-product-ritual.webp"]')
    assert product.count()==1
    product.evaluate("(i)=>{i.loading='eager';return i.decode()}")
    assert product.evaluate("(i)=>[i.naturalWidth,i.naturalHeight]")==[530,690]
    assert product.evaluate("(i)=>getComputedStyle(i).objectFit")=='contain'
    assert product.evaluate("(i)=>getComputedStyle(i).filter")=='none'
    product.evaluate("(i)=>i.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'})")
-   page.wait_for_function("()=>{const i=Array.from(document.images).find(i=>i.getAttribute('src')?.endsWith('native-product-ritual.webp')),r=i?.getBoundingClientRect();return !!r&&r.width>80&&r.height>80&&r.top<innerHeight&&r.bottom>0&&r.left>=-2&&r.right<=innerWidth+2}")
+   print('R40 native intro geometry:',w,product.evaluate("(i)=>{const r=i.getBoundingClientRect(),s=getComputedStyle(i);return {x:r.x,y:r.y,w:r.width,h:r.height,display:s.display,visibility:s.visibility,chapter:i.closest('section')?.id}}"),flush=True)
+   page.wait_for_function("()=>{const i=Array.from(document.querySelectorAll('#intro .atelier-product img')).find(i=>i.getAttribute('src')?.endsWith('native-product-ritual.webp')),r=i?.getBoundingClientRect(),s=i&&getComputedStyle(i);return !!r&&s.visibility==='visible'&&s.display!=='none'&&r.width>80&&r.height>80&&r.top<innerHeight&&r.bottom>0&&r.left>=-2&&r.right<=innerWidth+2}")
    # Capture the actually painted viewport, avoiding the locator's endless
    # stability wait on the animated ancestor. Do not change site animation.
    page.screenshot(path=f'qa-r6-{w}-native-responsive-product.png')
