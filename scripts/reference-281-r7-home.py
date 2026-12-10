@@ -544,8 +544,9 @@ living = r"""<style id="r11-living-scenes">
 78%{transform:translate(1432px,110px) rotate(-20deg) scale(var(--living-butterfly-scale));animation-timing-function:ease-in-out}
 90%{transform:translate(1475px,105px) rotate(12deg) scale(var(--living-butterfly-scale))}}
 @keyframes r11-wingbeat{from{transform:scaleX(.46) rotate(-5deg)}to{transform:scaleX(1) rotate(5deg)}}
-@keyframes r11-flight-visible{0%,47%,71%,100%{opacity:1}50%,68%{opacity:0}}
-@keyframes r11-rest-visible{0%,47%,71%,100%{opacity:0}50%,68%{opacity:1}}
+/* Switch between mutually exclusive source poses at physical landing and takeoff. */
+@keyframes r11-flight-visible{0%{opacity:1;animation-timing-function:step-end}50%{opacity:0;animation-timing-function:step-end}68%,100%{opacity:1}}
+@keyframes r11-rest-visible{0%{opacity:0;animation-timing-function:step-end}50%{opacity:1;animation-timing-function:step-end}68%,100%{opacity:0}}
 #art-catalogue .r8-scene #daylight-beams{animation:r11-daylight 9s ease-in-out infinite alternate}
 #art-catalogue .r8-scene #daylight-receiver{animation:r11-receiver 9s ease-in-out infinite alternate}
 @keyframes r11-daylight{from{opacity:.35;transform:translate(-9px,-3px)}to{opacity:.83;transform:translate(10px,4px)}}
@@ -950,6 +951,12 @@ checks="""   petal=hero.locator('.r20-petal')
    assert petal.count()==1 and petal.get_attribute('clip-path')=='url(#r20-petal-mask)'
    assert petal.evaluate("(e)=>Number(getComputedStyle(e).opacity)")>.9
    assert hero.locator('#r9-insect .r9-rest').evaluate("(e)=>Number(getComputedStyle(e).opacity)")>.9
+   # Check synchronized pose changes at the landing and takeoff boundaries.
+   # Two translucent butterflies must never be visible simultaneously.
+   pose_samples=hero.evaluate("""e=>{const f=e.querySelector('#r9-insect .r9-flight'),r=e.querySelector('#r9-insect .r9-rest'),p=e.querySelector('.r20-petal'),targets=[f,r,p],animations=targets.map(x=>x.getAnimations()[0]);if(animations.some(a=>!a))return [];const previous=animations.map(a=>[a.currentTime,a.playState]);try{return [8400,8999,9000,9001,10800,12239,12240,12241,12800].map(t=>{animations.forEach(a=>{a.pause();a.currentTime=t});return [t,...targets.map(x=>Number(getComputedStyle(x).opacity))]})}finally{animations.forEach((a,i)=>{a.currentTime=previous[i][0];if(previous[i][1]==='running')a.play()})}}""")
+   assert len(pose_samples)==9 and all(abs(f+r-1)<.01 and min(f,r)<.01 and abs(r-p)<.01 for t,f,r,p in pose_samples),pose_samples
+   data['butterfly_pose_transition']=pose_samples
+
 """
 q=q.replace(anchor,checks+anchor)
 qa.write_text(q,encoding='utf-8')
