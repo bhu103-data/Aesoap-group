@@ -440,7 +440,7 @@ legacy="location.pathname+'?release=281-r1#ac-home'"
 # The first legacy script may use an escaped literal in the Python source,
 # but its emitted HTML contains this exact expression.
 assert s.count(legacy)==2, 'Expected exactly two legacy entry redirects'
-revision='281-r24-entry-candidate'
+revision='281-r28-entry-candidate'
 replacement="(()=>{const u=new URL(location.href);u.searchParams.set('release','"+revision+"');u.hash='ac-home';return u.pathname+u.search+u.hash})()"
 s=s.replace(legacy,replacement)
 # Mark the assembled revision without adding another user-visible heading.
@@ -525,7 +525,7 @@ qa.write_text(q,encoding='utf-8')
 
 # Living botanical scene: correct actual on-screen insect size, animate
 # independent optical layers and add local foliage shadows to every chapter.
-assert m['entry_revision']=='281-r24-entry-candidate' and m['product_detail_revision']=='281-r12-candidate' and sha(p)==m['index_sha256']
+assert m['entry_revision']=='281-r28-entry-candidate' and m['product_detail_revision']=='281-r12-candidate' and sha(p)==m['index_sha256']
 assert (site/'media/v240-dapple-shadow.webp').is_file()
 living = r"""<style id="r11-living-scenes">
 #art-catalogue .r8-scene{--living-butterfly-scale:1.0}
@@ -1315,6 +1315,56 @@ checks="""   tools=page.locator('body > header > .r22-global-tools')
    assert not page.evaluate('document.documentElement.scrollWidth>innerWidth+2')
    hero.scroll_into_view_if_needed()
    page.screenshot(path=f'qa-r6-{w}-r22-global-shop.png')
+"""
+q=q.replace(anchor,checks+anchor)
+qa.write_text(q,encoding='utf-8')
+
+
+# R28: remove residual decorative background-animation controls across the
+# actual assembled site, including legacy scripts and old entry routes.
+# Film playback, presentation navigation and shopping are explicitly excluded.
+assert sha(p)==m['index_sha256']
+quiet_controls=r"""<script id="r28-quiet-decorative-controls">
+(()=>{'use strict';
+const candidates='button,[role="button"],input[type="button"],input[type="reset"],a[href="#"],[data-animation-control],[data-motion-control]';
+const known='[data-animation-control],[data-motion-control],.r8-motion-toggle,.ac-motion-toggle,.ac-animation-toggle,.ac-background-toggle,.ac-motion-control,#pauseMotion,#backgroundAnimation,#pauseAnimation,#resumeAnimation,#resetAnimation';
+const reserved='#parody,.vd-film,.v279-controls,video,audio,dialog,.r22-global-tools,.r8-actions .r8-bag-trigger';
+const normalize=x=>String(x||'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}\s]/gu,' ').replace(/\s+/g,' ').trim();
+const forbidden=/^(?:back\s*zero|background|background scene|background motion|background animation|animated background|animation background|live background|background on|background off|(?:pause|play|resume|stop|start|reset|restart|post)(?: background)? (?:animation|motion|animations)|animation (?:on|off|paused|playing)|motion (?:on|off|paused|playing)|animation preview|motion preview|背景动画|背景|暂停动画|播放动画|恢复动画|重置动画)$/i;
+const removed=[];
+function labels(e){return [e.textContent,e.getAttribute('aria-label'),e.getAttribute('title'),e.value].map(normalize).filter(Boolean)}
+function isDecorative(e){if(e.closest(reserved))return false;return e.matches(known)||labels(e).some(v=>forbidden.test(v))}
+function record(e){return {tag:e.tagName,id:e.id,cls:typeof e.className==='string'?e.className:'',labels:labels(e).slice(0,4)}}
+function removeControls(){for(const e of document.querySelectorAll(candidates+','+known)){if(isDecorative(e)){removed.push(record(e));e.remove()}}}
+function init(){removeControls();window.__aesoapDecorativeAudit={removed,remaining:()=>[...document.querySelectorAll(candidates+','+known)].filter(isDecorative).map(record),controls:()=>[...document.querySelectorAll(candidates)].filter(e=>e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden').map(record)};let pending=false;new MutationObserver(()=>{if(pending)return;pending=true;queueMicrotask(()=>{pending=false;removeControls()})}).observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['aria-label','title','data-animation-control','data-motion-control']});}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();
+</script>"""
+s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
+p.write_text(s.replace('</body>',quiet_controls+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),decorative_controls_revision='281-r28-candidate')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
+assert q.count(anchor)==1
+checks="""   # Audit the whole rendered document, not just the newly built hero.
+   page.wait_for_function("()=>!!window.__aesoapDecorativeAudit")
+   actual=page.evaluate("()=>({removed:window.__aesoapDecorativeAudit.removed,remaining:window.__aesoapDecorativeAudit.remaining(),visible:window.__aesoapDecorativeAudit.controls()})")
+   assert actual['remaining']==[],actual
+   print('R28 whole-site control inventory:',w,json.dumps(actual,ensure_ascii=False),flush=True)
+   assert hero.locator('.r8-bag-trigger').is_visible()
+   assert page.locator('body > header .r22-global-tools .r22-bag').count()==1
+   assert page.locator('#parody .vd-film video').count()==1
+   # Prove legacy controls arriving after startup are removed too. This is
+   # synthetic regression evidence, separately labeled from actual removals.
+   page.evaluate("()=>{for(const t of ['Background','Back zero','Pause animation','Post animation']){const b=document.createElement('button');b.dataset.r28Test='1';b.textContent=t;document.body.append(b)}}")
+   page.wait_for_function("()=>!document.querySelector('[data-r28-test]')")
+   assert page.evaluate("()=>window.__aesoapDecorativeAudit.remaining().length===0")
+   hero.scroll_into_view_if_needed()
+   page.wait_for_function("()=>document.querySelector('#art-catalogue .ac-hero').dataset.r7Active==='true'")
+   assert hero.locator('#r9-insect').evaluate("(e)=>getComputedStyle(e).animationPlayState")=='running'
+   page.screenshot(path=f'qa-r6-{w}-r28-clean-home.png')
 """
 q=q.replace(anchor,checks+anchor)
 qa.write_text(q,encoding='utf-8')
