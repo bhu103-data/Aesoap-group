@@ -2226,7 +2226,7 @@ atelier_alignment="""<style id="r36-material-atelier-alignment">
 #web-story #art-catalogue #ac-craft .ac-gallery .ac-cinema-light{display:none!important}
 @media(max-width:599px){
 #web-story #art-catalogue #ac-craft .ac-gallery{grid-template-columns:minmax(0,1fr)!important}
-#web-story #art-catalogue #ac-craft .ac-gallery a{grid-template-columns:minmax(0,44%) minmax(0,1fr)!important;grid-template-rows:minmax(112px,auto)!important;gap:12px;padding:10px!important}
+#web-story #art-catalogue #ac-craft .ac-gallery a{grid-template-columns:minmax(0,44%) minmax(0,1fr)!important;grid-template-rows:minmax(126px,auto)!important;min-height:148px!important;gap:12px;padding:10px!important}
 #web-story #art-catalogue #ac-craft .ac-gallery a>img{grid-column:1;grid-row:1;height:112px!important;max-height:112px!important}
 #web-story #art-catalogue #ac-craft .ac-gallery a>img[src$="v180-texture-concept.webp"]{height:auto!important;max-height:100px!important}
 #web-story #art-catalogue #ac-craft .ac-gallery a>span:not(.ac-cinema-light){grid-column:2;grid-row:1;align-self:center!important;min-height:0;border-top:0;border-left:1px solid #8c795b;padding:8px 0 8px 12px!important;font-size:16px!important}
@@ -2245,6 +2245,8 @@ checks='''   gallery=page.locator('#ac-craft .ac-gallery')
    gallery.scroll_into_view_if_needed()
    mounts=gallery.locator('a').evaluate_all("""(cards)=>cards.map(c=>{const i=c.querySelector('img'),s=c.querySelector('span:not(.ac-cinema-light)'),r=i.getBoundingClientRect(),t=s.getBoundingClientRect(),b=c.getBoundingClientRect();return {image:[r.left,r.top,r.right,r.bottom],caption:[t.left,t.top,t.right,t.bottom],card:[b.left,b.top,b.right,b.bottom],text:s.textContent.trim(),position:getComputedStyle(s).position,scale:Math.min(r.width/i.naturalWidth,r.height/i.naturalHeight)}})""")
    assert len(mounts)==3 and all(x['position']=='static' and x['text'] for x in mounts),mounts
+   assert all(x['card'][3]-x['card'][1]>=140 for x in mounts),mounts
+   print('Material mounts actual dimensions:',w,[(round(x['card'][2]-x['card'][0]),round(x['card'][3]-x['card'][1])) for x in mounts],flush=True)
    for mount in mounts:
     i,t,b=mount['image'],mount['caption'],mount['card']
     assert i[0]>=b[0]-1 and i[2]<=b[2]+1 and t[0]>=b[0]-1 and t[2]<=b[2]+1 and t[3]<=b[3]+1,mount
