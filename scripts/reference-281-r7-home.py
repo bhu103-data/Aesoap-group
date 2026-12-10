@@ -440,7 +440,7 @@ legacy="location.pathname+'?release=281-r1#ac-home'"
 # The first legacy script may use an escaped literal in the Python source,
 # but its emitted HTML contains this exact expression.
 assert s.count(legacy)==2, 'Expected exactly two legacy entry redirects'
-revision='281-r35-entry-candidate'
+revision='281-r38-entry-candidate'
 replacement="(()=>{const u=new URL(location.href);u.searchParams.set('release','"+revision+"');u.hash='ac-home';return u.pathname+u.search+u.hash})()"
 s=s.replace(legacy,replacement)
 # Mark the assembled revision without adding another user-visible heading.
@@ -525,7 +525,7 @@ qa.write_text(q,encoding='utf-8')
 
 # Living botanical scene: correct actual on-screen insect size, animate
 # independent optical layers and add local foliage shadows to every chapter.
-assert m['entry_revision']=='281-r35-entry-candidate' and m['product_detail_revision']=='281-r12-candidate' and sha(p)==m['index_sha256']
+assert m['entry_revision']=='281-r38-entry-candidate' and m['product_detail_revision']=='281-r12-candidate' and sha(p)==m['index_sha256']
 assert (site/'media/v240-dapple-shadow.webp').is_file()
 living = r"""<style id="r11-living-scenes">
 #art-catalogue .r8-scene{--living-butterfly-scale:1.0}
@@ -2245,6 +2245,8 @@ curl=r"""<style id="r37-spine-bound-paper">
 #web-story .r22-page[data-r37-curl]{transform:none!important;transform-origin:0 0!important;pointer-events:none;filter:none!important}
 #web-story .r37-sheet{stroke:#a48a61;stroke-width:.45;stroke-linejoin:round;shape-rendering:geometricPrecision}
 #web-story .r37-edge{fill:none;stroke:#e6c99b;stroke-width:.65;stroke-linecap:round}
+#web-story .r38-fibers{stroke:#765b3d;stroke-width:.28;fill:none;opacity:.30;stroke-linecap:round}
+#web-story .r38-paper-rim{fill:none;stroke:#f0d5a9;stroke-width:.48;opacity:.54}
 @media(prefers-reduced-motion:reduce){#web-story .r22-page[data-r37-curl]{display:none!important}}
 </style><script id="r37-spine-bound-paper-js">
 (()=>{'use strict';const NS='http://www.w3.org/2000/svg',mq=matchMedia('(prefers-reduced-motion: reduce)');let items=[],raf=0;
@@ -2258,13 +2260,13 @@ function render(o,ms){const phase=((ms%9000)+9000)%9000/9000,t=Math.max(0,Math.m
  const topControl=lerp(startTop,freeTop,.52),bottomControl=lerp(startBottom,freeBottom,.52);
  topControl[1]-=lift*15;bottomControl[1]-=lift*12;
  const d='M '+fmt(startTop)+' Q '+fmt(topControl)+' '+fmt(freeTop)+' L '+fmt(freeBottom)+' Q '+fmt(bottomControl)+' '+fmt(startBottom)+' Z';
- o.sheet.setAttribute('d',d);o.edge.setAttribute('d','M '+fmt(freeTop)+' L '+fmt(freeBottom));o.fold.setAttribute('d','M '+fmt(startTop)+' Q '+fmt(topControl)+' '+fmt(freeTop));o.grad.setAttribute('x1',String(startTop[0]));o.grad.setAttribute('y1',String(startTop[1]));o.grad.setAttribute('x2',String(freeTop[0]));o.grad.setAttribute('y2',String(freeTop[1]));o.shadow.setAttribute('opacity',String(lift*.20));o.g.dataset.r37Time=String(Math.round(ms));o.g.dataset.r37Phase=u.toFixed(4);
+ o.sheet.setAttribute('d',d);o.clip.setAttribute('d',d);const quad=(a,c,b,t)=>[0,1].map(i=>(1-t)*(1-t)*a[i]+2*t*(1-t)*c[i]+t*t*b[i]);const strokes=[];for(let n=0;n<13;n++){const v=.10+n*.063;const a=quad(startTop,topControl,freeTop,.12),b=quad(startBottom,bottomControl,freeBottom,.12),c=quad(startTop,topControl,freeTop,.88),d=quad(startBottom,bottomControl,freeBottom,.88);const left=lerp(a,b,v),right=lerp(c,d,v),mid=lerp(left,right,.5);mid[1]-=lift*3.4;strokes.push('M '+fmt(left)+' Q '+fmt(mid)+' '+fmt(right))}o.fibers.setAttribute('d',strokes.join(' '));o.rim.setAttribute('d','M '+fmt(startBottom)+' Q '+fmt(bottomControl)+' '+fmt(freeBottom));o.edge.setAttribute('d','M '+fmt(freeTop)+' L '+fmt(freeBottom));o.fold.setAttribute('d','M '+fmt(startTop)+' Q '+fmt(topControl)+' '+fmt(freeTop));o.grad.setAttribute('x1',String(startTop[0]));o.grad.setAttribute('y1',String(startTop[1]));o.grad.setAttribute('x2',String(freeTop[0]));o.grad.setAttribute('y2',String(freeTop[1]));o.shadow.setAttribute('opacity',String(lift*.20));o.g.dataset.r37Time=String(Math.round(ms));o.g.dataset.r37Phase=u.toFixed(4);
 }
 function tick(){raf=0;if(document.hidden||mq.matches)return;let again=false;for(const o of items){if(!o.visible)continue;const a=o.g.getAnimations()[0];if(!a)continue;const ms=Number(a.currentTime);if(Number.isFinite(ms)&&ms!==o.last){render(o,ms);o.last=ms}again=true}if(again)raf=requestAnimationFrame(tick)}
 function wake(){if(!raf&&!document.hidden&&!mq.matches&&items.some(o=>o.visible))raf=requestAnimationFrame(tick)}
-function init(){for(const [i,g] of Array.from(document.querySelectorAll('.r22-page')).entries()){if(g.hasAttribute('data-r37-curl'))continue;const svg=g.ownerSVGElement,id='r37-paper-'+i,defs=el('defs',{}),grad=el('linearGradient',{id,gradientUnits:'userSpaceOnUse'});for(const [offset,color] of [['0%','#8c7450'],['24%','#c8ae82'],['58%','#e1c99f'],['84%','#d2b88d'],['100%','#b99b70']])grad.append(el('stop',{offset,'stop-color':color}));defs.append(grad);const mask=el('mask',{id:id+'-hands',maskUnits:'userSpaceOnUse',x:740,y:590,width:230,height:160});mask.append(el('rect',{x:740,y:590,width:230,height:160,fill:'white'}),el('path',{d:'M790 713 Q810 700 831 704 Q858 697 884 692 L890 709 Q870 724 838 739 L789 739Z',fill:'black'}));defs.append(mask);svg.prepend(defs);
+function init(){for(const [i,g] of Array.from(document.querySelectorAll('.r22-page')).entries()){if(g.hasAttribute('data-r37-curl'))continue;const svg=g.ownerSVGElement,id='r37-paper-'+i,defs=el('defs',{}),grad=el('linearGradient',{id,gradientUnits:'userSpaceOnUse'});for(const [offset,color] of [['0%','#8c7450'],['24%','#c8ae82'],['58%','#e1c99f'],['84%','#d2b88d'],['100%','#b99b70']])grad.append(el('stop',{offset,'stop-color':color}));defs.append(grad);const clipPath=el('clipPath',{id:id+'-surface',clipPathUnits:'userSpaceOnUse'}),clip=el('path',{});clipPath.append(clip);defs.append(clipPath);const mask=el('mask',{id:id+'-hands',maskUnits:'userSpaceOnUse',x:740,y:590,width:230,height:160});mask.append(el('rect',{x:740,y:590,width:230,height:160,fill:'white'}),el('path',{d:'M790 713 Q810 700 831 704 Q858 697 884 692 L890 709 Q870 724 838 739 L789 739Z',fill:'black'}));defs.append(mask);svg.prepend(defs);
  const shadow=el('path',{d:'M891 650 L944 642 887 704 840 717Z',fill:'#32251a',opacity:'0'}),sheet=el('path',{class:'r37-sheet',fill:'url(#'+id+')'}),edge=el('path',{class:'r37-edge'}),fold=el('path',{class:'r37-edge',opacity:'.65'}),layer=el('g',{mask:'url(#'+id+'-hands)'});
- layer.append(shadow,sheet,edge,fold);g.replaceChildren(layer);g.dataset.r37Curl='true';const o={g,grad,sheet,edge,fold,shadow,visible:false,last:null};items.push(o);render(o,0);
+ const fibers=el('path',{class:'r38-fibers','clip-path':'url(#'+id+'-surface)'}),rim=el('path',{class:'r38-paper-rim'});layer.append(shadow,sheet,fibers,rim,edge,fold);g.replaceChildren(layer);g.dataset.r37Curl='true';g.dataset.r38Surface='true';const o={g,grad,sheet,edge,fold,shadow,clip,fibers,rim,visible:false,last:null};items.push(o);render(o,0);
  const target=g.closest('.ac-hero,.r20-reading-study')||svg;if('IntersectionObserver'in window)new IntersectionObserver(es=>{o.visible=es[0].isIntersecting;wake()},{threshold:.02}).observe(target);else o.visible=true;
  }wake()}
  document.addEventListener('visibilitychange',wake);mq.addEventListener?.('change',wake);window.addEventListener('pageshow',wake);if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
@@ -2273,7 +2275,7 @@ function init(){for(const [i,g] of Array.from(document.querySelectorAll('.r22-pa
 s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
 p.write_text(s.replace('</body>',curl+'</body>'),encoding='utf-8')
 assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
-m.update(index_sha256=sha(p),reading_curl_revision='281-r37-spine-curl-candidate',reading_hand_motion_status='projected curved page with photographed hand occlusion; original hands static; not filmed performance')
+m.update(index_sha256=sha(p),reading_curl_revision='281-r38-paper-surface-candidate',reading_hand_motion_status='projected curved page with photographed hand occlusion; original hands static; not filmed performance')
 r.write_text(json.dumps(m,indent=2)+'\n')
 q=qa.read_text(encoding='utf-8')
 anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
@@ -2284,15 +2286,19 @@ gate="""   # Inspect the actual paper surface in both scenes at three phases.
     paper=area.locator('.r22-page[data-r37-curl]')
     assert paper.count()==1 and paper.locator('.r37-sheet').count()==1
     page.wait_for_function("(sel)=>getComputedStyle(document.querySelector(sel+' .r22-page')).animationPlayState==='running'",arg='#art-catalogue .ac-hero' if label=='home' else '.r20-reading-study')
-    frames=[]
+    assert paper.locator('.r38-fibers').count()==1
+    frames=[];fibers=[]
     for ms in [1600,2700,4600]:
      paper.evaluate("(e,t)=>{const a=e.getAnimations()[0];a.pause();a.currentTime=t}",ms)
      page.wait_for_function("([sel,t])=>Math.abs(Number(document.querySelector(sel+' .r22-page').dataset.r37Time)-t)<=2",arg=['#art-catalogue .ac-hero' if label=='home' else '.r20-reading-study',ms])
      shape=paper.locator('.r37-sheet').get_attribute('d')
      assert shape.startswith('M 891.00 650.00 Q ') and shape.endswith('840.00 717.00 Z'),shape
      frames.append(shape)
+     grain=paper.locator('.r38-fibers').get_attribute('d')
+     assert grain.count('M ')==13 and 'NaN' not in grain,grain
+     fibers.append(grain)
      page.screenshot(path=f'qa-r6-{w}-r37-{label}-{ms}.png')
-    assert len(set(frames))==3,frames
+    assert len(set(frames))==3 and len(set(fibers))==3,(frames,fibers)
     paper.evaluate("(e)=>e.getAnimations()[0].play()")
     print('R37 fixed spine and three different curved paper shapes:',w,label,frames,flush=True)
    hero.scroll_into_view_if_needed()
