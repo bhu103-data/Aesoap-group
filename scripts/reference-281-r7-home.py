@@ -3463,3 +3463,46 @@ checks="""   assert page.locator('meta[name="theme-color"]').get_attribute('cont
 q=q.replace(anchor,checks+anchor)
 compile(q,str(qa),'exec')
 qa.write_text(q,encoding='utf-8')
+
+
+
+# Live three-viewport screenshot follow-up: on tablet/mobile the hero copy
+# is below, not over, the photograph. Treat it as warm-white editorial UI.
+# Keep the desktop photograph and its overlaid high-contrast title intact.
+assert sha(p)==m['index_sha256']
+hero_paper=r"""<style id="warm-white-hero-editorial-surfaces">
+#web-story #art-catalogue .r38-chapter-nav{background:#faf9f6!important;color:#292823!important;border-block:1px solid #d4cec3}
+#web-story #art-catalogue .r38-chapter-nav>a{color:#292823!important;background:transparent!important;text-shadow:none!important}
+#web-story #art-catalogue .r38-chapter-nav>a:is(:hover,:focus-visible){background:#eeeae2!important;color:#292823!important;outline-color:#665947!important}
+@media(max-width:1049px){
+#web-story #art-catalogue .ac-hero,#web-story #art-catalogue .ac-hero .ac-copy,#web-story #art-catalogue .ac-hero .ac-rail{background:#faf9f6!important;color:#292823!important}
+#web-story #art-catalogue .ac-hero .ac-copy h1,#web-story #art-catalogue .ac-hero .ac-deck,#web-story #art-catalogue .ac-hero .ac-rail a{color:#292823!important;text-shadow:none!important}
+#web-story #art-catalogue .ac-hero .ac-cta,#web-story #art-catalogue .ac-hero .r8-action,#web-story #art-catalogue .ac-hero .r8-bag-trigger{background:#fff!important;color:#292823!important;border:1px solid #c8c1b5!important;box-shadow:none!important}
+#web-story #art-catalogue .ac-hero :is(.ac-cta,.r8-action,.r8-bag-trigger):is(:hover,:focus-visible){background:#eeeae2!important;color:#292823!important;outline-color:#665947!important}
+#web-story #art-catalogue .ac-hero .ac-rail a:focus-visible{outline-color:#665947!important}
+}
+</style>"""
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1 and 'warm-white-hero-editorial-surfaces' not in s
+p.write_text(s.replace('</body>',hero_paper+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),hero_editorial_palette_revision='warm-white-mobile-copy-and-all-device-chapter-nav')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks="""   hero=page.locator('#art-catalogue .ac-hero')
+   nav=page.locator('.r38-chapter-nav')
+   assert nav.evaluate("e=>getComputedStyle(e).backgroundColor")=='rgb(250, 249, 246)'
+   assert all(c=='rgb(41, 40, 35)' for c in nav.locator('a').evaluate_all("ns=>ns.map(e=>getComputedStyle(e).color)"))
+   if w<1050:
+    assert hero.evaluate("e=>getComputedStyle(e).backgroundColor")=='rgb(250, 249, 246)'
+    assert hero.locator('.ac-copy h1').evaluate("e=>getComputedStyle(e).color")=='rgb(41, 40, 35)'
+    assert hero.locator('.ac-deck').evaluate("e=>getComputedStyle(e).color")=='rgb(41, 40, 35)'
+    assert hero.locator('.ac-cta').evaluate("e=>getComputedStyle(e).backgroundColor")=='rgb(255, 255, 255)'
+   hero.evaluate("e=>e.scrollIntoView({block:'start',behavior:'instant'})")
+   page.screenshot(path=f'qa-r6-{w}-warm-white-hero-editorial.png')
+"""
+q=q.replace(anchor,checks+anchor)
+compile(q,str(qa),'exec')
+qa.write_text(q,encoding='utf-8')
