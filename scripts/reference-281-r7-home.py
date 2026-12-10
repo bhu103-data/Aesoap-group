@@ -1092,7 +1092,8 @@ visible_reading=r"""<style id="r22-visible-reading">
 @keyframes r22-warmth{0%,100%{opacity:.34}23%{opacity:.91}44%{opacity:.48}61%{opacity:.78}82%{opacity:.42}}
 #web-story .r22-page{transform-box:view-box;transform-origin:892px 650px;opacity:0;animation:r22-page-cycle 9s ease-in-out infinite;animation-play-state:paused;pointer-events:none}
 #web-story #art-catalogue .ac-hero[data-r7-active=true]:not([data-r8-paused=true]) .r22-page,#web-story .r20-reading-active .r22-page{animation-play-state:running}
-@keyframes r22-page-cycle{0%,12%,61%,100%{opacity:0;transform:scaleX(1) rotate(0deg)}16%{opacity:.72;transform:scaleX(.92) rotate(-4deg)}27%{opacity:1;transform:scaleX(.38) rotate(-14deg)}37%{opacity:1;transform:scaleX(-.28) rotate(10deg)}48%{opacity:.84;transform:scaleX(-.98) rotate(4deg)}57%{opacity:0;transform:scaleX(-1) rotate(0deg)}}
+@keyframes r22-page-cycle{0%,12%,61%,100%{opacity:0}16%{opacity:.65}27%,37%{opacity:1}48%{opacity:.84}57%{opacity:0}}
+#web-story .r22-page .r38-paper-sheet{stroke:#a38a63;stroke-width:.45;stroke-linejoin:round} #web-story .r22-page .r38-paper-fiber{fill:none;stroke:#9e855e;stroke-width:.28;opacity:.34} #web-story .r22-page .r38-paper-rim{fill:none;stroke:#f0d7a9;stroke-width:.6;opacity:.8}
 @media(prefers-reduced-motion:reduce){#web-story .r22-page{animation:none!important;opacity:0!important}#web-story .r22-candle-light{animation:none!important;opacity:.4}}
 </style><script id="r22-visible-reading-js">
 (()=>{'use strict';function init(){
@@ -1102,15 +1103,45 @@ for(const [svg,suffix,points] of [[home,'home',[[278,301,43,57],[474,749,62,62],
 const grad='r22-glow-'+suffix,clip='r22-paper-'+suffix;
 const defs='<defs><radialGradient id="'+grad+'"><stop stop-color="#ffcb79" stop-opacity=".48"/><stop offset=".32" stop-color="#ffbd62" stop-opacity=".25"/><stop offset="1" stop-color="#ffbd62" stop-opacity="0"/></radialGradient><clipPath id="'+clip+'"><path d="M892 650 Q912 634 940 635 L932 644 Q909 646 892 650 Z"/></clipPath></defs>';
 const glow=points.map(([x,y,rx,ry])=>'<ellipse class="r22-candle-light" cx="'+x+'" cy="'+y+'" rx="'+rx+'" ry="'+ry+'" fill="url(#'+grad+')" aria-hidden="true"/>').join('');
-const page='<g class="r22-page" aria-hidden="true"><path d="M892 650 Q917 623 947 632 Q936 648 915 659 L892 654 Z" fill="#cab58e" stroke="#9d8461" stroke-width=".7"/><image href="media/home-reading-plate-r7.webp" width="1672" height="941" clip-path="url(#'+clip+')"/><path d="M897 648 Q917 633 938 634" fill="none" stroke="#ead6b0" stroke-width="1"/></g>';
+const page='<g class="r22-page" aria-hidden="true"><defs><linearGradient id="r38-paper-'+suffix+'" x1="0" y1="1" x2=".8" y2="0"><stop offset="0" stop-color="#8d724b"/><stop offset=".21" stop-color="#c0a17a"/><stop offset=".62" stop-color="#dfc69d"/><stop offset="1" stop-color="#ead2ad"/></linearGradient><filter id="r38-shadow-'+suffix+'" x="-40%" y="-80%" width="180%" height="260%"><feGaussianBlur stdDeviation="2.2"/></filter></defs><path class="r38-paper-shadow" fill="#332719" opacity=".32" filter="url(#r38-shadow-'+suffix+')"/><path class="r38-paper-sheet" fill="url(#r38-paper-'+suffix+')"/><path class="r38-paper-rim"/><path class="r38-paper-fiber"/><path class="r38-paper-fiber"/></g>';
 svg.insertAdjacentHTML('beforeend',defs+glow+page);
+ // Project a curved leaf above the photographed book edge. Anchor the
+ // spine at (892,650); do not move the hand, cover, face or original plate.
+ const leaf=svg.querySelector('.r22-page'),sheet=leaf.querySelector('.r38-paper-sheet'),rim=leaf.querySelector('.r38-paper-rim'),shadow=leaf.querySelector('.r38-paper-shadow'),fibers=leaf.querySelectorAll('.r38-paper-fiber');
+ const stops=[
+  [0,935,637,921,630,906,641, 918,645],
+  [.18,931,625,918,615,905,629, 919,641],
+  [.38,908,603,917,607,901,625, 909,637],
+  [.56,873,604,899,606,892,625, 884,637],
+  [.78,839,618,865,607,881,629, 857,639],
+  [1,836,624,859,620,878,638, 850,644]
+ ];
+ let raf=0;const round=x=>Math.round(x*100)/100;
+ function paint(t){
+  const u=Math.max(0,Math.min(1,(t-1080)/4050));let i=0;while(i<stops.length-2&&u>stops[i+1][0])i++;
+  const a=stops[i],b=stops[i+1],v=(u-a[0])/(b[0]-a[0]),f=v*v*(3-2*v);
+  const [x,y,cx,cy,kx,ky,bx,by]=a.slice(1).map((n,j)=>round(n+(b[j+1]-n)*f));
+  const top='M892 650 Q'+kx+' '+ky+' '+cx+' '+cy+' Q'+round((cx+x)/2)+' '+round(Math.min(cy,y)-2)+' '+x+' '+y;
+  sheet.setAttribute('d',top+' Q'+bx+' '+by+' 884 660 Q888 654 892 650 Z');
+  rim.setAttribute('d',top);
+  shadow.setAttribute('d','M889 655 Q'+round((x+892)/2)+' '+round(645+Math.sin(u*Math.PI)*3)+' '+x+' '+round(Math.max(y,636)+4)+' L'+bx+' '+round(by+5)+' L883 662 Z');
+  shadow.setAttribute('opacity',String(round(.12+.22*Math.sin(u*Math.PI))));
+  for(let j=0;j<fibers.length;j++){const w=.34+j*.23,px=round(892+(x-892)*w),py=round(650+(y-650)*w+5+j*2);fibers[j].setAttribute('d','M'+round(px-2)+' '+py+' Q'+round((px+bx)/2)+' '+round(py-3)+' '+round(bx+(892-bx)*(.2+j*.15))+' '+round(by+1+j*2));}
+  leaf.dataset.paperPhase=String(round(u));
+ }
+ const figure=svg.closest('.r20-reading-study');const mq=matchMedia('(prefers-reduced-motion: reduce)');
+ function active(){return !document.hidden&&!mq.matches&&(figure?figure.classList.contains('r20-reading-active'):hero.dataset.r7Active==='true'&&hero.dataset.r8Paused!=='true')}
+ function frame(){raf=0;if(!active())return;const animation=leaf.getAnimations().find(a=>a.animationName==='r22-page-cycle');if(animation&&animation.currentTime!==null)paint(Number(animation.currentTime)%9000);raf=requestAnimationFrame(frame)}
+ function wake(){if(active()){if(!raf)raf=requestAnimationFrame(frame)}else if(raf){cancelAnimationFrame(raf);raf=0}}
+ paint(0);new MutationObserver(wake).observe(figure||hero,{attributes:true,attributeFilter:figure?['class']:['data-r7-active','data-r8-paused']});document.addEventListener('visibilitychange',wake);mq.addEventListener?.('change',wake);window.addEventListener('pageshow',wake);window.addEventListener('pagehide',()=>{if(raf){cancelAnimationFrame(raf);raf=0}});wake();
+
 }
 }if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();window.addEventListener('load',init,{once:true});})();
 </script>"""
 s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
 p.write_text(s.replace('</body>',visible_reading+'</body>'),encoding='utf-8')
 assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
-m.update(index_sha256=sha(p),reading_visible_revision='281-r22-candidate',reading_hand_motion_status='decorative page-surface motion only; real hand performance not verified')
+m.update(index_sha256=sha(p),reading_visible_revision='281-r22-candidate',reading_page_geometry_revision='r38-curved-paper-optical-candidate',reading_hand_motion_status='curved paper surface only; original hand remains stationary')
 r.write_text(json.dumps(m,indent=2)+'\n')
 q=qa.read_text(encoding='utf-8')
 anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
@@ -1154,6 +1185,17 @@ checks="""   for area,label in [(hero,'home'),(page.locator('.r20-reading-study'
     paper.evaluate("(e)=>{e.getAnimations()[0].currentTime=2700}")
     assert paper.evaluate("(e)=>Number(getComputedStyle(e).opacity)")>.7
     page.screenshot(path=f'qa-r6-{w}-r22-{label}-during.png')
+    paper.evaluate("(e)=>e.getAnimations()[0].play()")
+    # Compare three curved-leaf paths while the actual animation time advances.
+    shapes=[]
+    for millis in [1900,2700,3800]:
+     paper.evaluate("(e,t)=>{const a=e.getAnimations()[0];a.pause();a.currentTime=t}",millis)
+     page.wait_for_function("([sel,t])=>{const e=document.querySelector(sel+' .r22-page');return Math.abs(Number(e.dataset.paperPhase)-Math.max(0,Math.min(1,(t-1080)/4050)))<.025}",arg=['#art-catalogue .ac-hero' if label=='home' else '.r20-reading-study',millis])
+     shape=paper.locator('.r38-paper-sheet').get_attribute('d')
+     assert shape.startswith('M892 650 Q') and 'Q888 654 892 650 Z' in shape
+     shapes.append(shape)
+     page.screenshot(path=f'qa-r6-{w}-r38-{label}-page-{millis}.png')
+    assert len(set(shapes))==3,shapes
     paper.evaluate("(e)=>e.getAnimations()[0].play()")
     print('R22 local glow:',w,label,measurements,flush=True)
    hero.scroll_into_view_if_needed()
