@@ -21,10 +21,8 @@ jobs:
           p=pathlib.Path('evidence'); results=[]
           # Source pages and free editing license verified before this run.
           sources=[
-            ('5928820','Charlotte May','https://www.pexels.com/video/person-pouring-milk-on-a-drink-5928820/'),
-            ('5929438','Charlotte May','https://www.pexels.com/video/person-pouring-milk-on-a-drink-5929438/'),
-            ('8004729','Darina Belonogova','https://www.pexels.com/video/a-person-preparing-a-matcha-latte-8004729/'),
-            ('6955623','Thirdman','https://www.pexels.com/video/matcha-drink-in-a-glass-6955623/')]
+            ('8295303','Anna Pou','https://www.pexels.com/zh-cn/video/8295303/'),
+            ('35109559','Aniestla','https://www.pexels.com/video/hand-holding-iced-matcha-latte-in-modern-cafe-35109559/')]
           for id,author,url in sources:
             f=pathlib.Path('/tmp/matcha')/(id+'.mp4')
             rec={'id':id,'credit':author,'source':url,'license':'https://www.pexels.com/license/','status':'unverified'}
@@ -34,7 +32,7 @@ jobs:
               rec.update(width=v['width'],height=v['height'],duration=float(v['duration']),fps=v['avg_frame_rate'],sha256=hashlib.sha256(f.read_bytes()).hexdigest())
               # Preserve independent source frames; never claim a frame metric
               # alone establishes realistic pouring, ice or visual approval.
-              subprocess.run(['ffmpeg','-v','error','-y','-i',str(f),'-vf','fps=1/2,scale=480:-2,tile=4x3','-frames:v','1',str(p/(id+'-contact.jpg'))],check=True)
+              subprocess.run(['ffmpeg','-v','error','-y','-i',str(f),'-vf','fps=2,scale=360:-2,tile=4x4','-frames:v','1',str(p/(id+'-contact.jpg'))],check=True)
               subprocess.run(['ffmpeg','-v','error','-y','-i',str(f),'-an','-vf','scale=960:-2','-c:v','libx264','-crf','23','-preset','fast','-movflags','+faststart',str(p/(id+'-review.mp4'))],check=True)
               rec['status']='downloaded and decoded; visual review pending'
             except Exception as e:rec['status']='blocked: '+str(e)[:400]
@@ -45,6 +43,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: matcha-source-review
+          name: matcha-source-review-round3
           path: evidence/
           retention-days: 7
