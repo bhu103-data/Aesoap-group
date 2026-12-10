@@ -15,6 +15,10 @@ on:
       - 'styles/reference-281-r6-editorial.html'
       - 'scripts/reference-281-r6-qa.py'
       - 'scripts/reference-281-r7-home.py'
+      - 'scripts/homepage-photo-light-sync.py'
+      - 'scripts/homepage-photo-light-sync-qa.py'
+      - 'scripts/r16-homepage-controls.py'
+      - 'styles/r16-homepage-controls.html'
       - 'prototypes/dynamic-homepage.html'
       - 'scripts/reference-281-r6-caption-access.py'
       - '.github/workflows/pages.yml'
@@ -257,6 +261,10 @@ jobs:
           if python3 -c "import json; assert json.load(open('site/release.json')).get('visual_revision') == '281-r6'"; then
             python3 scripts/reference-281-r7-home.py
           fi
+      - name: Apply verified homepage navigation and search controls
+        run: python3 scripts/r16-homepage-controls.py
+      - name: Apply verified surface-local photographic lighting and synchronized entry
+        run: python3 scripts/homepage-photo-light-sync.py
       - name: Gate R6 on actual browser checks before publishing
         timeout-minutes: 8
         run: |
@@ -266,6 +274,12 @@ jobs:
             /tmp/aesoap-qa/bin/python -m playwright install --with-deps chromium
             /tmp/aesoap-qa/bin/python scripts/reference-281-r6-qa.py
           fi
+      - name: Gate actual lighting pixel changes and WebKit synchronized homepage
+        timeout-minutes: 12
+        run: |
+          /tmp/aesoap-qa/bin/pip install --disable-pip-version-check Pillow==11.3.0
+          /tmp/aesoap-qa/bin/python -m playwright install --with-deps webkit
+          /tmp/aesoap-qa/bin/python scripts/homepage-photo-light-sync-qa.py
       - name: Retain R6 browser evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -274,6 +288,9 @@ jobs:
           path: |
             qa-r6-*.png
             qa-r6.json
+            qa-r16-*.png
+            qa-light-*.png
+            qa-light.json
           if-no-files-found: ignore
           retention-days: 7
       - uses: actions/configure-pages@v5
