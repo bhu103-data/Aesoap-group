@@ -201,3 +201,119 @@ checks="""   # Stage 2: controls work, are responsive and never submit real orde
 """
 q=q.replace(anchor,checks+anchor)
 qa.write_text(q,encoding='utf-8')
+
+
+# R9 botanical continuity and butterfly depth correction. R8 already passed
+# the release gate. Keep all of its navigation, shopping and media behavior.
+import subprocess
+assert m['homepage_revision']=='281-r8-candidate'
+assert sha(p)==m['index_sha256']
+botanical_assets={}
+for name,crop in [('blossom','672:248:1000:0'),('foreground','360:360:0:540')]:
+ target=site/f'media/r9-{name}.webp'
+ subprocess.run(['ffmpeg','-hide_banner','-loglevel','error','-y','-i',str(asset),'-vf','crop='+crop,'-frames:v','1','-c:v','libwebp','-quality','86',str(target)],check=True)
+ assert 1000<target.stat().st_size<300000
+ botanical_assets[name]={'file':target.relative_to(site).as_posix(),'sha256':sha(target)}
+assert (site/'media/v240-dapple-shadow.webp').is_file()
+rest=re.search(r'<image\b[^>]*class="bf-rest"[^>]*href="(data:image/webp;base64,[^"]+)"',source)
+assert rest
+# Use one butterfly at the right-hand foreground flower arrangement, not
+# a viewport overlay. The whole flight stays to the right of the product.
+insect='<g id="r9-insect" class="r9-insect"><g class="r9-flight"><image class="r9-wing r9-far" href="'+sprites['bf-far']+'" x="-44" y="-35" width="88" height="71"/><image class="r9-wing r9-near" href="'+sprites['bf-near']+'" x="-44" y="-35" width="88" height="71"/><ellipse cx="0" cy="0" rx="2.2" ry="9" fill="#51311d" transform="rotate(18)"/></g><image class="r9-rest" href="'+rest.group(1)+'" x="-18" y="-37" width="36" height="48"/></g>'
+nature_css="""<style id="reference-281-r9-nature">
+#web-story{--r9-ink:#312d22;--r9-paper:#eee1c9;--r9-olive:#4d5637;--r9-forest:#282e20;--r9-stone:#bda88a;--r9-line:#a48f6c;background-color:var(--r9-paper)}
+body.delivery-v77.web-first:not(.vdeck-on) header{border-bottom-color:#8c805b}
+#web-story #art-catalogue .ac-cta{background-color:#4d5637;border-color:#9a9c73;color:#fff3de!important;box-shadow:none}
+#web-story #art-catalogue .ac-cta:is(:hover,:focus-visible){background-color:#5f6944}
+#web-story #art-catalogue .ac-band{border-top-color:#9b8967}
+#web-story #art-catalogue #ac-craft{background-color:#e5d7bb}
+#web-story #art-catalogue #ac-compare{background-color:#e9dcc4}
+#web-story #art-catalogue #ac-library{background-color:#282e20;color:#f5e9d0}
+#web-story #art-catalogue #ac-library .ac-editorial{background-color:#303727;border-color:#85896b}
+#web-story #art-catalogue #ac-finale{background-color:#e6d6b9}
+#web-story #compare.compare-consolidated .vd-main.compare{background:linear-gradient(110deg,#eee3ce,#e2d0b2)!important}
+#web-story #compare.compare-consolidated .comparison-evidence-r5 a,#web-story #compare.compare-consolidated .return-exhibition-r5{color:#414e30}
+#web-story #parody .v279-controls{background:#282e20;border-top-color:#777b5a}
+#web-story #parody .v279-controls button:first-child{background:#eadfc6;color:#2e3225}
+#web-story #art-catalogue .ac-gallery a{border-color:#8c805f}
+#web-story #art-catalogue .ac-feature .ac-plinth{border-top-color:#a9ad7f}
+#web-story #art-catalogue .ac-credit{background:#282e20;color:#ede3cd}
+#web-story .r9-botanical{display:block!important;position:relative;isolation:isolate;box-sizing:border-box;width:100%;max-width:100%;height:clamp(80px,10vw,155px);margin:0!important;overflow:hidden;pointer-events:none;background:#2d3023;border-block:1px solid #827651;line-height:0}
+#web-story .r9-botanical .r9-photo{position:absolute;inset:-5% -2%;width:104%;height:110%;object-fit:cover;object-position:50% 48%;display:block;max-width:none!important;transform-origin:78% 10%;animation:r9-leaf-light 19s ease-in-out infinite alternate;animation-play-state:paused}
+#web-story .r9-botanical[data-r9-active=true] .r9-photo{animation-play-state:running}
+#web-story .r9-botanical::after{content:'';position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,#272b20a0,transparent 48%,#272b2030);pointer-events:none}
+#web-story .r9-botanical.r9-foreground .r9-photo{object-position:50% 40%;transform-origin:12% 90%;animation-duration:23s}
+#web-story .r9-botanical.r9-foreground::after{background:linear-gradient(90deg,#272b2025,transparent 35%,#25291eb3)}
+#web-story .r9-botanical.r9-shadows .r9-photo{object-position:center;opacity:.72;animation-duration:27s}
+@keyframes r9-leaf-light{from{transform:rotate(-.28deg) translateX(-.3%)}to{transform:rotate(.42deg) translateX(.35%)}}
+/* SVG photo-space coordinates: a single foreground insect, approximately
+  60–88 plate pixels across in flight. No screen-space parallax or emoji. */
+#art-catalogue .r8-scene #r9-insect{filter:drop-shadow(0 1px 1px #2d231c44);transform-origin:0 0;transform-box:view-box;animation:r9-approach 30s infinite;opacity:.94}
+#art-catalogue .r8-scene .r9-wing{transform-origin:0 0;transform-box:view-box;animation:r9-wingbeat .24s ease-in-out infinite alternate}
+#art-catalogue .r8-scene .r9-far{animation-delay:-.12s;opacity:.91}
+#art-catalogue .r8-scene .r9-flight{animation:r9-flight-visible 30s infinite}
+#art-catalogue .r8-scene .r9-rest{animation:r9-rest-visible 30s infinite}
+@keyframes r9-approach{
+0%,100%{transform:translate(1570px,342px) rotate(-18deg) scale(.96)}
+12%{transform:translate(1498px,300px) rotate(-24deg) scale(1)}
+24%{transform:translate(1418px,268px) rotate(-8deg) scale(.94)}
+34%{transform:translate(1440px,211px) rotate(7deg) scale(1)}
+42%,71%{transform:translate(1490px,220px) rotate(-12deg) scale(1)}
+80%{transform:translate(1460px,275px) rotate(12deg) scale(.99)}
+90%{transform:translate(1525px,325px) rotate(23deg) scale(1)}}
+@keyframes r9-wingbeat{0%{transform:scaleX(.35) rotate(-6deg)}100%{transform:scaleX(1) rotate(4deg)}}
+@keyframes r9-flight-visible{0%,39%,74%,100%{opacity:1}42%,71%{opacity:0}}
+@keyframes r9-rest-visible{0%,39%,74%,100%{opacity:0}42%,71%{opacity:1}}
+@media(max-width:599px){#web-story .r9-botanical{height:84px}}
+@media(prefers-reduced-motion:reduce){#web-story .r9-botanical .r9-photo{animation:none!important;transform:none!important}}
+</style>"""
+nature_js="""<script id="reference-281-r9-nature-js">
+(()=>{'use strict';const insect=__INSECT__;
+function init(){
+ const root=document.getElementById('web-story'),hero=root?.querySelector('#art-catalogue .ac-hero'),scene=hero?.querySelector('.r8-scene');if(!root||!hero||!scene||root.querySelector('.r9-botanical'))return;
+ // Remove prototype flight entirely; keep just one insect inside the existing
+ // photographic frame. Preserve the original QA marker for the rest state.
+ const old=scene.querySelector('.bf');if(!old)throw Error('Missing original insect');
+ const group=old.parentElement;group.insertAdjacentHTML('afterend',insect);group.remove();
+ scene.querySelector('.r9-rest').classList.add('bf-rest');
+ const plan=[['ac-craft','blossom','media/r9-blossom.webp'],['ac-library','foreground','media/r9-foreground.webp'],['ac-finale','shadows','media/v240-dapple-shadow.webp']];
+ const live=[],visible=new Set(),mq=matchMedia('(prefers-reduced-motion: reduce)');
+ function sync(){for(const n of live)n.dataset.r9Active=String(visible.has(n)&&!document.hidden&&!mq.matches&&hero.dataset.r8Paused!=='true')}
+ const observer='IntersectionObserver'in window?new IntersectionObserver(entries=>{for(const e of entries){if(e.isIntersecting)visible.add(e.target);else visible.delete(e.target)}sync()},{threshold:.05}):null;
+ for(const [id,kind,src] of plan){
+ const target=document.getElementById(id);if(!target)throw Error('Missing botanical target '+id);
+ const band=document.createElement('div');band.className='r9-botanical r9-'+kind;band.setAttribute('aria-hidden','true');band.dataset.r9For=id;
+ const photo=document.createElement('img');photo.className='r9-photo';photo.alt='';photo.src=src;photo.loading='lazy';photo.decoding='async';band.append(photo);
+ target.before(band);live.push(band);if(observer)observer.observe(band);else visible.add(band);
+ }
+ document.addEventListener('visibilitychange',sync);mq.addEventListener?.('change',sync);new MutationObserver(sync).observe(hero,{attributes:true,attributeFilter:['data-r8-paused']});sync();
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();
+</script>""".replace('__INSECT__',json.dumps(insect,ensure_ascii=True))
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1
+p.write_text(s.replace('</body>',nature_css+nature_js+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),nature_revision='281-r9-candidate',nature_assets=botanical_assets)
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
+assert q.count(anchor)==1
+extra="""   assert page.locator('.r9-botanical').count()==3
+   assert hero.locator('#r9-insect').count()==1
+   assert hero.locator('.r8-scene .bf').count()==0
+   assert hero.locator('#r9-insect .r9-near').get_attribute('width')=='88'
+   assert hero.locator('#r9-insect').evaluate("(e)=>e.ownerSVGElement.classList.contains('r8-scene')")
+   for band in page.locator('.r9-botanical').all():
+    band.scroll_into_view_if_needed()
+    band.locator('img').evaluate("(i)=>i.loading='eager'")
+    band.locator('img').evaluate("(i)=>i.decode()")
+    assert band.locator('img').evaluate("(i)=>i.naturalWidth>0")
+   hero.scroll_into_view_if_needed()
+"""
+q=q.replace(anchor,extra+anchor)
+anchor2="   assert not errors,errors"
+assert q.count(anchor2)==1
+q=q.replace(anchor2,"   assert page.locator('.r9-botanical img').first.evaluate('(e)=>getComputedStyle(e).animationName')=='none'\n"+anchor2)
+qa.write_text(q,encoding='utf-8')
