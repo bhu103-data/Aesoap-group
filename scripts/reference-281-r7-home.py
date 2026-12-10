@@ -2369,22 +2369,17 @@ checks='''   product=page.locator('#intro .atelier-product .atelier-visual>img[s
    assert product.evaluate("(i)=>[i.naturalWidth,i.naturalHeight]")==[530,690]
    assert product.evaluate("(i)=>getComputedStyle(i).objectFit")=='contain'
    assert product.evaluate("(i)=>getComputedStyle(i).filter")=='none'
-   if w>=1050:
-    product.evaluate("(i)=>i.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'})")
-    page.wait_for_function("()=>{const i=Array.from(document.images).find(i=>i.getAttribute('src')?.endsWith('native-product-ritual.webp')),r=i?.getBoundingClientRect();return !!r&&r.width>80&&r.height>80&&r.top<innerHeight&&r.bottom>0&&r.left>=-2&&r.right<=innerWidth+2}")
-    page.screenshot(path=f'qa-r6-{w}-native-responsive-product.png')
-   else:
-    # The user-approved complete botanical stage intentionally replaces the
-    # old standalone image on small screens. Verify the actual visible stage,
-    # rather than expecting its hidden fallback to appear on top of it.
-    assert product.evaluate("(i)=>i.closest('#site-opening .atelier-hero')!==null")
-    assert product.evaluate("(i)=>getComputedStyle(i).display")== 'none'
-    visible_stage=page.locator('#site-opening .atelier-hero .v150-stage')
-    assert visible_stage.is_visible()
-    assert visible_stage.locator('.v150-set').is_visible()
-    assert visible_stage.locator('.v150-bottle').is_visible()
-    visible_stage.evaluate("(e)=>e.scrollIntoView({block:'center',behavior:'instant'})")
-    page.screenshot(path=f'qa-r6-{w}-native-responsive-product.png')
+   # The native product is in the introduction; the approved botanical
+   # opener is a separate visible stage. Both must render on every device.
+   assert product.is_visible()
+   product.evaluate("(i)=>i.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'})")
+   print('R40 native introduction geometry:',w,product.evaluate("(i)=>{const r=i.getBoundingClientRect(),s=getComputedStyle(i);return {x:r.x,y:r.y,w:r.width,h:r.height,display:s.display,visibility:s.visibility,chapter:i.closest('section')?.id}}"),flush=True)
+   page.wait_for_function("()=>{const i=document.querySelector('#intro .atelier-product .atelier-visual>img[src$=\"native-product-ritual.webp\"]'),r=i?.getBoundingClientRect(),s=i&&getComputedStyle(i);return !!r&&s.visibility==='visible'&&s.display!=='none'&&r.width>80&&r.height>80&&r.top<innerHeight&&r.bottom>0&&r.left>=-2&&r.right<=innerWidth+2}")
+   page.screenshot(path=f'qa-r6-{w}-native-responsive-product.png')
+   visible_stage=page.locator('#site-opening .atelier-hero .v150-stage')
+   assert visible_stage.is_visible()
+   assert visible_stage.locator('.v150-set').is_visible()
+   assert visible_stage.locator('.v150-bottle').is_visible()
    assert page.locator('template[id^=wl-original]').count()==11
 '''
 q=q.replace(anchor,checks+anchor)
