@@ -2260,7 +2260,7 @@ function render(o,ms){const phase=((ms%9000)+9000)%9000/9000,t=Math.max(0,Math.m
  const d='M '+fmt(startTop)+' Q '+fmt(topControl)+' '+fmt(freeTop)+' L '+fmt(freeBottom)+' Q '+fmt(bottomControl)+' '+fmt(startBottom)+' Z';
  o.sheet.setAttribute('d',d);o.edge.setAttribute('d','M '+fmt(freeTop)+' L '+fmt(freeBottom));o.fold.setAttribute('d','M '+fmt(startTop)+' Q '+fmt(topControl)+' '+fmt(freeTop));o.grad.setAttribute('x1',String(startTop[0]));o.grad.setAttribute('y1',String(startTop[1]));o.grad.setAttribute('x2',String(freeTop[0]));o.grad.setAttribute('y2',String(freeTop[1]));o.shadow.setAttribute('opacity',String(lift*.20));o.g.dataset.r37Time=String(Math.round(ms));o.g.dataset.r37Phase=u.toFixed(4);
 }
-function tick(){raf=0;if(document.hidden||mq.matches)return;let again=false;for(const o of items){if(!o.visible)continue;const a=o.g.getAnimations()[0];if(!a)continue;const ms=Number(a.currentTime);if(Number.isFinite(ms)&&ms!==o.last){render(o,ms);o.last=ms}again=true}if(again)raf=requestAnimationFrame(tick)}
+function tick(){raf=0;if(document.hidden||mq.matches)return;let again=false;for(const o of items){if(!o.visible)continue;const a=o.g.getAnimations()[0];if(!a)continue;const ms=Number(a.currentTime);if(Number.isFinite(ms)&&ms!==o.last){const phase=Math.max(0,Math.min(1,(((ms%9000)+9000)%9000/9000-.13)/.44));if(phase!==o.lastPhase||a.playState==='paused'){render(o,ms);o.lastPhase=phase}o.last=ms}again=true}if(again)raf=requestAnimationFrame(tick)}
 function wake(){if(!raf&&!document.hidden&&!mq.matches&&items.some(o=>o.visible))raf=requestAnimationFrame(tick)}
 function init(){for(const [i,g] of Array.from(document.querySelectorAll('.r22-page')).entries()){if(g.hasAttribute('data-r37-curl'))continue;const svg=g.ownerSVGElement,id='r37-paper-'+i,defs=el('defs',{}),grad=el('linearGradient',{id,gradientUnits:'userSpaceOnUse'});for(const [offset,color] of [['0%','#8c7450'],['24%','#c8ae82'],['58%','#e1c99f'],['84%','#d2b88d'],['100%','#b99b70']])grad.append(el('stop',{offset,'stop-color':color}));defs.append(grad);const mask=el('mask',{id:id+'-hands',maskUnits:'userSpaceOnUse',x:740,y:590,width:230,height:160});mask.append(el('rect',{x:740,y:590,width:230,height:160,fill:'white'}),el('path',{d:'M790 713 Q810 700 831 704 Q858 697 884 692 L890 709 Q870 724 838 739 L789 739Z',fill:'black'}));defs.append(mask);svg.prepend(defs);
  const shadow=el('path',{d:'M891 650 L944 642 887 704 840 717Z',fill:'#32251a',opacity:'0'}),sheet=el('path',{class:'r37-sheet',fill:'url(#'+id+')'}),edge=el('path',{class:'r37-edge'}),fold=el('path',{class:'r37-edge',opacity:'.65'}),layer=el('g',{mask:'url(#'+id+'-hands)'});
@@ -2369,12 +2369,22 @@ checks='''   product=page.locator('#intro .atelier-product .atelier-visual>img[s
    assert product.evaluate("(i)=>[i.naturalWidth,i.naturalHeight]")==[530,690]
    assert product.evaluate("(i)=>getComputedStyle(i).objectFit")=='contain'
    assert product.evaluate("(i)=>getComputedStyle(i).filter")=='none'
-   product.evaluate("(i)=>i.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'})")
-   print('R40 native intro geometry:',w,product.evaluate("(i)=>{const r=i.getBoundingClientRect(),s=getComputedStyle(i);return {x:r.x,y:r.y,w:r.width,h:r.height,display:s.display,visibility:s.visibility,chapter:i.closest('section')?.id}}"),flush=True)
-   page.wait_for_function("()=>{const i=Array.from(document.querySelectorAll('#intro .atelier-product img')).find(i=>i.getAttribute('src')?.endsWith('native-product-ritual.webp')),r=i?.getBoundingClientRect(),s=i&&getComputedStyle(i);return !!r&&s.visibility==='visible'&&s.display!=='none'&&r.width>80&&r.height>80&&r.top<innerHeight&&r.bottom>0&&r.left>=-2&&r.right<=innerWidth+2}")
-   # Capture the actually painted viewport, avoiding the locator's endless
-   # stability wait on the animated ancestor. Do not change site animation.
-   page.screenshot(path=f'qa-r6-{w}-native-responsive-product.png')
+   if w>=1050:
+    product.evaluate("(i)=>i.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'})")
+    page.wait_for_function("()=>{const i=Array.from(document.images).find(i=>i.getAttribute('src')?.endsWith('native-product-ritual.webp')),r=i?.getBoundingClientRect();return !!r&&r.width>80&&r.height>80&&r.top<innerHeight&&r.bottom>0&&r.left>=-2&&r.right<=innerWidth+2}")
+    page.screenshot(path=f'qa-r6-{w}-native-responsive-product.png')
+   else:
+    # The user-approved complete botanical stage intentionally replaces the
+    # old standalone image on small screens. Verify the actual visible stage,
+    # rather than expecting its hidden fallback to appear on top of it.
+    assert product.evaluate("(i)=>i.closest('#site-opening .atelier-hero')!==null")
+    assert product.evaluate("(i)=>getComputedStyle(i).display")== 'none'
+    visible_stage=page.locator('#site-opening .atelier-hero .v150-stage')
+    assert visible_stage.is_visible()
+    assert visible_stage.locator('.v150-set').is_visible()
+    assert visible_stage.locator('.v150-bottle').is_visible()
+    visible_stage.evaluate("(e)=>e.scrollIntoView({block:'center',behavior:'instant'})")
+    page.screenshot(path=f'qa-r6-{w}-native-responsive-product.png')
    assert page.locator('template[id^=wl-original]').count()==11
 '''
 q=q.replace(anchor,checks+anchor)
@@ -2595,6 +2605,42 @@ checks='''   approved=page.locator('#site-opening .atelier-hero')
    assert approved.evaluate("(e)=>e.scrollWidth<=e.clientWidth+2")
    data['approved_botanical_reference']=art
    approved.screenshot(path=f'qa-r6-{w}-approved-botanical-reference.png',animations='disabled')
+'''
+q=q.replace(anchor,checks+anchor)
+qa.write_text(q,encoding='utf-8')
+
+
+
+# R40 smooth-browsing gate: sample actual painted scroll-frame intervals
+# during short traversals of three representative sections with effects
+# enabled. Conservative CI floor, not a promise of device-specific 60fps.
+assert sha(p)==m['index_sha256']
+s=p.read_text(encoding='utf-8')
+smooth_css="""<style id="r40-scroll-performance">
+/* Avoid costly offscreen filter layers while retaining the approved image. */
+#web-story .ac-hero:not([data-r7-active=true]) .r7-frame *,
+#web-story .r20-reading-study:not(.r20-reading-active) .r22-page,
+#web-story .r20-reading-study:not(.r20-reading-active) .r22-candle-light{animation-play-state:paused!important}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}}
+</style>"""
+assert s.count('</body>')==1
+p.write_text(s.replace('</body>',smooth_css+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),scroll_performance_revision='r40-visible-motion-and-frame-budget-candidate')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks='''   perf=[]
+   for cid in ['ac-home','site-opening','ac-library']:
+    section=page.locator('#'+cid)
+    section.evaluate("(e)=>e.scrollIntoView({block:'start',behavior:'instant'})")
+    sample=page.evaluate("""async(id)=>{const e=document.getElementById(id),root=document.scrollingElement,origin=root.scrollTop,distance=Math.min(760,Math.max(150,root.scrollHeight-innerHeight-origin)),frames=[],tasks=[];let observer=null;if(window.PerformanceObserver&&PerformanceObserver.supportedEntryTypes?.includes('longtask')){observer=new PerformanceObserver(l=>tasks.push(...l.getEntries().map(x=>x.duration)));observer.observe({entryTypes:['longtask']})}await new Promise(resolve=>{let start=null,last=null;function step(now){if(start===null){start=now;last=now;requestAnimationFrame(step);return}const t=now-start;frames.push(now-last);last=now;window.scrollTo({top:origin+distance*Math.min(1,t/1250),behavior:'instant'});if(t<1250)requestAnimationFrame(step);else resolve()}requestAnimationFrame(step)});if(observer){tasks.push(...observer.takeRecords().map(x=>x.duration));observer.disconnect()}const sorted=frames.slice().sort((a,b)=>a-b);return {section:id,samples:frames.length,p50:sorted[Math.floor((sorted.length-1)*.5)],p95:sorted[Math.floor((sorted.length-1)*.95)],max:Math.max(...frames),slow:frames.filter(x=>x>50).length,longTasks:tasks,scrollDistance:root.scrollTop-origin}}""",cid)
+    assert sample['samples']>=25 and sample['p95']<=50 and sample['slow']<=max(3,int(sample['samples']*.12)),(w,sample)
+    assert sample['scrollDistance']>=100 and max(sample['longTasks'] or [0])<=300,(w,sample)
+    perf.append(sample)
+    print('R40 actual scroll frame budget:',w,json.dumps(sample),flush=True)
+   data['scroll_frame_budget']=perf
 '''
 q=q.replace(anchor,checks+anchor)
 qa.write_text(q,encoding='utf-8')
