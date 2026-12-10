@@ -981,10 +981,10 @@ panels=r"""<style id="reference-281-r21-multipanel">
 (()=>{'use strict';function init(){
 for(const [id,count] of [['wl-4',3],['wl-5',2],['wl-7',3]]){
 const section=document.getElementById(id);if(!section)continue;
-const gallery=section.querySelector('.visual-gallery');if(!gallery||gallery.classList.contains('r21-panel-gallery'))continue;
+const gallery=section.querySelector(id==='wl-7'?'.atelier-campaign .atelier-tiles':'.visual-gallery');if(!gallery||gallery.classList.contains('r21-panel-gallery'))continue;
 const figures=[...gallery.querySelectorAll('figure')];if(figures.length!==count)continue;
 gallery.classList.add('r21-panel-gallery');gallery.style.setProperty('--r21-columns',count);
-for(const figure of figures){figure.classList.add('r21-panel');const im=figure.querySelector('img');if(!im)continue;const sync=()=>{if(im.naturalWidth>0)im.style.setProperty('--r21-source-width',im.naturalWidth+'px')};if(im.complete)sync();else im.addEventListener('load',sync,{once:true});}
+for(const figure of figures){figure.classList.add('r21-panel');const im=figure.querySelector('img');if(!im)continue;const sync=()=>{if(im.naturalWidth>0)im.style.setProperty('--r21-source-width',im.naturalWidth+'px')};if(im.complete&&im.naturalWidth>0)sync();else im.addEventListener('load',sync,{once:true});}
 }
 }if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();window.addEventListener('load',init,{once:true});})();
 </script>"""
