@@ -2616,6 +2616,18 @@ smooth_css="""<style id="r40-scroll-performance">
 #web-story .ac-hero:not([data-r7-active=true]) .r7-frame *,
 #web-story .r20-reading-study:not(.r20-reading-active) .r22-page,
 #web-story .r20-reading-study:not(.r20-reading-active) .r22-candle-light{animation-play-state:paused!important}
+/* R45: measured R42 bottleneck: three >1.2M pixel filtered/ blended
+   surfaces and 20px sticky backdrop blur. Use the already-lit original
+   photographic plate during desktop scroll; retain the full optical
+   composition on idle and do not touch media or interactive controls. */
+@media(min-width:1050px){
+html[data-aesoap-scrolling=true] body.delivery-v77.web-first:not(.vdeck-on)>header{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:#292b20!important}
+html[data-aesoap-scrolling=true] #web-story #art-catalogue .r8-scene #window-light,
+html[data-aesoap-scrolling=true] #web-story #art-catalogue .r8-scene .r24-reader-receiver,
+html[data-aesoap-scrolling=true] #web-story #art-catalogue .ac-hero .ac-photo-shadow{display:none!important}
+html[data-aesoap-scrolling=true] #web-story #art-catalogue .r8-scene #candle-sources{mix-blend-mode:normal!important}
+html[data-aesoap-scrolling=true] #web-story #art-catalogue .r8-scene #r9-insect{filter:none!important}
+}
 /* Keep the currently painted composition while scrolling; resume only
    decorative motion after a short idle interval. Video, navigation and
    functional controls are not affected. */
@@ -2637,7 +2649,7 @@ html[data-aesoap-scrolling=true] #web-story #site-opening .v150-stage *{animatio
 assert s.count('</body>')==1
 p.write_text(s.replace('</body>',smooth_css+'</body>'),encoding='utf-8')
 assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
-m.update(index_sha256=sha(p),scroll_performance_revision='r41-scroll-idle-motion-and-frame-budget-candidate')
+m.update(index_sha256=sha(p),scroll_performance_revision='r45-desktop-optical-scroll-budget')
 r.write_text(json.dumps(m,indent=2)+'\n')
 q=qa.read_text(encoding='utf-8')
 anchor="   data['chapters']=chapters"
@@ -2646,11 +2658,18 @@ checks='''   perf=[]
    for cid in ['ac-home','site-opening','ac-library']:
     section=page.locator('#'+cid)
     section.evaluate("(e)=>e.scrollIntoView({block:'start',behavior:'instant'})")
-    sample=page.evaluate("""async(id)=>{const e=document.getElementById(id),root=document.scrollingElement,origin=root.scrollTop,distance=Math.min(760,Math.max(150,root.scrollHeight-innerHeight-origin)),frames=[],tasks=[];let pausedFrames=0,observer=null;if(window.PerformanceObserver&&PerformanceObserver.supportedEntryTypes?.includes('longtask')){observer=new PerformanceObserver(l=>tasks.push(...l.getEntries().map(x=>x.duration)));observer.observe({entryTypes:['longtask']})}await new Promise(resolve=>{let start=null,last=null;function step(now){if(start===null){start=now;last=now;requestAnimationFrame(step);return}const t=now-start;frames.push(now-last);if(document.documentElement.dataset.aesoapScrolling==='true')pausedFrames++;last=now;window.scrollTo({top:origin+distance*Math.min(1,t/1250),behavior:'instant'});if(t<1250)requestAnimationFrame(step);else resolve()}requestAnimationFrame(step)});if(observer){tasks.push(...observer.takeRecords().map(x=>x.duration));observer.disconnect()}const sorted=frames.slice().sort((a,b)=>a-b);return {section:id,samples:frames.length,p50:sorted[Math.floor((sorted.length-1)*.5)],p95:sorted[Math.floor((sorted.length-1)*.95)],max:Math.max(...frames),slow:frames.filter(x=>x>50).length,pausedFrames,longTasks:tasks,scrollDistance:root.scrollTop-origin}}""",cid)
+    sample=page.evaluate("""async(id)=>{const e=document.getElementById(id),root=document.scrollingElement,origin=root.scrollTop,distance=Math.min(760,Math.max(150,root.scrollHeight-innerHeight-origin)),frames=[],tasks=[];let pausedFrames=0,opticalState=null,observer=null;if(window.PerformanceObserver&&PerformanceObserver.supportedEntryTypes?.includes('longtask')){observer=new PerformanceObserver(l=>tasks.push(...l.getEntries().map(x=>x.duration)));observer.observe({entryTypes:['longtask']})}await new Promise(resolve=>{let start=null,last=null;function step(now){if(start===null){start=now;last=now;requestAnimationFrame(step);return}const t=now-start;frames.push(now-last);if(document.documentElement.dataset.aesoapScrolling==='true'){pausedFrames++;if(opticalState===null&&innerWidth>=1050&&id==='ac-home'){const d=selector=>getComputedStyle(document.querySelector(selector)).display;opticalState={header:getComputedStyle(document.querySelector('body > header')).backdropFilter,window:d('#window-light'),receiver:d('.r24-reader-receiver'),shadow:d('.ac-photo-shadow'),photo:document.querySelector('.r7-frame .ac-concept-scene').naturalWidth}}}last=now;window.scrollTo({top:origin+distance*Math.min(1,t/1250),behavior:'instant'});if(t<1250)requestAnimationFrame(step);else resolve()}requestAnimationFrame(step)});if(observer){tasks.push(...observer.takeRecords().map(x=>x.duration));observer.disconnect()}const sorted=frames.slice().sort((a,b)=>a-b);return {section:id,samples:frames.length,p50:sorted[Math.floor((sorted.length-1)*.5)],p95:sorted[Math.floor((sorted.length-1)*.95)],max:Math.max(...frames),slow:frames.filter(x=>x>50).length,pausedFrames,opticalState,longTasks:tasks,scrollDistance:root.scrollTop-origin}}""",cid)
     assert sample['samples']>=25 and sample['p95']<=50 and sample['slow']<=max(3,int(sample['samples']*.12)),(w,sample)
     assert sample['scrollDistance']>=100 and max(sample['longTasks'] or [0])<=300,(w,sample)
     assert sample['pausedFrames']>=sample['samples']-4,(w,sample)
     page.wait_for_function("()=>document.documentElement.dataset.aesoapScrolling!=='true'",timeout=3000)
+    if w>=1050 and cid=='ac-home':
+     state=sample['opticalState']
+     assert state and state['header']=='none' and all(state[key]=='none' for key in ['window','receiver','shadow']) and state['photo']>=1600,state
+     assert page.locator('#window-light').evaluate("(e)=>getComputedStyle(e).display")!='none'
+     assert page.locator('.r24-reader-receiver').evaluate("(e)=>getComputedStyle(e).display")!='none'
+     assert page.locator('.ac-photo-shadow').first.evaluate("(e)=>getComputedStyle(e).display")!='none'
+
     perf.append(sample)
     print('R40 actual scroll frame budget:',w,json.dumps(sample),flush=True)
    data['scroll_frame_budget']=perf
