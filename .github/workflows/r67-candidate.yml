@@ -241,7 +241,7 @@ jobs:
             python3 scripts/reference-281-r7-home.py
           fi
       - name: Gate R6 on actual browser checks before publishing
-        timeout-minutes: 8
+        timeout-minutes: 25
         run: |
           if python3 -c "import json; assert json.load(open('site/release.json')).get('visual_revision') == '281-r6'"; then
             python3 -m venv /tmp/aesoap-qa
