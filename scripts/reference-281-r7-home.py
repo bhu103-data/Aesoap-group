@@ -3136,3 +3136,51 @@ checks="""   assert page.evaluate("()=>!(/Minji\\\\s+Kim/i.test(document.body.in
 q=q.replace(anchor,checks+anchor)
 compile(q,str(qa),'exec')
 qa.write_text(q,encoding='utf-8')
+
+
+# R53: aspect-ratio protection for content images, without indiscriminately
+# changing the art-directed scene crops or altering the original files.
+assert sha(p)==m['index_sha256']
+proportion=r"""<style id="r53-image-proportions">
+#web-story img[data-r53-natural-fit]{object-fit:contain!important}
+#web-story #art-catalogue .r9-interlude img[data-r53-natural-fit]{object-fit:contain!important}
+</style><script id="r53-image-proportions-js">
+(()=>{'use strict';
+const editorial='#intro,#retail,#value,#reviews,#audience,#ac-craft,#ac-compare,#ac-library,#ac-finale,[id^="wl-"]';
+const scene='.r7-frame,.v150-stage,.ac-scene,.r39-light-layer';
+function protect(i){if(!(i instanceof HTMLImageElement))return;const style=getComputedStyle(i),fit=style.objectFit;const content=!!i.closest(editorial)&&!i.closest(scene);if(fit==='fill'||(content&&['cover','none'].includes(fit))){i.setAttribute('data-r53-natural-fit','');i.style.setProperty('object-fit','contain','important')}}
+function scan(root){if(root instanceof HTMLImageElement)protect(root);if(root.querySelectorAll)root.querySelectorAll('img').forEach(protect)}
+function init(){scan(document);document.addEventListener('load',e=>{if(e.target instanceof HTMLImageElement)protect(e.target)},true);new MutationObserver(records=>{for(const record of records)for(const node of record.addedNodes)if(node.nodeType===1)scan(node)}).observe(document.body,{childList:true,subtree:true})}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();
+</script>"""
+s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
+p.write_text(s.replace('</body>',proportion+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),image_proportion_revision='r53-natural-image-fit-editorial-candidate')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks="""   # Load and inspect every rendered HTML image, including lazy chapter art.
+   # A contain box may differ in aspect ratio from its contents. Cover is
+   # uniform scaling with cropping; neither should be confused with stretching.
+   proportions=page.evaluate('''async()=>{const editorial='#intro,#retail,#value,#reviews,#audience,#ac-craft,#ac-compare,#ac-library,#ac-finale,[id^="wl-"]',scene='.r7-frame,.v150-stage,.ac-scene,.r39-light-layer';const visible=e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>1&&r.height>1&&s.visibility==='visible'&&s.display!=='none'&&!e.closest('[hidden],template')};const list=Array.from(document.images).filter(visible);await Promise.all(list.map(async i=>{i.loading='eager';try{await i.decode()}catch(e){}}));return list.map(i=>{const s=getComputedStyle(i),w=i.naturalWidth,h=i.naturalHeight,bw=Math.max(0,i.clientWidth-parseFloat(s.paddingLeft)-parseFloat(s.paddingRight)),bh=Math.max(0,i.clientHeight-parseFloat(s.paddingTop)-parseFloat(s.paddingBottom)),fit=s.objectFit;const boxRatio=bw&&bh?bw/bh:null,sourceRatio=w&&h?w/h:null;const mismatch=boxRatio&&sourceRatio?Math.abs(boxRatio/sourceRatio-1):null;const stretch=fit==='fill'&&mismatch!==null&&mismatch>.025;const coverFraction=fit==='cover'&&mismatch!==null?Math.min(boxRatio/sourceRatio,sourceRatio/boxRatio):1;return {src:(i.currentSrc||i.src).startsWith('data:')?'inline image':i.currentSrc||i.src,chapter:i.closest('section[id],article[id],div[id]')?.id||'',source:[w,h],contentBox:[bw,bh],fit,sourceRatio,boxRatio,stretch,coverFraction,editorial:!!i.closest(editorial)&&!i.closest(scene),loaded:i.complete&&w>0&&h>0}})}''')
+   assert len(proportions)>=25,(w,len(proportions))
+   assert all(x['loaded'] for x in proportions),[x for x in proportions if not x['loaded']]
+   assert not [x for x in proportions if x['stretch']], [x for x in proportions if x['stretch']]
+   assert not [x for x in proportions if x['editorial'] and x['fit'] in ('cover','none','fill')],[x for x in proportions if x['editorial'] and x['fit'] in ('cover','none','fill')]
+   data['image_proportions']=proportions
+   # Record SVG image mappings and CSS background layers separately; scene
+   # masks and perspective animation must not be normalized indiscriminately.
+   data['svg_image_proportions']=page.evaluate('''()=>Array.from(document.querySelectorAll('svg image')).filter(i=>{const r=i.getBoundingClientRect();return r.width>1&&r.height>1&&getComputedStyle(i).visibility==='visible'}).map(i=>({href:i.getAttribute('href')||i.getAttribute('xlink:href'),width:i.getAttribute('width'),height:i.getAttribute('height'),preserveAspectRatio:i.getAttribute('preserveAspectRatio')||'xMidYMid meet',chapter:i.closest('section[id]')?.id||''}))''')
+   data['background_image_proportions']=page.evaluate('''()=>Array.from(document.querySelectorAll('#web-story *')).filter(e=>{const r=e.getBoundingClientRect();return r.width>1&&r.height>1&&getComputedStyle(e).backgroundImage.includes('url(')}).map(e=>{const s=getComputedStyle(e),r=e.getBoundingClientRect();return {chapter:e.closest('section[id]')?.id||'',element:e.tagName,classes:typeof e.className==='string'?e.className:'',size:s.backgroundSize,position:s.backgroundPosition,box:[r.width,r.height],image:s.backgroundImage.slice(0,400)}})''')
+   print('R53 image proportion audit:',w,len(proportions),'HTML images, no stretched fill; editorial complete; SVG',len(data['svg_image_proportions']),'backgrounds',len(data['background_image_proportions']),flush=True)
+   for cid in ['intro','ac-library','wl-4','wl-5','wl-7','wl-11']:
+    target=page.locator('#'+cid)
+    target.evaluate("e=>e.scrollIntoView({block:'start',behavior:'instant'})")
+    page.screenshot(path=f'qa-r6-{w}-r53-proportion-{cid}.png')
+"""
+q=q.replace(anchor,checks+anchor)
+compile(q,str(qa),'exec')
+qa.write_text(q,encoding='utf-8')
