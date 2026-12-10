@@ -143,7 +143,17 @@ try:
     study.scroll_into_view_if_needed()
     page.wait_for_function("()=>document.querySelector('.r20-reading-study').classList.contains('r20-reading-active')")
     assert study.locator('.r22-page').count()==1
-    assert study.locator('.r22-page').evaluate("(e)=>getComputedStyle(e).animationPlayState")=='running'
+    # WebKit may deliver the intersection class change before the SVG
+    # animation style has been recalculated. Await BOTH actual states,
+    # then verify time advances; do not bypass a genuine animation defect.
+    try:
+     page.wait_for_function("""()=>{const lib=document.querySelector('.r20-reading-study .r22-page'),home=document.querySelector('#art-catalogue .ac-hero .r22-page');return lib&&home&&getComputedStyle(lib).animationPlayState==='running'&&getComputedStyle(home).animationPlayState==='paused'}""",timeout=10000)
+    except Exception:
+     print('WebKit reader lifecycle diagnostic:',page.evaluate("""()=>{const lib=document.querySelector('.r20-reading-study'),home=document.querySelector('#art-catalogue .ac-hero');return {hidden:document.hidden,pageActive:document.documentElement.dataset.aesoapPageActive,reduced:matchMedia('(prefers-reduced-motion:reduce)').matches,libraryActive:lib.className,homeActive:home.dataset.r7Active,libraryRect:lib.getBoundingClientRect().toJSON(),animations:[lib,home].map(n=>{const e=n.querySelector('.r22-page');const c=getComputedStyle(e);return {name:c.animationName,state:c.animationPlayState,animations:e.getAnimations().map(a=>({state:a.playState,time:a.currentTime}))}})}}"""),flush=True)
+     raise
+    clock=study.locator('.r22-page').evaluate("(e)=>e.getAnimations()[0]?.currentTime")
+    assert clock is not None, 'Missing WebKit page animation clock'
+    page.wait_for_function("(t)=>{const a=document.querySelector('.r20-reading-study .r22-page').getAnimations()[0];return a&&a.playState==='running'&&a.currentTime>t+50}",arg=clock,timeout=5000)
     assert hero.locator('.r22-page').evaluate("(e)=>getComputedStyle(e).animationPlayState")=='paused'
     page.screenshot(path=f'qa-r6-webkit-{w}-reading.png')
     for cid,count in [('wl-4',3),('wl-5',2),('wl-7',3)]:
