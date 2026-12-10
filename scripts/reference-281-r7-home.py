@@ -544,8 +544,9 @@ living = r"""<style id="r11-living-scenes">
 78%{transform:translate(1432px,110px) rotate(-20deg) scale(var(--living-butterfly-scale));animation-timing-function:ease-in-out}
 90%{transform:translate(1475px,105px) rotate(12deg) scale(var(--living-butterfly-scale))}}
 @keyframes r11-wingbeat{from{transform:scaleX(.46) rotate(-5deg)}to{transform:scaleX(1) rotate(5deg)}}
-@keyframes r11-flight-visible{0%,47%,71%,100%{opacity:1}50%,68%{opacity:0}}
-@keyframes r11-rest-visible{0%,47%,71%,100%{opacity:0}50%,68%{opacity:1}}
+/* Switch between mutually exclusive source poses at physical landing and takeoff. */
+@keyframes r11-flight-visible{0%{opacity:1;animation-timing-function:step-end}50%{opacity:0;animation-timing-function:step-end}68%,100%{opacity:1}}
+@keyframes r11-rest-visible{0%{opacity:0;animation-timing-function:step-end}50%{opacity:1;animation-timing-function:step-end}68%,100%{opacity:0}}
 #art-catalogue .r8-scene #daylight-beams{animation:r11-daylight 9s ease-in-out infinite alternate}
 #art-catalogue .r8-scene #daylight-receiver{animation:r11-receiver 9s ease-in-out infinite alternate}
 @keyframes r11-daylight{from{opacity:.35;transform:translate(-9px,-3px)}to{opacity:.83;transform:translate(10px,4px)}}
@@ -950,6 +951,12 @@ checks="""   petal=hero.locator('.r20-petal')
    assert petal.count()==1 and petal.get_attribute('clip-path')=='url(#r20-petal-mask)'
    assert petal.evaluate("(e)=>Number(getComputedStyle(e).opacity)")>.9
    assert hero.locator('#r9-insect .r9-rest').evaluate("(e)=>Number(getComputedStyle(e).opacity)")>.9
+   # Check synchronized pose changes at the landing and takeoff boundaries.
+   # Two translucent butterflies must never be visible simultaneously.
+   pose_samples=hero.evaluate('''e=>{const f=e.querySelector('#r9-insect .r9-flight'),r=e.querySelector('#r9-insect .r9-rest'),p=e.querySelector('.r20-petal'),targets=[f,r,p],animations=targets.map(x=>x.getAnimations()[0]);if(animations.some(a=>!a))return [];const previous=animations.map(a=>[a.currentTime,a.playState]);try{return [8400,8999,9000,9001,10800,12239,12240,12241,12800].map(t=>{animations.forEach(a=>{a.pause();a.currentTime=t});return [t,...targets.map(x=>Number(getComputedStyle(x).opacity))]})}finally{animations.forEach((a,i)=>{a.currentTime=previous[i][0];if(previous[i][1]==='running')a.play()})}}''')
+   assert len(pose_samples)==9 and all(abs(f+r-1)<.01 and min(f,r)<.01 and abs(r-p)<.01 for t,f,r,p in pose_samples),pose_samples
+   data['butterfly_pose_transition']=pose_samples
+
 """
 q=q.replace(anchor,checks+anchor)
 qa.write_text(q,encoding='utf-8')
@@ -2393,16 +2400,16 @@ reference_motion=r"""<style id="r38-reference-hand-motion">
 @media(prefers-reduced-motion:reduce){#web-story .r22-page[data-r38-source=reference],#web-story .r38-pose{animation:none!important;opacity:0!important}}
 </style><script id="r38-reference-hand-js">
 (()=>{'use strict';const ns='http://www.w3.org/2000/svg',mq=matchMedia('(prefers-reduced-motion: reduce)'),groups=new Set();let raf=0;
-function sync(){raf=0;for(const g of groups){const host=g.closest('.ac-hero,.r20-reading-study');if(!host)continue;const r=host.getBoundingClientRect(),onscreen=r.width>0&&r.height>0&&r.bottom>0&&r.top<innerHeight&&r.left<innerWidth&&r.right>0;const active=onscreen&&!document.hidden&&!mq.matches&&document.documentElement.dataset.aesoapPageActive!=='false'&&(host.classList.contains('ac-hero')?host.dataset.r7Active==='true'&&host.dataset.r8Paused!=='true':host.classList.contains('r20-reading-active'));const previous=g.dataset.r38Playing;if(previous===String(active))continue;g.dataset.r38Playing=String(active);for(const a of g.getAnimations({subtree:true})){if(active){if(a.playState==='paused')a.play()}else a.pause()}}}
+function sync(){raf=0;for(const g of groups){const host=g.closest('.ac-hero,.r20-reading-study');if(!host)continue;const r=host.getBoundingClientRect(),onscreen=r.width>0&&r.height>0&&r.bottom>0&&r.top<innerHeight&&r.left<innerWidth&&r.right>0;const active=onscreen&&!document.hidden&&!mq.matches&&document.documentElement.dataset.aesoapPageActive!=='false'&&document.documentElement.dataset.aesoapScrolling!=='true'&&(host.classList.contains('ac-hero')?host.dataset.r7Active==='true'&&host.dataset.r8Paused!=='true':host.classList.contains('r20-reading-active'));const previous=g.dataset.r38Playing;if(previous===String(active))continue;g.dataset.r38Playing=String(active);for(const a of g.getAnimations({subtree:true})){if(active){if(a.playState==='paused')a.play()}else a.pause()}}}
 function wake(){if(!raf)raf=requestAnimationFrame(sync)}
 function init(){for(const group of document.querySelectorAll('.r22-page')){if(group.dataset.r38Source==='reference')continue;const layer=document.createElementNS(ns,'g');layer.setAttribute('transform','matrix(2.20935226 -0.00479371 0.00479371 2.20935226 613.45 554.35)');for(let i=1;i<=4;i++){const pose=document.createElementNS(ns,'image');pose.setAttribute('href','media/r38-reference-hand-'+i+'.png');pose.setAttribute('x','0');pose.setAttribute('y','0');pose.setAttribute('width','154');pose.setAttribute('height','104');pose.setAttribute('class','r38-pose');pose.setAttribute('data-pose',String(i));pose.setAttribute('aria-hidden','true');layer.append(pose)}group.replaceChildren(layer);group.dataset.r38Source='reference';groups.add(group);const host=group.closest('.ac-hero,.r20-reading-study');if(host){new MutationObserver(wake).observe(host,{attributes:true,attributeFilter:['class','data-r7-active','data-r8-paused']});if('IntersectionObserver'in window)new IntersectionObserver(wake,{threshold:[0,.02]}).observe(host)}}wake()}
-new MutationObserver(wake).observe(document.documentElement,{attributes:true,attributeFilter:['data-aesoap-page-active']});window.addEventListener('scroll',wake,{passive:true});window.addEventListener('resize',wake,{passive:true});document.addEventListener('visibilitychange',()=>{if(document.hidden){for(const g of groups){g.dataset.r38Playing='false';for(const a of g.getAnimations({subtree:true}))a.pause()}}else wake()});mq.addEventListener?.('change',wake);window.addEventListener('pageshow',wake);if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();window.addEventListener('load',init,{once:true});})();
+new MutationObserver(wake).observe(document.documentElement,{attributes:true,attributeFilter:['data-aesoap-page-active','data-aesoap-scrolling']});window.addEventListener('aesoap-scroll-settled',wake);window.addEventListener('scroll',wake,{passive:true});window.addEventListener('resize',wake,{passive:true});document.addEventListener('visibilitychange',()=>{if(document.hidden){for(const g of groups){g.dataset.r38Playing='false';for(const a of g.getAnimations({subtree:true}))a.pause()}}else wake()});mq.addEventListener?.('change',wake);window.addEventListener('pageshow',wake);if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();window.addEventListener('load',init,{once:true});})();
 </script>"""
 s=p.read_text(encoding='utf-8')
 assert s.count('</body>')==1
 p.write_text(s.replace('</body>',reference_motion+'</body>'),encoding='utf-8')
 assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
-m.update(index_sha256=sha(p),reading_reference_revision='r48-original-reference-poses-no-ghost-interpolation',reading_hand_motion_status='reference GIF hand/book frames composited locally; limited native source resolution, not live-action footage',reading_reference_source_sha256=sha(source),reading_reference_pose_files=pose_files)
+m.update(index_sha256=sha(p),reading_reference_revision='r48-original-reference-poses-no-ghost-interpolation',reading_hand_motion_status='reference GIF hand/book frames composited locally; limited native source resolution, not live-action footage',reading_scroll_lifecycle_revision='pause-during-scroll-resume-on-idle',reading_reference_source_sha256=sha(source),reading_reference_pose_files=pose_files)
 r.write_text(json.dumps(m,indent=2)+'\n')
 q=qa.read_text(encoding='utf-8')
 anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
@@ -2855,13 +2862,13 @@ campaign_scale=r"""<style id="r50-campaign-presentation-scale">
 #web-story #wl-4 .r21-panel-gallery .r21-panel img{display:block!important;width:100%!important;max-width:100%!important;height:auto!important;max-height:none!important;min-height:0!important;aspect-ratio:auto!important;object-fit:contain!important;object-position:center!important;margin:0!important;padding:0!important;filter:none!important;transform:none!important}
 #web-story #wl-4 .r21-panel-gallery .r21-panel figcaption{color:#292823!important;padding-top:10px!important;margin-top:0!important;line-height:1.45!important}
 #web-story #wl-4 .r21-panel-gallery .r21-panel :is(figcaption,figcaption *,h3,h4,p,ul,li){color:#292823!important;text-shadow:none!important;opacity:1!important;border-top-color:#c8c1b5!important}
-@media(max-width:699px){#web-story #wl-4 .r21-panel-gallery{grid-template-columns:minmax(0,1fr)!important;gap:14px!important}#web-story #wl-4 .r21-panel-gallery .r21-panel{padding:10px!important}}
+@media(max-width:699px), (hover:none) and (pointer:coarse) and (max-height:500px){#web-story #wl-4 .r21-panel-gallery{grid-template-columns:minmax(0,1fr)!important;gap:14px!important}#web-story #wl-4 .r21-panel-gallery .r21-panel{padding:10px!important}}
 </style>"""
 s=p.read_text(encoding='utf-8')
 assert s.count('</body>')==1
 p.write_text(s.replace('</body>',campaign_scale+'</body>'),encoding='utf-8')
 assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
-m.update(index_sha256=sha(p),campaign_presentation_revision='r51-penultimate-three-original-images-white-style')
+m.update(index_sha256=sha(p),campaign_presentation_revision='r51-penultimate-three-original-images-white-style',campaign_layout_revision='landscape-phone-single-column')
 r.write_text(json.dumps(m,indent=2)+'\n')
 q=qa.read_text(encoding='utf-8')
 anchor="   data['chapters']=chapters"
@@ -2882,7 +2889,7 @@ checks="""   exhibition=page.locator('#wl-4 .r21-panel-gallery')
     assert card.evaluate("e=>e.scrollWidth<=e.clientWidth+2"),geometry
     print('R51 white original campaign exhibit:',w,geometry,flush=True)
    grid=exhibition.evaluate('''e=>[...e.querySelectorAll('.r21-panel')].map(c=>{const r=c.getBoundingClientRect();return [r.left,r.top,r.right,r.bottom]})''')
-   if w>=700:
+   if not page.evaluate("()=>matchMedia('(max-width:699px), (hover:none) and (pointer:coarse) and (max-height:500px)').matches"):
     assert len(set(round(r[1]) for r in grid))==1 and grid[0][2]<=grid[1][0]+1 and grid[1][2]<=grid[2][0]+1,grid
    else:
     assert grid[0][3]<=grid[1][1]+1 and grid[1][3]<=grid[2][1]+1,grid
@@ -3172,6 +3179,8 @@ html[data-aesoap-scrolling=true] #web-story #art-catalogue .ac-photo-shadow::bef
 html[data-aesoap-scrolling=true] #web-story #art-catalogue .ac-photo-shadow::after,
 html[data-aesoap-scrolling=true] #web-story .r11-leaf-shadow::before,
 html[data-aesoap-scrolling=true] #web-story .r20-reading-study *,
+html[data-aesoap-scrolling=true] #web-story #art-catalogue .ac-hero[data-r7-active=true]:not([data-r8-paused=true]) :is(.r39-flame,.r39-light-receiver),
+html[data-aesoap-scrolling=true] #web-story .r20-reading-study.r20-reading-active :is(.r39-flame,.r39-light-receiver),
 html[data-aesoap-scrolling=true] #web-story #site-opening .v150-stage,
 html[data-aesoap-scrolling=true] #web-story #intro .r47-photo-shadow>span,
 html[data-aesoap-scrolling=true] #web-story #site-opening .v150-stage *{animation-play-state:paused!important}
@@ -3196,6 +3205,10 @@ checks='''   perf=[]
     assert sample['scrollDistance']>=100 and max(sample['longTasks'] or [0])<=300,(w,sample)
     assert sample['pausedFrames']>=sample['samples']-4,(w,sample)
     page.wait_for_function("()=>document.documentElement.dataset.aesoapScrolling!=='true'",timeout=3000)
+    # The optical pair must resume with its shared clock after scrolling.
+    if cid in ['ac-home','ac-library']:
+     visible_optics=page.evaluate("()=>[...document.querySelectorAll('.r39-flame,.r39-light-receiver')].filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&r.top<innerHeight&&r.bottom>0}).map(e=>({state:getComputedStyle(e).animationPlayState,kind:e.getAttribute('class')}))")
+     sample['visible_optics_after_scroll']=visible_optics
     if w>=1050 and cid=='ac-home':
      state=sample['opticalState']
      assert state and state['header']=='none' and state['headerBackground']=='rgb(250, 249, 246)' and all(state[key]=='none' for key in ['window','receiver','shadow']) and state['photo']>=1600,state
