@@ -3433,3 +3433,58 @@ gate=gate.replace("!i.checkVisibility?.({checkOpacity:true,checkVisibilityCSS:tr
 q=q.replace(anchor,gate+anchor)
 compile(q,str(qa),'exec')
 qa.write_text(q,encoding='utf-8')
+
+
+# R60: actual R56 2560x1440 evidence exposed old photographic side panels
+# outside the deliberately bounded 1848px hero. Keep the entire scene
+# native and the outer shell warm white. Do not remove any content inside.
+assert sha(p)==m['index_sha256']
+wide_shell=r"""<style id="r60-clean-ultrawide-shell">
+@media(min-width:2000px){
+html:has(body.delivery-v77.web-first:not(.vdeck-on)),body.delivery-v77.web-first:not(.vdeck-on),body.delivery-v77.web-first:not(.vdeck-on) #web-story,body.delivery-v77.web-first:not(.vdeck-on) #art-catalogue{background-color:#faf9f6!important;background-image:none!important;box-shadow:none!important}
+body.delivery-v77.web-first:not(.vdeck-on)::before,body.delivery-v77.web-first:not(.vdeck-on)::after,body.delivery-v77.web-first:not(.vdeck-on) #web-story::before,body.delivery-v77.web-first:not(.vdeck-on) #web-story::after,body.delivery-v77.web-first:not(.vdeck-on) #art-catalogue::before,body.delivery-v77.web-first:not(.vdeck-on) #art-catalogue::after{background-image:none!important;animation:none!important;box-shadow:none!important}
+}
+</style>"""
+s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
+p.write_text(s.replace('</body>',wide_shell+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),ultrawide_shell_revision='r60-clean-photographic-gutters-candidate')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="  browser.close()"
+assert q.count(anchor)==1
+wide_gate="""  # Actual raster inspection outside the bounded scene; don't mistake a
+  # no-overflow DOM check for successful visual composition.
+  wide=browser.new_page(viewport={'width':2560,'height':1440})
+  wide.goto(base+'?wide-shell=1#ac-home',wait_until='load')
+  wide.wait_for_function("()=>document.documentElement.dataset.aesoapBoot==='ready'")
+  for width,height in [(2048,1152),(2560,1440),(3440,1440)]:
+   wide.set_viewport_size({'width':width,'height':height})
+   hero=wide.locator('#art-catalogue .ac-hero')
+   hero.evaluate("e=>e.scrollIntoView({block:'start',behavior:'instant'})")
+   wide.evaluate("()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))")
+   wide.wait_for_function("()=>document.documentElement.dataset.aesoapScrolling!=='true'",timeout=5000)
+   bounds=hero.bounding_box();assert bounds
+   left=bounds['x'];right=left+bounds['width']
+   assert not wide.evaluate("document.documentElement.scrollWidth>innerWidth+2")
+   assert left>=0 and right<=width+1 and abs(left-(width-right))<=3,(width,height,bounds)
+   assert hero.locator('.ac-concept-scene').evaluate("i=>i.naturalWidth===1672&&i.naturalHeight===941&&getComputedStyle(i).objectFit==='contain'")
+   wide.screenshot(path=f'qa-r6-r60-{width}x{height}-whole.png')
+   if left>24 and width-right>24:
+    y=max(80,bounds['y']+40);hh=min(height-y-20,bounds['height']-80)
+    assert hh>100,(width,height,bounds)
+    import subprocess
+    for side,x,ww in [('left',8,left-16),('right',right+8,width-right-16)]:
+     clip={'x':x,'y':y,'width':ww,'height':hh}
+     fn=f'qa-r6-r60-{width}x{height}-{side}-gutter.png'
+     wide.screenshot(path=fn,clip=clip)
+     rgb=subprocess.check_output(['ffmpeg','-v','error','-i',fn,'-f','rawvideo','-pix_fmt','rgb24','-'])
+     assert len(rgb)>3000
+     white=sum(max(abs(rgb[i+j]-v) for j,v in enumerate((250,249,246)))<=8 for i in range(0,len(rgb),3))/(len(rgb)/3)
+     print('R60 actual neutral gutter pixels:',width,height,side,white,flush=True)
+     assert white>=.95,(width,height,side,white)
+  wide.close()
+"""
+q=q.replace(anchor,wide_gate+anchor)
+compile(q,str(qa),'exec')
+qa.write_text(q,encoding='utf-8')
