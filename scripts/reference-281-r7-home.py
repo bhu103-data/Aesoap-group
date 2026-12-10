@@ -2167,3 +2167,45 @@ checks="""   header=page.locator('body > header')
 """
 q=q.replace(anchor,checks+anchor)
 qa.write_text(q,encoding='utf-8')
+
+
+
+# Native archival texture plates: preserve the authentic small texture and
+# decorative textile sources; do not stretch them across large display boxes.
+assert sha(p)==m['index_sha256']
+for name in ['v180-texture-concept.webp','v150-left-textile.webp','v150-right-textile.webp']:
+ assert (site/'media'/name).is_file(),name
+texture_plates="""<style id="native-texture-plates">
+#web-story #art-catalogue #ac-craft .ac-gallery a:has(img[src$="v180-texture-concept.webp"]){background:#302a20!important;isolation:isolate}
+#web-story #art-catalogue #ac-craft .ac-gallery img[src$="v180-texture-concept.webp"]{display:block!important;object-fit:contain!important;object-position:center!important;width:min(100%,231px)!important;max-width:231px!important;height:auto!important;max-height:100px!important;aspect-ratio:231/100;align-self:center!important;justify-self:center!important;margin:auto!important;transform:none!important;filter:none!important}
+#web-story :is(#site-opening,#wl-11) img.v150-textile.left{object-fit:contain!important;object-position:center!important;max-width:108px!important;max-height:467px!important;transform:none!important;filter:none!important}
+#web-story :is(#site-opening,#wl-11) img.v150-textile.right{object-fit:contain!important;object-position:center!important;max-width:114px!important;max-height:455px!important;transform:none!important;filter:none!important}
+</style>"""
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1
+p.write_text(s.replace('</body>',texture_plates+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),native_texture_plates_revision='r35-native-textures-candidate')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks='''   texture=page.locator('#ac-craft .ac-gallery img[src$="v180-texture-concept.webp"]')
+   assert texture.count()==1
+   texture.evaluate("(i)=>{i.loading='eager';return i.decode()}")
+   assert texture.evaluate("(i)=>[i.naturalWidth,i.naturalHeight]")==[231,100]
+   def assert_native_image(im):
+    measure=im.evaluate("""(i)=>{const r=i.getBoundingClientRect(),s=getComputedStyle(i);return {w:r.width,h:r.height,nw:i.naturalWidth,nh:i.naturalHeight,fit:s.objectFit,scale:Math.min(r.width/i.naturalWidth,r.height/i.naturalHeight)}}""")
+    assert measure['w']>0 and measure['h']>0 and measure['fit']=='contain' and measure['scale']<=1.01,measure
+    return measure
+   records=[assert_native_image(texture)]
+   for im in page.locator(':is(#site-opening,#wl-11) img.v150-textile:visible').all():
+    im.evaluate("(i)=>{i.loading='eager';return i.decode()}")
+    records.append(assert_native_image(im))
+   data['native_texture_plates']=records
+   gallery=page.locator('#ac-craft .ac-gallery')
+   gallery.scroll_into_view_if_needed()
+   gallery.screenshot(path=f'qa-r6-{w}-native-texture-plates.png')
+'''
+q=q.replace(anchor,checks+anchor)
+qa.write_text(q,encoding='utf-8')
