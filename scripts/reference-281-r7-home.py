@@ -370,3 +370,75 @@ editorial_checks="""   exhibition=page.locator('#ac-compare .ac-exhibition')
 """
 q=q.replace(anchor,editorial_checks+anchor)
 qa.write_text(q,encoding='utf-8')
+
+
+# Natural motion study: director preflight — fixed photographic geometry,
+# gravity-aligned water, one butterfly, no unrelated moving particles.
+assert m['editorial_revision']=='281-r10-candidate'
+assert sha(p)==m['index_sha256']
+motion_css="""<style id="reference-r10-natural-motion-study">
+#art-catalogue .r8-scene .water{stroke:#e4d6b2;stroke-width:1.25;stroke-linecap:round;opacity:.52}
+#art-catalogue .r8-scene .r10-water-bed{stroke:#968665;stroke-width:2.4;stroke-linecap:round;fill:none;opacity:.32}
+#art-catalogue .r8-scene .r10-water-glint{stroke:#fff2d0;stroke-width:.65;stroke-linecap:round;fill:none;stroke-dasharray:2 10;opacity:.68;animation:r10-water-glint 1.7s linear infinite}
+@keyframes r10-water-glint{to{stroke-dashoffset:-24}}
+/* Two approaches use the same existing landing point and calibrated scene
+   coordinates; the photographed resting pose is held with no wing cycling. */
+#art-catalogue .r8-scene #r9-insect{animation:r10-butterfly-route 54s infinite}
+#art-catalogue .r8-scene .r9-flight{animation:r10-butterfly-flight 54s infinite}
+#art-catalogue .r8-scene .r9-rest{animation:r10-butterfly-rest 54s infinite}
+#art-catalogue .r8-scene .r9-wing{animation-duration:.19s}
+#art-catalogue .r8-scene .r9-far{animation-delay:-.095s}
+#art-catalogue .r8-scene .r9-wing{animation-timing-function:ease-in-out}
+@keyframes r10-butterfly-route{
+ 0%,100%{transform:translate(1570px,342px) rotate(-18deg) scale(.96)}
+ 8%{transform:translate(1498px,300px) rotate(-24deg) scale(1)}
+ 16%{transform:translate(1418px,268px) rotate(-8deg) scale(.94)}
+ 21%{transform:translate(1440px,211px) rotate(7deg) scale(1)}
+ 25%,39%{transform:translate(1490px,220px) rotate(-12deg) scale(1)}
+ 46%{transform:translate(1450px,286px) rotate(18deg) scale(.97)}
+ 55%{transform:translate(1548px,308px) rotate(-10deg) scale(.91)}
+ 62%{transform:translate(1563px,252px) rotate(-26deg) scale(.94)}
+ 68%{transform:translate(1513px,226px) rotate(-9deg) scale(.99)}
+ 72%,87%{transform:translate(1490px,220px) rotate(-12deg) scale(1)}
+ 94%{transform:translate(1525px,325px) rotate(23deg) scale(1)}}
+@keyframes r10-butterfly-flight{0%,24%,40%,71%,88%,100%{opacity:1}25%,39%,72%,87%{opacity:0}}
+@keyframes r10-butterfly-rest{0%,24%,40%,71%,88%,100%{opacity:0}25%,39%,72%,87%{opacity:1}}
+@media(prefers-reduced-motion:reduce){#art-catalogue .r8-scene .r10-water-glint,#art-catalogue .r8-scene #r9-insect,#art-catalogue .r8-scene .r9-flight,#art-catalogue .r8-scene .r9-rest,#art-catalogue .r8-scene .r9-wing{animation:none!important}}
+</style>"""
+motion_js="""<script id="reference-r10-natural-motion-study-js">
+(()=>{'use strict';function init(){
+ const scene=document.querySelector('#art-catalogue .r8-scene'),water=scene?.querySelector('.water');
+ if(!water||scene.querySelector('.r10-water-glint'))return;
+ // All highlights reuse the exact original downward stream path.
+ const bed=water.cloneNode(false),glint=water.cloneNode(false);
+ bed.setAttribute('class','r10-water-bed');glint.setAttribute('class','r10-water-glint');
+ water.before(bed);water.after(glint);
+}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init()})();
+</script>"""
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1 and 'reference-r10-natural-motion-study' not in s
+p.write_text(s.replace('</body>',motion_css+motion_js+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),natural_motion_revision='r10-study-1')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
+assert q.count(anchor)==1
+checks="""   # Water remains localized, butterfly stays singular, and motion is pausable.
+   scene=hero.locator('.r8-scene')
+   glint=scene.locator('.r10-water-glint')
+   assert glint.count()==1 and scene.locator('.r10-water-bed').count()==1
+   assert glint.get_attribute('d')==scene.locator('.water').get_attribute('d')
+   assert scene.locator('#r9-insect').count()==1
+   assert scene.locator('#r9-insect').evaluate("(e)=>getComputedStyle(e).animationDuration")=='54s'
+   assert scene.locator('.r9-rest').evaluate("(e)=>getComputedStyle(e).animationName")=='r10-butterfly-rest'
+   hero.locator('.r8-motion-toggle').click()
+   assert glint.evaluate("(e)=>getComputedStyle(e).animationPlayState")=='paused'
+   hero.locator('.r8-motion-toggle').click()
+   assert hero.locator('.r8-motion-toggle').get_attribute('aria-pressed')=='false'
+"""
+q=q.replace(anchor,checks+anchor)
+anchor="   assert not errors,errors"
+assert q.count(anchor)==1
+q=q.replace(anchor,"   assert page.locator('.r10-water-glint').evaluate(\"(e)=>getComputedStyle(e).animationName\")=='none'\n"+anchor)
+qa.write_text(q,encoding='utf-8')
