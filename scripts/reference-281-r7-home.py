@@ -2236,3 +2236,90 @@ checks='''   intro=page.locator('#intro .ritual-craft-grid')
 '''
 q=q.replace(anchor,checks+anchor)
 qa.write_text(q,encoding='utf-8')
+
+
+
+# R37: photographed book coordinates checked against the original plate.
+# Pin the sheet to the spine; bend the paper itself instead of flipping a
+# detached SVG cutout. No new hand or face is synthesized.
+assert sha(p)==m['index_sha256'] and m['reading_visible_revision']=='281-r22-candidate'
+page_motion=r"""<style id="r37-book-leaf">
+#web-story .r22-page{transform:none!important;transform-origin:0 0!important}
+#web-story .r22-page .r37-leaf{stroke:#b39a72;stroke-width:.38;stroke-linejoin:round}
+#web-story .r22-page .r37-crease{fill:none;stroke:#f7e6c7;stroke-width:.43;stroke-opacity:.43}
+@keyframes r22-page-cycle{0%,12%,61%,100%{opacity:0}16%{opacity:.72}27%,37%{opacity:1}48%{opacity:.84}57%{opacity:0}}
+@media(prefers-reduced-motion:reduce){#web-story .r22-page{display:none!important}}
+</style><script id="r37-book-leaf-js">
+(()=>{'use strict';const ns='http://www.w3.org/2000/svg';
+function init(){
+for(const [selector,id] of [['#art-catalogue .ac-hero .r22-page','home'],['.r20-reading-study .r22-page','library']]){
+const g=document.querySelector(selector);if(!g||g.dataset.r37Motion)continue;
+g.dataset.r37Motion='anchored-curved-paper';
+const parent=g.ownerSVGElement,gradient='r37-paper-'+id,shadow='r37-shadow-'+id;
+const defs=document.createElementNS(ns,'defs');defs.innerHTML='<linearGradient id="'+gradient+'" gradientUnits="userSpaceOnUse" x1="892" y1="650" x2="936" y2="619"><stop stop-color="#9b7e57"/><stop offset=".34" stop-color="#d9c29a"/><stop offset=".69" stop-color="#e5cfa7"/><stop offset="1" stop-color="#b6a078"/></linearGradient><filter id="'+shadow+'" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="1.7"/></filter>';parent.insertBefore(defs,parent.firstChild);
+g.innerHTML='<path class="r37-cast" fill="#33271a" opacity=".22" filter="url(#'+shadow+')"/><path class="r37-leaf" fill="url(#'+gradient+')"/><path class="r37-crease"/>';
+const leaf=g.querySelector('.r37-leaf'),cast=g.querySelector('.r37-cast'),crease=g.querySelector('.r37-crease');
+/* Each key stores three upper-edge control points, then two lower-edge
+   control points. Spine endpoints (892,650) and (895,656) never move.
+   Source photo is 1672x941; coordinates measured from its actual book. */
+const poses=[
+[.12, 908,641, 925,637, 944,636, 930,642, 909,648],
+[.21, 906,631, 928,611, 937,618, 923,636, 908,647],
+[.30, 896,622, 909,596, 909,608, 914,627, 901,647],
+[.39, 878,622, 869,608, 862,618, 872,638, 889,650],
+[.49, 871,639, 849,629, 836,626, 856,646, 880,655],
+[.58, 873,642, 849,635, 832,628, 852,647, 880,655]
+];
+let raf=0;const mq=matchMedia('(prefers-reduced-motion: reduce)');
+const area=g.closest('.ac-hero,.r20-reading-study');
+const isActive=()=>!!area&&document.documentElement.dataset.aesoapPageActive!=='false'&&!document.hidden&&!mq.matches&&(id==='home'?area.dataset.r7Active==='true'&&area.dataset.r8Paused!=='true':area.classList.contains('r20-reading-active'));
+const draw=()=>{
+ const a=g.getAnimations()[0],time=Number(a?.currentTime??0),phase=((time%9000)+9000)%9000/9000;
+ let i=0;while(i<poses.length-2&&phase>poses[i+1][0])i++;
+ const l=poses[i],r=poses[i+1],u=Math.max(0,Math.min(1,(phase-l[0])/(r[0]-l[0]))),v=u*u*(3-2*u);
+ const n=l.slice(1).map((x,j)=>x+(r[j+1]-x)*v);
+ const [a1,b1,a2,b2,x,y,c1,d1,c2,d2]=n;
+ leaf.setAttribute('d','M892 650 C'+[a1,b1,a2,b2,x,y].join(' ')+' Q'+[c1,d1,c2,d2].join(' ')+' Q889 656 892 650 Z');
+ crease.setAttribute('d','M892 650 Q'+[a1,b1,x,y].join(' '));
+ cast.setAttribute('d','M892 654 Q'+[(x+892)/2,656,x,Math.max(641,y+9)].join(' ')+' Q'+[(x+892)/2,660,895,657].join(' ')+' Z');
+ g.dataset.r37Phase=phase.toFixed(4);
+};
+const tick=()=>{raf=0;draw();if(isActive())raf=requestAnimationFrame(tick)};
+const sync=()=>{if(!isActive()){if(raf)cancelAnimationFrame(raf);raf=0;return;}if(!raf)raf=requestAnimationFrame(tick)};
+new MutationObserver(sync).observe(area,{attributes:true,attributeFilter:['class','data-r7-active','data-r8-paused']});
+new MutationObserver(sync).observe(document.documentElement,{attributes:true,attributeFilter:['data-aesoap-page-active']});
+document.addEventListener('visibilitychange',sync);window.addEventListener('pageshow',sync);window.addEventListener('pagehide',()=>{if(raf)cancelAnimationFrame(raf);raf=0});mq.addEventListener?.('change',sync);draw();sync();
+}
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();window.addEventListener('load',init,{once:true});
+})();
+</script>"""
+s=p.read_text(encoding='utf-8');assert s.count('</body>')==1 and 'r37-book-leaf-js' not in s
+p.write_text(s.replace('</body>',page_motion+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),book_leaf_revision='281-r37-anchored-curvature-candidate',reading_hand_motion_status='spine-anchored simulated sheet curvature and local shadow; original face and hands unchanged; real hand turning unverified')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
+assert q.count(anchor)==1
+checks="""   for area,label in [(hero,'home'),(page.locator('.r20-reading-study'),'library')]:
+    area.locator('.r22-page').evaluate("(e)=>e.ownerSVGElement.scrollIntoView({block:'center',behavior:'instant'})")
+    page.wait_for_function("(sel)=>{const e=document.querySelector(sel+' .r22-page');return e&&e.dataset.r37Motion==='anchored-curved-paper'&&getComputedStyle(e).animationPlayState==='running'}",arg='#art-catalogue .ac-hero' if label=='home' else '.r20-reading-study')
+    paper=area.locator('.r22-page')
+    paths=[]
+    for t in [1440,2700,3510,4410]:
+     paper.evaluate("(e,t)=>{const a=e.getAnimations()[0];a.pause();a.currentTime=t}",t)
+     page.wait_for_function("([sel,t])=>Math.abs(Number(document.querySelector(sel+' .r22-page').dataset.r37Phase)-t/9000)<.001",arg=['#art-catalogue .ac-hero' if label=='home' else '.r20-reading-study',t],timeout=5000)
+     d=paper.locator('.r37-leaf').get_attribute('d')
+     assert d.startswith('M892 650 C') and d.endswith('Q889 656 892 650 Z'),d
+     paths.append(d)
+     box=paper.locator('.r37-leaf').evaluate("(e)=>{const r=e.getBBox();return {x:r.x,y:r.y,w:r.width,h:r.height}}")
+     assert box['x']>=828 and box['x']+box['w']<=950 and box['y']>=595 and box['y']+box['h']<=660,box
+     assert paper.evaluate("(e)=>getComputedStyle(e).transform")== 'none'
+     page.screenshot(path=f'qa-r6-{w}-r37-{label}-{t}.png')
+    assert len(set(paths))==4,paths
+    paper.evaluate("(e)=>e.getAnimations()[0].play()")
+   hero.scroll_into_view_if_needed()
+"""
+q=q.replace(anchor,checks+anchor)
+qa.write_text(q,encoding='utf-8')
