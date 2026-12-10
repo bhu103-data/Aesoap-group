@@ -2299,3 +2299,147 @@ gate="""   # Inspect the actual paper surface in both scenes at three phases.
 """
 q=q.replace(anchor,gate+anchor)
 qa.write_text(q,encoding='utf-8')
+
+
+# R37: desktop editorial canvas and chapter-heading clearance.
+# Retain all source images inside their editorial panels; retire only the
+# repeated decorative photographic backgrounds on the three affected chapters.
+assert sha(p)==m['index_sha256']
+desktop_editorial=r"""<style id="r37-desktop-editorial-anchors">
+@media(min-width:1050px){
+#web-story :is(#wl-4,#wl-5,#wl-7).r25-library-panel{background-image:none!important;background-color:#292f22!important;isolation:isolate}
+#web-story :is(#wl-4,#wl-5,#wl-7).r25-library-panel::before,#web-story :is(#wl-4,#wl-5,#wl-7).r25-library-panel::after{background-image:none!important;animation:none!important}
+#web-story :is(#wl-4,#wl-5,#wl-7).r25-library-panel :is(.visual-scene,.atelier-campaign){background-image:none!important;background-color:transparent!important}
+#web-story :is(#wl-4,#wl-5,#wl-7).r25-library-panel :is(.visual-scene,.atelier-campaign)::before,#web-story :is(#wl-4,#wl-5,#wl-7).r25-library-panel :is(.visual-scene,.atelier-campaign)::after{background-image:none!important;animation:none!important}
+#web-story :is(#wl-4,#wl-5,#wl-7).r25-library-panel .visual-heading{color:#f3e6cf!important}
+}
+html:has(body.delivery-v77.web-first:not(.vdeck-on)){scroll-padding-top:var(--r22-header-height,144px)!important}
+#web-story :is(section[id^="wl-"],#ac-library){scroll-margin-top:8px!important}
+</style>"""
+s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
+p.write_text(s.replace('</body>',desktop_editorial+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),desktop_editorial_anchors_revision='281-r37-candidate')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks="""   if w>=1050:
+    for cid,count in [('wl-4',3),('wl-5',2),('wl-7',3)]:
+     section=page.locator('#'+cid)
+     section.evaluate("(e)=>e.scrollIntoView({block:'start',behavior:'instant'})")
+     page.wait_for_function('''(id)=>{const e=document.getElementById(id),h=document.querySelector('body > header'),t=e.querySelector('.visual-heading,h2,h3');if(!t)return false;const r=t.getBoundingClientRect(),b=h.getBoundingClientRect().bottom;return r.top>=b-1&&r.top<innerHeight&&r.bottom<=innerHeight+1}''',arg=cid)
+     assert section.locator('.r21-panel').count()==count
+     assert section.evaluate("e=>getComputedStyle(e).backgroundImage==='none'&&getComputedStyle(e,'::before').backgroundImage==='none'&&getComputedStyle(e,'::after').backgroundImage==='none'")
+     page.screenshot(path=f'qa-r6-{w}-r37-{cid}-heading.png')
+"""
+q=q.replace(anchor,checks+anchor)
+qa.write_text(q,encoding='utf-8')
+
+
+# Desktop product introduction: re-use the actual approved photographic
+# plate at its native resolution, rather than stretching v24's small crop.
+# The historic source image and original classroom templates remain intact.
+assert sha(p)==m['index_sha256']
+product_plate=site/'media/native-product-ritual.webp'
+subprocess.run(['ffmpeg','-hide_banner','-loglevel','error','-y','-i',str(asset),'-vf','crop=530:690:1010:190','-frames:v','1','-c:v','libwebp','-quality','95',str(product_plate)],check=True)
+assert product_plate.stat().st_size>2000
+s=p.read_text(encoding='utf-8')
+old="const src=wide.matches?'media/v24-handwash.jpg':oldSrc;"
+new="const src='media/native-product-ritual.webp';"
+assert s.count(old)==1, 'Expected actual responsive product image assignment'
+s=s.replace(old,new)
+old="Existing concept amber hand wash bottle on stone with natural"
+assert old in s
+s=s.replace(old,"Photographic concept Aesoap amber hand wash bottle on stone with natural",1)
+product_style="""<style id="native-desktop-product-plate">
+#web-story img[src$="native-product-ritual.webp"]{object-fit:contain!important;object-position:center!important;filter:none!important;transform:none!important;background:#302a20!important}
+</style>"""
+assert s.count('</body>')==1
+p.write_text(s.replace('</body>',product_style+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),native_desktop_product_revision='native-photographic-530x690-all-viewports-candidate',native_desktop_product_sha256=sha(product_plate))
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks='''   product=page.locator('img[src$="native-product-ritual.webp"]')
+   assert product.count()==1
+   product.evaluate("(i)=>{i.loading='eager';return i.decode()}")
+   assert product.evaluate("(i)=>[i.naturalWidth,i.naturalHeight]")==[530,690]
+   assert product.evaluate("(i)=>getComputedStyle(i).objectFit")=='contain'
+   assert product.evaluate("(i)=>getComputedStyle(i).filter")=='none'
+   product.evaluate("(i)=>i.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'})")
+   page.wait_for_function("()=>{const i=Array.from(document.images).find(i=>i.getAttribute('src')?.endsWith('native-product-ritual.webp')),r=i?.getBoundingClientRect();return !!r&&r.width>80&&r.height>80&&r.top<innerHeight&&r.bottom>0&&r.left>=-2&&r.right<=innerWidth+2}")
+   # Capture the actually painted viewport, avoiding the locator's endless
+   # stability wait on the animated ancestor. Do not change site animation.
+   page.screenshot(path=f'qa-r6-{w}-native-responsive-product.png')
+   assert page.locator('template[id^=wl-original]').count()==11
+'''
+q=q.replace(anchor,checks+anchor)
+qa.write_text(q,encoding='utf-8')
+
+
+# R38 user-requested single-row persistent brand header.
+# Move (not clone or delete) the seven original chapter links into the
+# normal document flow below the hero. Only the original wordmark and
+# shared Shop / Account / Bag stay pinned at every scroll position.
+assert sha(p)==m['index_sha256']
+single_header=r"""<style id="r38-single-row-header">
+body.delivery-v77.web-first:not(.vdeck-on)>header{position:sticky!important;top:0!important;box-sizing:border-box!important;display:flex!important;flex-wrap:nowrap!important;justify-content:space-between!important;align-items:center!important;height:auto!important;min-height:58px!important;max-height:76px!important;padding:6px clamp(12px,2.7vw,42px)!important;gap:8px!important;z-index:1000!important}
+body.delivery-v77.web-first:not(.vdeck-on)>header>nav{display:none!important}
+body.delivery-v77.web-first:not(.vdeck-on)>header>.r22-global-tools{order:0!important;flex:0 0 auto!important;min-width:0!important;max-width:none!important;margin:0 0 0 auto!important;gap:clamp(2px,.7vw,10px)!important}
+body.delivery-v77.web-first:not(.vdeck-on)>header>.r22-global-tools>.r22-control{min-width:44px!important;min-height:44px!important;flex-shrink:0!important}
+#web-story #art-catalogue .r38-chapter-nav{position:relative!important;inset:auto!important;z-index:auto!important;box-sizing:border-box;display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr));width:100%!important;padding:12px clamp(12px,4vw,58px)!important;gap:4px 10px!important;background:#292b20;color:#f3e6cf;align-items:center}
+#web-story #art-catalogue .r38-chapter-nav>a{display:flex!important;min-width:0;min-height:44px;align-items:center;justify-content:center;text-align:center;white-space:normal;color:#f3e6cf!important;text-decoration:none;font:500 12px/1.3 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase}
+#web-story #art-catalogue .r38-chapter-nav>a:focus-visible{outline:2px solid #d4b36c;outline-offset:-3px}
+html:has(body.delivery-v77.web-first:not(.vdeck-on)){scroll-padding-top:var(--r22-header-height,70px)!important}
+@media(max-width:599px){
+body.delivery-v77.web-first:not(.vdeck-on)>header{min-height:56px!important;max-height:68px!important;padding:6px 10px!important;gap:4px!important}
+body.delivery-v77.web-first:not(.vdeck-on)>header>.r22-global-tools>.r22-control{padding:4px 6px!important;letter-spacing:0!important}
+body.delivery-v77.web-first:not(.vdeck-on)>header>.r22-global-tools{gap:2px!important}
+#web-story #art-catalogue .r38-chapter-nav{grid-template-columns:repeat(4,minmax(0,1fr));padding:6px 10px!important;gap:0 4px!important}
+#web-story #art-catalogue .r38-chapter-nav>a{font-size:10px;letter-spacing:.04em}
+}
+</style><script id="r38-single-row-header-js">
+(()=>{'use strict';function init(){const header=document.querySelector('body > header'),hero=document.querySelector('#art-catalogue .ac-hero');if(!header||!hero)return;const nav=header.querySelector(':scope > nav')||document.querySelector('.r38-chapter-nav');if(!nav)return;nav.classList.add('r38-chapter-nav');nav.setAttribute('aria-label','Story chapters');if(nav.parentElement===header)hero.after(nav);for(const a of nav.querySelectorAll('a'))if(a.hash==='#wl-1')a.setAttribute('href','#wl-2');const size=()=>document.documentElement.style.setProperty('--r22-header-height',Math.ceil(header.getBoundingClientRect().height+12)+'px');size();header.dataset.r38SingleRow='true';}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();window.addEventListener('pageshow',init);})();
+</script>"""
+s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
+# Keep runtime navigation lookup available to existing original handlers.
+s=s.replace("body > header nav a, #parody a","body > header nav a, .r38-chapter-nav a, #parody a")
+s=s.replace('</body>',single_header+'</body>')
+p.write_text(s,encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),persistent_header_revision='281-r38-single-row-candidate')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+# The original tests assumed the seven story links lived within the sticky
+# header. Preserve count, bounds, minimum touch target and content parity,
+# but now assert those links are a normal-flow chapter strip.
+q=q.replace("page.locator('body > header nav')","page.locator('.r38-chapter-nav')")
+q=q.replace("document.querySelectorAll('body>header nav a')","document.querySelectorAll('.r38-chapter-nav a')")
+assert q.count("assert len(layout['items'])==10,layout")==1
+q=q.replace("assert len(layout['items'])==10,layout","assert len(layout['items'])==3,layout")
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks="""   fixed_header=page.locator('body > header')
+   chapter_nav=page.locator('.r38-chapter-nav')
+   assert fixed_header.locator('nav').count()==0
+   assert chapter_nav.locator('a').count()==7
+   assert chapter_nav.evaluate("(e)=>getComputedStyle(e).position==='relative'&&!e.closest('header')")
+   assert chapter_nav.locator('a').evaluate_all("(aa)=>aa.every(a=>a.getBoundingClientRect().height>=43)")
+   for cid in ['ac-home','ac-craft','ac-compare','wl-2','wl-4','wl-11']:
+    target=page.locator('#'+cid)
+    assert target.count()==1,cid
+    target.evaluate("(e)=>e.scrollIntoView({block:'start',behavior:'instant'})")
+    page.wait_for_function("()=>document.querySelector('body > header').dataset.r38SingleRow==='true'")
+    rect=fixed_header.evaluate('''(e)=>{const r=e.getBoundingClientRect(),a=[...e.querySelectorAll('.r22-global-tools .r22-control')].map(x=>{const b=x.getBoundingClientRect();return {top:b.top,bottom:b.bottom,left:b.left,right:b.right}});return {top:r.top,bottom:r.bottom,h:r.height,items:a,navCount:e.querySelectorAll('nav').length}}''')
+    assert abs(rect['top'])<=2 and 44<=rect['h']<=77 and rect['navCount']==0, (cid,rect)
+    assert len(rect['items'])==3 and all(x['top']>=rect['top']-1 and x['bottom']<=rect['bottom']+1 and x['left']>=-1 and x['right']<=w+1 for x in rect['items']),(cid,rect)
+    assert not page.evaluate('document.documentElement.scrollWidth>innerWidth+2')
+    if cid in ['ac-craft','wl-4']:
+     page.screenshot(path=f'qa-r6-{w}-r38-{cid}-single-header.png')
+   data['single_row_header']=True
+"""
+q=q.replace(anchor,checks+anchor)
+qa.write_text(q,encoding='utf-8')
