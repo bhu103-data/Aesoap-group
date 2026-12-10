@@ -1302,10 +1302,19 @@ checks="""   page.wait_for_function("()=>document.querySelector('#ac-library').d
      im.evaluate("(i)=>{i.loading='eager';return i.decode()}")
      assert im.evaluate("(i)=>i.naturalWidth>0")
     assert el.locator('.atelier-visual img:visible').count()<=1
-    assert el.locator('.group-narrative').count()>0 or section=='ac-library'
+    assert el.locator('h1,h2,h3').count()>0 and el.inner_text().strip()
     page.screenshot(path=f'qa-r6-{w}-r25-distinct-{section}.png')
    assert page.locator('template[id^=wl-original]').count()==11
    hero.scroll_into_view_if_needed()
 """
 q=q.replace(anchor,checks+anchor)
+qa.write_text(q,encoding='utf-8')
+
+
+# The redesigned library intentionally has no repeated background movement.
+# Keep the actual motion requirements for the unrelated original chapters.
+q=qa.read_text(encoding='utf-8')
+old="    assert before!=after,(cid,before,after)"
+assert q.count(old)==1
+q=q.replace(old,"    if cid=='wl-11':\n     assert leaf.evaluate('(e)=>getComputedStyle(e).display')=='none'\n     assert before==after=='none',(cid,before,after)\n    else:\n     assert before!=after,(cid,before,after)")
 qa.write_text(q,encoding='utf-8')
