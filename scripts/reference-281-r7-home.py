@@ -544,7 +544,6 @@ living = r"""<style id="r11-living-scenes">
 78%{transform:translate(1432px,110px) rotate(-20deg) scale(var(--living-butterfly-scale));animation-timing-function:ease-in-out}
 90%{transform:translate(1475px,105px) rotate(12deg) scale(var(--living-butterfly-scale))}}
 @keyframes r11-wingbeat{from{transform:scaleX(.46) rotate(-5deg)}to{transform:scaleX(1) rotate(5deg)}}
-/* Switch between mutually exclusive source poses at physical landing and takeoff. */
 @keyframes r11-flight-visible{0%{opacity:1;animation-timing-function:step-end}50%{opacity:0;animation-timing-function:step-end}68%,100%{opacity:1}}
 @keyframes r11-rest-visible{0%{opacity:0;animation-timing-function:step-end}50%{opacity:1;animation-timing-function:step-end}68%,100%{opacity:0}}
 #art-catalogue .r8-scene #daylight-beams{animation:r11-daylight 9s ease-in-out infinite alternate}
@@ -956,7 +955,6 @@ checks="""   petal=hero.locator('.r20-petal')
    pose_samples=hero.evaluate('''e=>{const f=e.querySelector('#r9-insect .r9-flight'),r=e.querySelector('#r9-insect .r9-rest'),p=e.querySelector('.r20-petal'),targets=[f,r,p],animations=targets.map(x=>x.getAnimations()[0]);if(animations.some(a=>!a))return [];const previous=animations.map(a=>[a.currentTime,a.playState]);try{return [8400,8999,9000,9001,10800,12239,12240,12241,12800].map(t=>{animations.forEach(a=>{a.pause();a.currentTime=t});return [t,...targets.map(x=>Number(getComputedStyle(x).opacity))]})}finally{animations.forEach((a,i)=>{a.currentTime=previous[i][0];if(previous[i][1]==='running')a.play()})}}''')
    assert len(pose_samples)==9 and all(abs(f+r-1)<.01 and min(f,r)<.01 and abs(r-p)<.01 for t,f,r,p in pose_samples),pose_samples
    data['butterfly_pose_transition']=pose_samples
-
 """
 q=q.replace(anchor,checks+anchor)
 qa.write_text(q,encoding='utf-8')
@@ -1159,7 +1157,7 @@ checks="""   for area,label in [(hero,'home'),(page.locator('.r20-reading-study'
     glow.evaluate("(e)=>e.getAnimations()[0].play()")
     paper.evaluate("(e)=>{const a=e.getAnimations()[0];a.pause();a.currentTime=0}")
     page.screenshot(path=f'qa-r6-{w}-r22-{label}-before.png')
-    paper.evaluate("(e)=>{e.getAnimations()[0].currentTime=2700}")
+    paper.evaluate("(e)=>{e.getAnimations()[0].currentTime=1270}")
     assert paper.evaluate("(e)=>Number(getComputedStyle(e).opacity)")>.7
     page.screenshot(path=f'qa-r6-{w}-r22-{label}-during.png')
     paper.evaluate("(e)=>e.getAnimations()[0].play()")
@@ -2385,18 +2383,18 @@ for frame in range(1,5):
     pose_files[name]=sha(site/'media'/name)
 assert len(set(pose_files.values()))==4
 reference_motion=r"""<style id="r38-reference-hand-motion">
-#web-story .r22-page[data-r38-source=reference]{animation-name:r38-reference-cycle!important;animation-duration:6s!important;animation-timing-function:linear!important;transform:none!important;transform-origin:0 0!important}
-@keyframes r38-reference-cycle{0%,10%,55%,100%{opacity:0}12%,52%{opacity:1}}
+#web-story .r22-page[data-r38-source=reference]{animation-name:r38-reference-cycle!important;animation-duration:6s!important;animation-timing-function:step-end!important;transform:none!important;transform-origin:0 0!important}
+@keyframes r38-reference-cycle{0%,26.666667%,100%{opacity:0}12%{opacity:1}}
 #web-story .r22-page[data-r38-source=reference]>g{animation-play-state:inherit}
 #web-story .r22-page .r38-pose{opacity:0;animation-duration:6s;animation-iteration-count:infinite;animation-timing-function:step-end;animation-play-state:inherit;pointer-events:none}
 #web-story .r38-pose[data-pose="1"]{animation-name:r38-pose1}
 #web-story .r38-pose[data-pose="2"]{animation-name:r38-pose2}
 #web-story .r38-pose[data-pose="3"]{animation-name:r38-pose3}
 #web-story .r38-pose[data-pose="4"]{animation-name:r38-pose4}
-@keyframes r38-pose1{0%,22%,100%{opacity:0}12%{opacity:1}}
-@keyframes r38-pose2{0%,34%,100%{opacity:0}22%{opacity:1}}
-@keyframes r38-pose3{0%,45%,100%{opacity:0}34%{opacity:1}}
-@keyframes r38-pose4{0%,53%,100%{opacity:0}45%{opacity:1}}
+@keyframes r38-pose1{0%,15.666667%,100%{opacity:0}12%{opacity:1}}
+@keyframes r38-pose2{0%,19.333333%,100%{opacity:0}15.666667%{opacity:1}}
+@keyframes r38-pose3{0%,23%,100%{opacity:0}19.333333%{opacity:1}}
+@keyframes r38-pose4{0%,26.666667%,100%{opacity:0}23%{opacity:1}}
 @media(prefers-reduced-motion:reduce){#web-story .r22-page[data-r38-source=reference],#web-story .r38-pose{animation:none!important;opacity:0!important}}
 </style><script id="r38-reference-hand-js">
 (()=>{'use strict';const ns='http://www.w3.org/2000/svg',mq=matchMedia('(prefers-reduced-motion: reduce)'),groups=new Set();let raf=0;
@@ -2409,7 +2407,7 @@ s=p.read_text(encoding='utf-8')
 assert s.count('</body>')==1
 p.write_text(s.replace('</body>',reference_motion+'</body>'),encoding='utf-8')
 assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
-m.update(index_sha256=sha(p),reading_reference_revision='r48-original-reference-poses-no-ghost-interpolation',reading_hand_motion_status='reference GIF hand/book frames composited locally; limited native source resolution, not live-action footage',reading_scroll_lifecycle_revision='pause-during-scroll-resume-on-idle',reading_reference_source_sha256=sha(source),reading_reference_pose_files=pose_files)
+m.update(index_sha256=sha(p),reading_reference_revision='r58-native-220ms-poses-r57-integration-candidate',reading_scroll_lifecycle_revision='pause-during-scroll-resume-on-idle',reading_hand_motion_status='reference GIF hand/book frames composited locally; limited native source resolution, not live-action footage',reading_reference_source_sha256=sha(source),reading_reference_pose_files=pose_files)
 r.write_text(json.dumps(m,indent=2)+'\n')
 q=qa.read_text(encoding='utf-8')
 anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
@@ -2435,11 +2433,18 @@ checks="""   for sel,label in [('#art-catalogue .ac-hero','home'),('.r20-reading
      x=max(0,box['x']);y=max(0,box['y']);cw=min(vp['width'],box['x']+box['width'])-x;ch=min(vp['height'],box['y']+box['height'])-y
      if cw>30 and ch>30:crop={'x':x,'y':y,'width':cw,'height':ch}
     if crop:page.screenshot(path=f'qa-r6-{w}-r38-{label}-rest.png',clip=crop)
-    for phase,active_pose in [(900,'1'),(1600,'2'),(2300,'3'),(2900,'4')]:
+    for phase,active_pose in [(830,'1'),(1050,'2'),(1270,'3'),(1490,'4')]:
      reference_phase(phase)
      active=group.locator('.r38-pose').evaluate_all("(nodes)=>nodes.filter(n=>Number(getComputedStyle(n).opacity)>.8).map(n=>n.dataset.pose)")
      assert active==[active_pose],(w,label,phase,active)
      if crop:page.screenshot(path=f'qa-r6-{w}-r38-{label}-pose{active_pose}.png',clip=crop)
+    # Reject every frame overlap, including the boundary between original poses.
+    sample=group.evaluate('''g=>{const a=g.getAnimations({subtree:true}),n=[...g.querySelectorAll('.r38-pose')],out=[];for(let t=700;t<=1620;t+=5){for(const x of a){x.pause();x.currentTime=t}const v=n.map(e=>Number(getComputedStyle(e).opacity)),parent=Number(getComputedStyle(g).opacity);out.push({t,visible:v.filter(x=>x>.01).length,partial:v.some(x=>x>.01&&x<.99),parent})}return out}''')
+    assert all(x['visible']<=1 and not x['partial'] and (x['parent']<.01 or x['visible']==1) for x in sample),(w,label,sample)
+    for phase in [930,950,1150,1170,1370,1390]:
+     reference_phase(phase)
+     if crop:page.screenshot(path=f'qa-r6-{w}-r50-{label}-boundary{phase}.png',clip=crop)
+    print('R50 original 220ms frame cadence, zero simultaneous poses:',w,label,len(sample),flush=True)
     if crop:
      pa=f'qa-r6-{w}-r38-{label}-rest.png';pb=f'qa-r6-{w}-r38-{label}-pose3.png'
      values=[subprocess.check_output(['ffmpeg','-v','error','-i',name,'-f','rawvideo','-pix_fmt','rgb24','-']) for name in (pa,pb)]
@@ -2845,6 +2850,43 @@ m.update(native_product_scene_revision='r40-distinct-introduction-not-hidden-ope
 r.write_text(json.dumps(m,indent=2)+'\n')
 
 
+# R54 original campaign media from Aesop_Proposal_Revised.pdf page 4.
+# The verified assets can be added independently to assets/campaign-native.
+# Do not invent resolution or upscale a thumbnail if the originals are absent.
+assert sha(p)==m['index_sha256']
+campaign_originals=[
+ ('e5c4bf2ca0d38e655dd8.jpg','campaign-shanghai.jpeg',990,1265,'c477dcdd708d59cb894245c594958bd7de47e11dac99a20267f55e005539849b'),
+ ('3be01d9f591d4bb2ef14.jpg','campaign-sisterhood.jpeg',2048,1150,'c492b5c05a23442a9b5a2fac4c1b9edf8f3dc68f3a0c6b26093bc29273506eb0'),
+ ('be411f914dcb6084a72a.jpg','campaign-malaysia.jpeg',411,735,'c673675a54ec593832eb223da400045f26be09a3672f58b5664585d406b7c3aa')]
+campaign_dir=Path('assets/campaign-native')
+campaign_present=[(campaign_dir/name).is_file() for old,name,w,h,digest in campaign_originals]
+assert all(campaign_present),'Production integration requires all three verified original campaign images'
+if all(campaign_present):
+ s=p.read_text(encoding='utf-8')
+ for old,name,w,h,digest in campaign_originals:
+  source=campaign_dir/name
+  assert sha(source)==digest,(name,'Unexpected source bytes')
+  actual=json.loads(subprocess.check_output(['ffprobe','-v','error','-select_streams','v:0','-show_entries','stream=width,height','-of','json',str(source)]))['streams'][0]
+  assert (actual['width'],actual['height'])==(w,h),(name,actual)
+  assert 'media/'+old in s,(old,'Original campaign link missing')
+  # The runtime presentation reconstructs campaign cards from legacy URLs.
+  # Keep the archived thumbnail separately; serve the exact native JPEG
+  # at both the canonical name and the legacy generated media address.
+  legacy=site/'media'/old
+  assert legacy.is_file(),old
+  archived=site/'media'/('archived-campaign-thumbnail-'+old)
+  archived.write_bytes(legacy.read_bytes())
+  for destination in [site/'media'/name,legacy]:
+   destination.write_bytes(source.read_bytes())
+   assert sha(destination)==digest,(destination,'Native asset not written')
+  s=s.replace('media/'+old,'media/'+name)
+ p.write_text(s,encoding='utf-8')
+ m.update(index_sha256=sha(p),campaign_source_revision='pdf-native-three-images-verified',campaign_original_dimensions={name:[w,h] for old,name,w,h,digest in campaign_originals})
+else:
+ m.update(campaign_source_revision='original-thumbnail-fallback-assets-not-yet-uploaded')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+r.write_text(json.dumps(m,indent=2)+'\n')
+
 # Campaign exhibition: user-approved penultimate mockup, three large original
 # campaign illustrations across the desktop, with every original caption and
 # bullet retained. Intentional display enlargement, not claimed super-resolution.
@@ -2859,7 +2901,9 @@ campaign_scale=r"""<style id="r50-campaign-presentation-scale">
 #web-story #wl-4 .r21-panel-gallery{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:clamp(8px,1.25vw,18px)!important;width:100%!important;max-width:none!important;margin-top:clamp(12px,2vw,26px)!important;align-items:stretch!important}
 #web-story #wl-4 .r21-panel-gallery .r21-panel{grid-column:auto!important;align-items:stretch!important;justify-content:flex-start!important;gap:10px!important;padding:clamp(7px,1vw,14px)!important;background:#fff!important;border:1px solid #c8c1b5!important;color:#292823!important}
 #web-story #wl-4 .r21-panel-gallery .r21-panel :is(a,button,div,span):has(>img){width:100%!important;max-width:none!important;min-width:0!important;height:auto!important;max-height:none!important;min-height:0!important;aspect-ratio:auto!important;box-sizing:border-box;display:block!important;padding:0!important;overflow:visible!important}
-#web-story #wl-4 .r21-panel-gallery .r21-panel img{display:block!important;width:100%!important;max-width:100%!important;height:auto!important;max-height:none!important;min-height:0!important;aspect-ratio:auto!important;object-fit:contain!important;object-position:center!important;margin:0!important;padding:0!important;filter:none!important;transform:none!important}
+#web-story #wl-4 .r21-panel-gallery .r21-panel :is(a,button,div,span):has(>img){height:clamp(170px,23vw,330px)!important;display:flex!important;align-items:center!important;justify-content:center!important;background:#f7f5f0!important}
+#web-story #wl-4 .r21-panel-gallery .r21-panel img{display:block!important;width:100%!important;max-width:100%!important;height:100%!important;max-height:100%!important;min-height:0!important;aspect-ratio:auto!important;object-fit:contain!important;object-position:center!important;margin:0!important;padding:0!important;filter:none!important;transform:none!important;image-rendering:auto!important}
+@media(max-width:699px), (hover:none) and (pointer:coarse) and (max-height:500px){#web-story #wl-4 .r21-panel-gallery .r21-panel :is(a,button,div,span):has(>img){height:auto!important;min-height:0!important}#web-story #wl-4 .r21-panel-gallery .r21-panel img{height:auto!important;width:auto!important;max-width:100%!important;max-height:450px!important;margin-inline:auto!important}}
 #web-story #wl-4 .r21-panel-gallery .r21-panel figcaption{color:#292823!important;padding-top:10px!important;margin-top:0!important;line-height:1.45!important}
 #web-story #wl-4 .r21-panel-gallery .r21-panel :is(figcaption,figcaption *,h3,h4,p,ul,li){color:#292823!important;text-shadow:none!important;opacity:1!important;border-top-color:#c8c1b5!important}
 @media(max-width:699px), (hover:none) and (pointer:coarse) and (max-height:500px){#web-story #wl-4 .r21-panel-gallery{grid-template-columns:minmax(0,1fr)!important;gap:14px!important}#web-story #wl-4 .r21-panel-gallery .r21-panel{padding:10px!important}}
@@ -2868,7 +2912,7 @@ s=p.read_text(encoding='utf-8')
 assert s.count('</body>')==1
 p.write_text(s.replace('</body>',campaign_scale+'</body>'),encoding='utf-8')
 assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
-m.update(index_sha256=sha(p),campaign_presentation_revision='r51-penultimate-three-original-images-white-style',campaign_layout_revision='landscape-phone-single-column')
+m.update(index_sha256=sha(p),campaign_presentation_revision='r54-aligned-native-proportion-media-mounts',campaign_layout_revision='landscape-phone-single-column')
 r.write_text(json.dumps(m,indent=2)+'\n')
 q=qa.read_text(encoding='utf-8')
 anchor="   data['chapters']=chapters"
@@ -2883,13 +2927,25 @@ checks="""   exhibition=page.locator('#wl-4 .r21-panel-gallery')
     im=card.locator('img')
     im.evaluate("(i)=>{i.loading='eager';return i.decode()}")
     geometry=card.evaluate('''c=>{const i=c.querySelector('img'),r=i.getBoundingClientRect(),b=c.getBoundingClientRect();return {image:[r.width,r.height],card:b.width,native:[i.naturalWidth,i.naturalHeight],fit:getComputedStyle(i).objectFit,source:i.getAttribute('src'),caption:c.textContent.trim()}}''')
-    assert geometry['native'][0]>0 and geometry['image'][0]>=geometry['card']*.89,geometry
-    assert abs(geometry['image'][0]/geometry['image'][1]-geometry['native'][0]/geometry['native'][1])<.035,geometry
+    assert min(geometry['native'])>0 and min(geometry['image'])>0 and geometry['image'][0]<=geometry['card']+1,geometry
+    if not page.evaluate("()=>matchMedia('(max-width:699px), (hover:none) and (pointer:coarse) and (max-height:500px)').matches"): assert geometry['image'][0]>=geometry['card']*.89,geometry
+    else: assert abs((geometry['image'][0]/geometry['image'][1])/(geometry['native'][0]/geometry['native'][1])-1)<.035,geometry
     assert geometry['fit']=='contain' and len(geometry['caption'])>25,geometry
+    if page.evaluate("async()=> (await (await fetch('release.json')).json()).campaign_source_revision==='pdf-native-three-images-verified'"):
+     expected={'campaign-shanghai.jpeg':[990,1265],'campaign-sisterhood.jpeg':[2048,1150],'campaign-malaysia.jpeg':[411,735],'e5c4bf2ca0d38e655dd8.jpg':[990,1265],'3be01d9f591d4bb2ef14.jpg':[2048,1150],'be411f914dcb6084a72a.jpg':[411,735]}
+     hashes={'campaign-shanghai.jpeg':'c477dcdd708d59cb894245c594958bd7de47e11dac99a20267f55e005539849b','campaign-sisterhood.jpeg':'c492b5c05a23442a9b5a2fac4c1b9edf8f3dc68f3a0c6b26093bc29273506eb0','campaign-malaysia.jpeg':'c673675a54ec593832eb223da400045f26be09a3672f58b5664585d406b7c3aa'}
+     hashes.update({'e5c4bf2ca0d38e655dd8.jpg':hashes['campaign-shanghai.jpeg'],'3be01d9f591d4bb2ef14.jpg':hashes['campaign-sisterhood.jpeg'],'be411f914dcb6084a72a.jpg':hashes['campaign-malaysia.jpeg']})
+     source_name=geometry['source'].split('/')[-1]
+     assert source_name in expected and geometry['native']==expected[source_name],geometry
+     served=im.evaluate('''async i=>{const response=await fetch(i.currentSrc||i.src,{cache:'no-store'});if(!response.ok)throw Error(response.status);const b=await response.arrayBuffer(),digest=await crypto.subtle.digest('SHA-256',b);return Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join('')}''')
+     assert served==hashes[source_name],(w,source_name,served)
+     print('R60 decoded original Campaign bytes verified:',w,source_name,geometry['native'],served,flush=True)
     assert card.evaluate("e=>e.scrollWidth<=e.clientWidth+2"),geometry
     print('R51 white original campaign exhibit:',w,geometry,flush=True)
    grid=exhibition.evaluate('''e=>[...e.querySelectorAll('.r21-panel')].map(c=>{const r=c.getBoundingClientRect();return [r.left,r.top,r.right,r.bottom]})''')
    if not page.evaluate("()=>matchMedia('(max-width:699px), (hover:none) and (pointer:coarse) and (max-height:500px)').matches"):
+    mounts=exhibition.locator('.r21-panel').evaluate_all('''cards=>cards.map(c=>{const i=c.querySelector('img').getBoundingClientRect(),t=c.querySelector('figcaption').getBoundingClientRect();return {top:i.top,height:i.height,caption:t.top}})''')
+    assert max(x['top'] for x in mounts)-min(x['top'] for x in mounts)<=2 and max(x['height'] for x in mounts)-min(x['height'] for x in mounts)<=2 and max(x['caption'] for x in mounts)-min(x['caption'] for x in mounts)<=3,mounts
     assert len(set(round(r[1]) for r in grid))==1 and grid[0][2]<=grid[1][0]+1 and grid[1][2]<=grid[2][0]+1,grid
    else:
     assert grid[0][3]<=grid[1][1]+1 and grid[1][3]<=grid[2][1]+1,grid
@@ -3448,3 +3504,38 @@ gate=gate.replace("!i.checkVisibility?.({checkOpacity:true,checkVisibilityCSS:tr
 q=q.replace(anchor,gate+anchor)
 compile(q,str(qa),'exec')
 qa.write_text(q,encoding='utf-8')
+
+
+# R59: R58 desktop scroll p95 66.6ms exceeded the unchanged 50ms gate.
+# During active desktop scrolling only, suppress extra masked photographic
+# candle/hand patches, not the original photo or the complete media. Keep
+# timelines paused rather than destroying the SVG animation objects.
+assert sha(p)==m['index_sha256']
+scroll_native_plate=r"""<style id="r59-scroll-native-plate">
+@media(min-width:1050px){
+html[data-aesoap-scrolling=true] #web-story #art-catalogue .r8-scene :is(.r39-light-layer,.r22-page){visibility:hidden!important;pointer-events:none!important}
+html[data-aesoap-scrolling=true] #web-story #art-catalogue .r8-scene :is(.r39-flame,.r39-light-receiver,.r38-pose){filter:none!important;visibility:hidden!important;animation-play-state:paused!important}
+}
+</style>"""
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1
+p.write_text(s.replace('</body>',scroll_native_plate+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),scroll_patch_revision='r59-native-photographic-plate-during-scroll')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+old="headerBackground:getComputedStyle(document.querySelector('body > header')).backgroundColor,photo:"
+new="headerBackground:getComputedStyle(document.querySelector('body > header')).backgroundColor,patches:[...document.querySelectorAll('#art-catalogue .r8-scene .r39-light-layer,#art-catalogue .r8-scene .r22-page')].map(e=>getComputedStyle(e).visibility),plateVisible:getComputedStyle(document.querySelector('.r7-frame .ac-concept-scene')).visibility,photo:"
+assert q.count(old)==1
+q=q.replace(old,new)
+anchor="     assert page.locator('#window-light').evaluate"
+assert q.count(anchor)==1
+checks="""     assert len(state['patches'])>=2 and all(x=='hidden' for x in state['patches']) and state['plateVisible']=='visible',state
+     restored=page.locator('#art-catalogue .r8-scene .r39-light-layer,#art-catalogue .r8-scene .r22-page').evaluate_all("ns=>ns.map(e=>getComputedStyle(e).visibility)")
+     assert len(restored)>=2 and all(x=='visible' for x in restored),restored
+"""
+q=q.replace(anchor,checks+anchor)
+compile(q,str(qa),'exec')
+qa.write_text(q,encoding='utf-8')
+
+
