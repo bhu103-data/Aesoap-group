@@ -1641,3 +1641,57 @@ compare="""  assert len(out)==3 and [x['width'] for x in out]==[1440,768,390]
 """
 q=q.replace(end,compare+end)
 qa.write_text(q,encoding='utf-8')
+
+
+# Classroom presenter correction: Minji Jung requested the brand introduction
+# immediately BEFORE her Women's Library opening. Preserve the original slide
+# identifiers, original slide templates, speaker, wording, images and film.
+assert sha(p)==m['index_sha256']
+s=p.read_text(encoding='utf-8')
+def classroom_section(id):
+    matches=list(re.finditer(r'<section\b[^>]*\bid="'+re.escape(id)+r'"[^>]*>[\s\S]*?</section>',s))
+    assert len(matches)==1,(id,len(matches))
+    return matches[0]
+library=classroom_section('wl-1');brand=classroom_section('wl-2')
+assert library.end()<=brand.start() and not s[library.end():brand.start()].strip()
+assert 'Minji Jung' in library.group() and 'Minji Jung' in brand.group()
+# Move existing sections, not clones: preserve anchor IDs, original-slide
+# lookup and every child. The original durations remain the same.
+lib=library.group();br=brand.group()
+assert 'data-run-start="240"' in lib and 'data-run-start="252"' in br
+lib=lib.replace('data-run-start="240"','data-run-start="272"',1)
+br=br.replace('data-run-start="252"','data-run-start="240"',1)
+lib=lib.replace('WOMEN’S LIBRARY / 01','WOMEN’S LIBRARY / 02',1)
+br=br.replace('WOMEN’S LIBRARY / 02','WOMEN’S LIBRARY / 01',1)
+s=s[:library.start()]+br+s[library.end():brand.start()]+lib+s[brand.end():]
+# Keep original deep links intact, but chapter-group entry now starts at brand.
+s=s.replace('href="#wl-1">Women’s Library','href="#wl-2">Women’s Library')
+s=s.replace('href="#wl-1"><small>02 / THE LIBRARY','href="#wl-2"><small>02 / THE LIBRARY')
+for chapter in range(1,7):
+    s=s.replace("'wl-"+str(chapter)+"':'#wl-1'","'wl-"+str(chapter)+"':'#wl-2'")
+s=s.replace("'wl-1':'01 / THE WOMEN’S LIBRARY'","'wl-1':'02 / THE WOMEN’S LIBRARY'")
+s=s.replace("'wl-2':'02 / THE BRAND'","'wl-2':'01 / THE BRAND'")
+# Reconcile any later generated navigation and visible section labels.
+order_fix=r"""<script id="classroom-minji-order">
+(()=>{'use strict';function apply(){const b=document.getElementById('wl-2'),l=document.getElementById('wl-1');if(!b||!l||b.parentElement!==l.parentElement)return;if(b.nextElementSibling!==l)l.before(b);for(const a of document.querySelectorAll('body > header nav a[href="#wl-1"],.opening-chapters a[href="#wl-1"]'))a.href='#wl-2';const label=b.querySelector('.visual-eyebrow');if(label&&/02\s*\/\s*THE BRAND/i.test(label.textContent))label.textContent=label.textContent.replace(/02\s*\/\s*THE BRAND/i,'01 / THE BRAND');document.documentElement.dataset.classroomOrder='brand-library';}apply();if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',apply,{once:true});window.addEventListener('pageshow',apply);})();
+</script>"""
+assert s.count('</body>')==1
+s=s.replace('</body>',order_fix+'</body>')
+p.write_text(s,encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),classroom_order_revision='minji-brand-before-library',classroom_order=['wl-2','wl-1','wl-3'])
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+classroom_gate="""   assert page.evaluate("()=>{const b=document.getElementById('wl-2'),l=document.getElementById('wl-1');return b.nextElementSibling===l&&l.nextElementSibling?.id==='wl-3'&&b.dataset.speaker==='Minji Jung'&&l.dataset.speaker==='Minji Jung'}")
+   assert page.locator('template[id^=wl-original]').count()==11
+   for cid in ['wl-2','wl-1']:
+    chapter=page.locator('#'+cid)
+    assert chapter.is_visible()
+    chapter.scroll_into_view_if_needed()
+    page.screenshot(path=f'qa-r6-{w}-classroom-{cid}.png')
+   print('Classroom order verified:',w,'Aesop brand -> The Women’s Library -> initiative',flush=True)
+"""
+q=q.replace(anchor,classroom_gate+anchor)
+qa.write_text(q,encoding='utf-8')
