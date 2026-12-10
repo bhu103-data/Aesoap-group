@@ -2819,3 +2819,52 @@ qa.write_text(q,encoding='utf-8')
 assert sha(p)==m['index_sha256']
 m.update(native_product_scene_revision='r40-distinct-introduction-not-hidden-opening')
 r.write_text(json.dumps(m,indent=2)+'\n')
+
+
+
+# R50: source-audited botanical interludes. The old 360x360, 672x248 and
+# 640x320 images were stretched across a 1440px strip and then covered by
+# a second gradient. Retain the source photographs and approved scene,
+# present each at native-pixel scale as an architectural inset, and keep
+# the decorative separators static instead of simulating plant movement.
+assert sha(p)==m['index_sha256']
+for name in ['r9-blossom.webp','r9-foreground.webp','v240-dapple-shadow.webp']:
+ assert (site/'media'/name).is_file(),name
+botanical_insets="""<style id="r50-native-botanical-interludes">
+#web-story #art-catalogue .r9-botanical{--r50-native-width:640px;box-sizing:border-box!important;display:flex!important;align-items:center!important;justify-content:center!important;position:relative!important;isolation:isolate;overflow:hidden!important;height:clamp(72px,8vw,132px)!important;background:#292f22!important;border-block:1px solid #736d53!important;padding:0!important}
+#web-story #art-catalogue .r9-botanical.r9-blossom{--r50-native-width:672px}
+#web-story #art-catalogue .r9-botanical.r9-foreground{--r50-native-width:360px}
+#web-story #art-catalogue .r9-botanical.r9-shadows{--r50-native-width:640px}
+#web-story #art-catalogue .r9-botanical::after{display:none!important}
+#web-story #art-catalogue .r9-botanical .r9-photo{display:block!important;position:relative!important;inset:auto!important;width:min(100%,var(--r50-native-width))!important;max-width:var(--r50-native-width)!important;height:100%!important;flex:0 1 auto!important;object-fit:cover!important;object-position:50% 48%!important;filter:none!important;transform:none!important;animation:none!important;opacity:1!important;mask-image:none!important;-webkit-mask-image:none!important}
+#web-story #art-catalogue .r9-botanical.r9-foreground .r9-photo{object-position:50% 40%!important}
+#web-story #art-catalogue .r9-botanical.r9-shadows{background:#302a20!important}
+@media(max-width:599px){#web-story #art-catalogue .r9-botanical{height:84px!important}}
+</style>"""
+s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
+p.write_text(s.replace('</body>',botanical_insets+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),botanical_interlude_revision='r50-native-botanical-interludes')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks='''   interludes=[]
+   for kind,size in [('blossom',[672,248]),('foreground',[360,360]),('shadows',[640,320])]:
+    band=page.locator('.r9-botanical.r9-'+kind)
+    assert band.count()==1 and band.is_visible()
+    im=band.locator('.r9-photo')
+    im.evaluate("(i)=>{i.loading='eager';return i.decode()}")
+    actual=im.evaluate("""i=>{const r=i.getBoundingClientRect(),s=getComputedStyle(i),b=i.parentElement.getBoundingClientRect();return {native:[i.naturalWidth,i.naturalHeight],width:r.width,height:r.height,scale:Math.max(r.width/i.naturalWidth,r.height/i.naturalHeight),fit:s.objectFit,filter:s.filter,animation:s.animationName,centerOffset:Math.abs((r.left+r.right-b.left-b.right)/2)}}""")
+    assert actual['native']==size and actual['width']>0 and actual['height']>0 and actual['scale']<=1.01,actual
+    assert actual['fit']=='cover' and actual['filter']=='none' and actual['animation']=='none' and actual['centerOffset']<=2,actual
+    assert band.evaluate("e=>getComputedStyle(e,'::after').display")=='none'
+    band.scroll_into_view_if_needed()
+    band.screenshot(path=f'qa-r6-{w}-r50-native-{kind}.png')
+    interludes.append(actual)
+   data['native_botanical_interludes']=interludes
+   print('R50 actual native botanical interlude scale:',w,json.dumps(interludes),flush=True)
+'''
+q=q.replace(anchor,checks+anchor)
+qa.write_text(q,encoding='utf-8')
+compile(q,str(qa),'exec')
