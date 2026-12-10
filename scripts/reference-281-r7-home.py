@@ -1695,3 +1695,48 @@ classroom_gate="""   assert page.evaluate("()=>{const b=document.getElementById(
 """
 q=q.replace(anchor,classroom_gate+anchor)
 qa.write_text(q,encoding='utf-8')
+
+
+
+# Extend the R30 verified photographic detail to the original introduction.
+# Its separately generated ritual-craft grid still referenced legacy low-res
+# crops. Leave original archived templates and existing concept evidence intact.
+assert sha(p)==m['index_sha256']
+for name in ['native-label-detail.webp','native-pump-detail.webp']:
+ assert (site/'media'/name).is_file()
+s=p.read_text(encoding='utf-8')
+pairs=[
+ ("['v140-label.jpg','Close crop of the original concept bottle label','The label']","['native-label-detail.webp','Photographic detail of the Aesoap concept bottle label','The label']"),
+ ("['v140-pump.jpg','Close crop of the original concept bottle pump','The pump']","['native-pump-detail.webp','Photographic detail of the Aesoap concept bottle pump','The pump']")
+]
+for old,new in pairs:
+ assert s.count(old)==1,old
+ s=s.replace(old,new)
+continuity="""<style id="reference-intro-native-continuity">
+#web-story #intro .ritual-craft-grid img[src*="native-"]{object-fit:contain!important;object-position:center!important;filter:none!important;transform:none!important;background:#302a20}
+#web-story #intro .ritual-craft-grid figure{min-width:0;border-radius:0!important;box-shadow:none!important}
+#web-story #art-catalogue #ac-craft .ac-gallery img[src*="native-"]{background:#302a20}
+</style>"""
+assert s.count('</body>')==1
+p.write_text(s.replace('</body>',continuity+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),intro_native_material_revision='r31-native-intro-candidate')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks='''   intro=page.locator('#intro .ritual-craft-grid')
+   assert intro.count()==1
+   for name,size in [('native-label-detail.webp',[360,310]),('native-pump-detail.webp',[400,280])]:
+    image=intro.locator('img[src$='+json.dumps(name)+']')
+    assert image.count()==1,name
+    image.evaluate("(i)=>{i.loading='eager';return i.decode()}")
+    assert image.evaluate("(i)=>[i.naturalWidth,i.naturalHeight]")==size
+    assert image.evaluate("(i)=>getComputedStyle(i).objectFit")=='contain'
+   assert intro.locator('img[src$="v140-label.jpg"],img[src$="v140-pump.jpg"]').count()==0
+   if intro.is_visible():
+    intro.scroll_into_view_if_needed()
+    intro.screenshot(path=f'qa-r6-{w}-native-intro-grid.png')
+'''
+q=q.replace(anchor,checks+anchor)
+qa.write_text(q,encoding='utf-8')
