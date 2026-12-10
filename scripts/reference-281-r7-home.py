@@ -440,7 +440,7 @@ legacy="location.pathname+'?release=281-r1#ac-home'"
 # The first legacy script may use an escaped literal in the Python source,
 # but its emitted HTML contains this exact expression.
 assert s.count(legacy)==2, 'Expected exactly two legacy entry redirects'
-revision='281-r28-entry-candidate'
+revision='281-r31-entry-candidate'
 replacement="(()=>{const u=new URL(location.href);u.searchParams.set('release','"+revision+"');u.hash='ac-home';return u.pathname+u.search+u.hash})()"
 s=s.replace(legacy,replacement)
 # Mark the assembled revision without adding another user-visible heading.
@@ -525,7 +525,7 @@ qa.write_text(q,encoding='utf-8')
 
 # Living botanical scene: correct actual on-screen insect size, animate
 # independent optical layers and add local foliage shadows to every chapter.
-assert m['entry_revision']=='281-r28-entry-candidate' and m['product_detail_revision']=='281-r12-candidate' and sha(p)==m['index_sha256']
+assert m['entry_revision']=='281-r31-entry-candidate' and m['product_detail_revision']=='281-r12-candidate' and sha(p)==m['index_sha256']
 assert (site/'media/v240-dapple-shadow.webp').is_file()
 living = r"""<style id="r11-living-scenes">
 #art-catalogue .r8-scene{--living-butterfly-scale:1.0}
@@ -1548,29 +1548,190 @@ qa.write_text(q,encoding='utf-8')
 
 
 
-# R32: actual R29 desktop screenshots showed a 38px header with 44px controls
-# protruding into the photograph. Keep the full interactive row inside its bar.
-assert sha(p)==m['index_sha256'] and 'global_shopping_revision' in m
-header_polish=r"""<style id="r32-header-containment">
-body.delivery-v77.web-first:not(.vdeck-on)>header{box-sizing:border-box!important;height:auto!important;max-height:none!important;min-height:60px!important;padding-block:8px!important;align-items:center!important;row-gap:4px!important}
-body.delivery-v77.web-first:not(.vdeck-on)>header>.r22-global-tools{align-self:center!important;min-height:44px!important}
-body.delivery-v77.web-first:not(.vdeck-on)>header>.r22-global-tools>.r22-control{flex-shrink:0;min-height:44px!important}
-@media(max-width:599px){body.delivery-v77.web-first:not(.vdeck-on)>header{padding-block:7px!important;min-height:0!important;row-gap:2px!important}}
+# Native-pixel detail repair: the legacy v180 runtime overwrites initial
+# material-card image URLs. Fix that assignment, not merely the static HTML.
+assert sha(p)==m['index_sha256']
+native_crops={'native-label-detail.webp':'360:310:1030:455','native-pump-detail.webp':'400:280:1000:185'}
+for name,crop in native_crops.items():
+ target=site/'media'/name
+ subprocess.run(['ffmpeg','-hide_banner','-loglevel','error','-y','-i',str(asset),'-vf','crop='+crop,'-frames:v','1','-c:v','libwebp','-quality','95',str(target)],check=True)
+ assert target.stat().st_size>2000
+s=p.read_text(encoding='utf-8')
+old="im.src='media/v180-'+d[0]+'.webp';"
+assert s.count(old)==1,'Unexpected material runtime source assignment'
+new="im.src=({'label-concept':'media/native-label-detail.webp','pump-concept':'media/native-pump-detail.webp'}[d[0]]||'media/v180-'+d[0]+'.webp');"
+s=s.replace(old,new)
+detail_style="""<style id="native-material-photographic-detail">
+#web-story #art-catalogue #ac-craft .ac-gallery img[src*="native-"]{object-fit:contain!important;object-position:center!important;filter:none!important;transform:none!important;background:#302a20}
+#web-story #art-catalogue #ac-craft .ac-gallery a{border-radius:0!important;box-shadow:none!important}
+</style>"""
+assert s.count('</body>')==1
+p.write_text(s.replace('</body>',detail_style+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),native_material_revision='281-r30-native-material-candidate',native_crops={name:sha(site/'media'/name) for name in native_crops})
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks='''   craft=page.locator('#art-catalogue #ac-craft')
+   craft.scroll_into_view_if_needed()
+   for file,expected in [('native-label-detail.webp',[360,310]),('native-pump-detail.webp',[400,280])]:
+    im=craft.locator('img[src$='+json.dumps(file)+']')
+    assert im.count()==1,craft.locator('img').evaluate_all("(nodes)=>nodes.map(n=>n.currentSrc||n.src)")
+    im.evaluate("(i)=>i.decode()")
+    assert im.evaluate("(i)=>[i.naturalWidth,i.naturalHeight]")==expected
+    assert im.evaluate("(i)=>getComputedStyle(i).objectFit")=='contain'
+    im.locator('..').click()
+    dialog=page.locator('#aesoap-material-dialog')
+    assert dialog.is_visible()
+    assert dialog.locator('img').evaluate("(i)=>i.src.endsWith("+json.dumps(file)+")")
+    dialog.locator('.material-close').click()
+   craft.scroll_into_view_if_needed()
+   craft.screenshot(path=f'qa-r6-{w}-native-material-detail.png')
+   data['full_visible_media_audit']=page.evaluate("""()=>Array.from(document.images).filter(i=>{const r=i.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(i).visibility!=='hidden'}).map(i=>{const r=i.getBoundingClientRect(),s=getComputedStyle(i),w=i.naturalWidth,h=i.naturalHeight,f=s.objectFit,ratio=w&&h?(f==='contain'?Math.min(r.width/w,r.height/h):Math.max(r.width/w,r.height/h)):null;return {src:(i.currentSrc||i.src).startsWith('data:')?'inline image':i.currentSrc||i.src,chapter:i.closest('section[id],article[id],div[id]')?.id||'',source:[w,h],box:[Math.round(r.width),Math.round(r.height)],fit:f,paintedScale:ratio,loaded:i.complete&&w>0}})""")
+   for cid in ['ac-craft','ac-compare','ac-library','ac-finale']:
+    panel=page.locator('#'+cid)
+    assert panel.count()==1 and panel.is_visible()
+    panel.scroll_into_view_if_needed()
+    panel.screenshot(path=f'qa-r6-{w}-asset-audit-{cid}.png')
+'''
+q=q.replace(anchor,checks+anchor)
+qa.write_text(q,encoding='utf-8')
+
+
+# R31: one responsive release for desktop, tablet and mobile, with explicit
+# same-release content parity and legacy-link convergence.
+assert sha(p)==m['index_sha256']
+sync_marker=r"""<script id="r31-unified-responsive-release">
+(()=>{'use strict';function sync(){const marker=document.querySelector('meta[name="aesoap-home-revision"]');if(!marker)return;const revision=marker.content,u=new URL(location.href);if(u.searchParams.get('release')!==revision){u.searchParams.set('release',revision);history.replaceState(history.state,'',u.pathname+u.search+u.hash)}document.documentElement.dataset.aesoapRelease=revision}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',sync,{once:true});else sync();window.addEventListener('pageshow',sync);})();
+</script>"""
+s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
+p.write_text(s.replace('</body>',sync_marker+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),responsive_sync_revision='281-r31-candidate',responsive_profiles=['desktop','tablet','phone'])
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks="""   # Compare semantic content, not pixel-identical responsive layouts.
+   parity=page.evaluate('''()=>{const path=x=>new URL(x,location.href).pathname;const h=document.querySelector('meta[name=aesoap-home-revision]').content;const nodes=[...new Set(document.querySelectorAll('main section[id],#web-story section[id],#art-catalogue section[id]'))].filter(e=>e.getBoundingClientRect().height>0&&getComputedStyle(e).visibility!=='hidden'&&getComputedStyle(e).display!=='none');const film=document.querySelector('#parody .vd-film video');return {revision:h,urlRevision:new URL(location.href).searchParams.get('release'),rootRevision:document.documentElement.dataset.aesoapRelease,sections:nodes.map(e=>[e.id,e.querySelector('h1,h2,h3')?.textContent?.trim()||'']),panels:['wl-4','wl-5','wl-7'].map(id=>[id,...Array.from(document.querySelectorAll('#'+id+' .r21-panel-gallery img')).map(i=>[path(i.currentSrc||i.src),i.alt])]),products:[...document.querySelectorAll('.ac-exhibition .ac-product')].map(e=>e.textContent.trim().replace(/\\s+/g,' ')),nav:[...document.querySelectorAll('body>header nav a')].map(a=>[a.hash,a.textContent.trim()]),film:path(film.currentSrc||film.src||film.querySelector('source').src),captions:[...film.querySelectorAll('track')].map(t=>path(t.src)),templates:document.querySelectorAll('template[id^=wl-original]').length,features:[...['.r22-global-tools','.r22-page','.r22-candle-light','#r9-insect','.r21-panel-gallery','#r12-product-dialog','#r8-bag-dialog'].map(s=>[s,document.querySelectorAll(s).length])],decorative:window.__aesoapDecorativeAudit.remaining()}}''')
+   assert parity['revision']==parity['urlRevision']==parity['rootRevision'],parity
+   assert parity['decorative']==[] and parity['templates']==11 and len(parity['products'])==5,parity
+   assert [len(x)-1 for x in parity['panels']]==[3,2,3],parity
+   data['responsive_parity']=parity
+   print('R31 three-device parity:',w,json.dumps(parity,ensure_ascii=False),flush=True)
+"""
+q=q.replace(anchor,checks+anchor)
+end="  browser.close()"
+assert q.count(end)==1
+compare="""  assert len(out)==3 and [x['width'] for x in out]==[1440,768,390]
+  signature=out[0]['responsive_parity']
+  for device in out[1:]:
+   actual=device['responsive_parity']
+   assert actual==signature,{'width':device['width'],'different':[k for k in signature if actual.get(k)!=signature[k]]}
+  # Test old deep links without losing their destination or tracking.
+  for width,height in [(1440,900),(768,1024),(390,844)]:
+   old=browser.new_page(viewport={'width':width,'height':height})
+   old.goto(base+'?release=281-r1&utm_source=sync#wl-4',wait_until='load')
+   old.wait_for_function("(rev)=>document.documentElement.dataset.aesoapRelease===rev&&new URLSearchParams(location.search).get('release')===rev",arg=signature['revision'])
+   assert old.evaluate("()=>location.hash==='#wl-4'&&new URLSearchParams(location.search).get('utm_source')==='sync'")
+   assert old.locator('#wl-4 .r21-panel-gallery').count()==1
+   old.close()
+  print('R31 identical semantic content and legacy-link convergence across all three viewports',flush=True)
+"""
+q=q.replace(end,compare+end)
+qa.write_text(q,encoding='utf-8')
+
+
+# Classroom presenter correction: Minji Jung requested the brand introduction
+# immediately BEFORE her Women's Library opening. Preserve the original slide
+# identifiers, original slide templates, speaker, wording, images and film.
+assert sha(p)==m['index_sha256']
+s=p.read_text(encoding='utf-8')
+def classroom_section(id):
+    matches=list(re.finditer(r'<section\b[^>]*\bid="'+re.escape(id)+r'"[^>]*>[\s\S]*?</section>',s))
+    assert len(matches)==1,(id,len(matches))
+    return matches[0]
+library=classroom_section('wl-1');brand=classroom_section('wl-2')
+assert library.end()<=brand.start() and not s[library.end():brand.start()].strip()
+assert 'Minji Jung' in library.group() and 'Minji Jung' in brand.group()
+# Move existing sections, not clones: preserve anchor IDs, original-slide
+# lookup and every child. The original durations remain the same.
+lib=library.group();br=brand.group()
+assert 'data-run-start="240"' in lib and 'data-run-start="252"' in br
+lib=lib.replace('data-run-start="240"','data-run-start="272"',1)
+br=br.replace('data-run-start="252"','data-run-start="240"',1)
+lib=lib.replace('WOMEN’S LIBRARY / 01','WOMEN’S LIBRARY / 02',1)
+br=br.replace('WOMEN’S LIBRARY / 02','WOMEN’S LIBRARY / 01',1)
+s=s[:library.start()]+br+s[library.end():brand.start()]+lib+s[brand.end():]
+# Keep original deep links intact, but chapter-group entry now starts at brand.
+s=s.replace('href="#wl-1">Women’s Library','href="#wl-2">Women’s Library')
+s=s.replace('href="#wl-1"><small>02 / THE LIBRARY','href="#wl-2"><small>02 / THE LIBRARY')
+for chapter in range(1,7):
+    s=s.replace("'wl-"+str(chapter)+"':'#wl-1'","'wl-"+str(chapter)+"':'#wl-2'")
+s=s.replace("'wl-1':'01 / THE WOMEN’S LIBRARY'","'wl-1':'02 / THE WOMEN’S LIBRARY'")
+s=s.replace("'wl-2':'02 / THE BRAND'","'wl-2':'01 / THE BRAND'")
+# Reconcile any later generated navigation and visible section labels.
+order_fix=r"""<script id="classroom-minji-order">
+(()=>{'use strict';function apply(){const b=document.getElementById('wl-2'),l=document.getElementById('wl-1');if(!b||!l||b.parentElement!==l.parentElement)return;if(b.nextElementSibling!==l)l.before(b);for(const a of document.querySelectorAll('body > header nav a[href="#wl-1"],.opening-chapters a[href="#wl-1"]'))a.href='#wl-2';const label=b.querySelector('.visual-eyebrow');if(label&&/02\s*\/\s*THE BRAND/i.test(label.textContent))label.textContent=label.textContent.replace(/02\s*\/\s*THE BRAND/i,'01 / THE BRAND');document.documentElement.dataset.classroomOrder='brand-library';}apply();if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',apply,{once:true});window.addEventListener('pageshow',apply);})();
+</script>"""
+assert s.count('</body>')==1
+s=s.replace('</body>',order_fix+'</body>')
+p.write_text(s,encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),classroom_order_revision='minji-brand-before-library',classroom_order=['wl-2','wl-1','wl-3'])
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+classroom_gate="""   assert page.evaluate("()=>{const b=document.getElementById('wl-2'),l=document.getElementById('wl-1');return b.nextElementSibling===l&&l.nextElementSibling?.id==='wl-3'&&b.dataset.speaker==='Minji Jung'&&l.dataset.speaker==='Minji Jung'}")
+   assert page.locator('template[id^=wl-original]').count()==11
+   for cid in ['wl-2','wl-1']:
+    chapter=page.locator('#'+cid)
+    assert chapter.is_visible()
+    chapter.scroll_into_view_if_needed()
+    page.screenshot(path=f'qa-r6-{w}-classroom-{cid}.png')
+   print('Classroom order verified:',w,'Aesop brand -> The Women’s Library -> initiative',flush=True)
+"""
+q=q.replace(anchor,classroom_gate+anchor)
+qa.write_text(q,encoding='utf-8')
+
+
+# R30: the real desktop screenshot revealed a 44px shopping button extending
+# outside the original short header. Keep the existing single shared cart,
+# but make the full navigation one coherent, unclipped editorial toolbar.
+assert m['multipanel_revision']=='281-r29-integrated-candidate' and m['global_shopping_revision']=='281-r25-integrated-candidate' and sha(p)==m['index_sha256']
+header_polish=r"""<style id="r30-header-composition">
+body.delivery-v77.web-first:not(.vdeck-on)>header{box-sizing:border-box!important;height:auto!important;min-height:60px!important;max-height:none!important;padding:8px clamp(12px,3vw,42px)!important;gap:4px 16px!important;align-items:center!important;background:#292b20!important;border-bottom:1px solid #aa987355!important;isolation:isolate}
+body.delivery-v77.web-first:not(.vdeck-on)>header>nav{min-width:0}
+body.delivery-v77.web-first:not(.vdeck-on)>header>.r22-global-tools{align-self:center!important}
+.r22-global-tools .r22-control{border-color:transparent;background:transparent;letter-spacing:.06em}
+.r22-global-tools .r22-control:hover{border-color:#cdbb8d55;background:#515a3d}
+.r22-global-tools .r22-bag{border-color:#cdbb8d55}
+.r22-global-tools .r22-control:focus-visible{outline-offset:-2px}
+@media(min-width:1050px){body.delivery-v77.web-first:not(.vdeck-on)>header>nav{flex:0 1 auto!important;justify-content:center!important;gap:clamp(8px,1vw,16px)!important}body.delivery-v77.web-first:not(.vdeck-on)>header>nav>a{min-height:44px;display:inline-flex;align-items:center}}
+@media(min-width:600px) and (max-width:1049px){body.delivery-v77.web-first:not(.vdeck-on)>header>.r22-global-tools{order:1}body.delivery-v77.web-first:not(.vdeck-on)>header>nav{order:2;flex:1 1 100%!important;max-width:100%!important;justify-content:center!important;overflow:visible!important}body.delivery-v77.web-first:not(.vdeck-on)>header>nav>a{min-height:44px;display:inline-flex;align-items:center}}
+@media(max-width:599px){body.delivery-v77.web-first:not(.vdeck-on)>header{padding:6px 12px!important;gap:2px!important;min-height:0!important}}
 </style>"""
 s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
 p.write_text(s.replace('</body>',header_polish+'</body>'),encoding='utf-8')
 assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
-m.update(index_sha256=sha(p),header_geometry_revision='281-r32-candidate')
+m.update(index_sha256=sha(p),header_composition_revision='281-r30-candidate')
 r.write_text(json.dumps(m,indent=2)+'\n')
 q=qa.read_text(encoding='utf-8')
-anchor="   page.screenshot(path=f'qa-r6-{w}-r22-global-shop.png')"
+anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
 assert q.count(anchor)==1
 checks="""   header=page.locator('body > header')
-   geometry=header.evaluate('''(e)=>{const a=e.getBoundingClientRect();const c=[...e.querySelectorAll('.r22-global-tools .r22-control,nav a')].filter(n=>n.getClientRects().length&&getComputedStyle(n).visibility!=='hidden').map(n=>{const r=n.getBoundingClientRect();return {text:n.textContent.trim(),x:r.x,y:r.y,right:r.right,bottom:r.bottom,h:r.height}});return {top:a.top,bottom:a.bottom,left:a.left,right:a.right,height:a.height,controls:c}}''')
-   assert geometry['height']>=44 and all(c['y']>=geometry['top']-1 and c['bottom']<=geometry['bottom']+1 and c['x']>=geometry['left']-1 and c['right']<=geometry['right']+1 for c in geometry['controls']),geometry
-   assert len(geometry['controls'])>=9,geometry
-   print('R32 header containment',w,geometry,flush=True)
-   page.screenshot(path=f'qa-r6-{w}-r32-header.png')
+   hero.scroll_into_view_if_needed()
+   layout=header.evaluate('''(e)=>{const h=e.getBoundingClientRect();return {header:{top:h.top,bottom:h.bottom,height:h.height},items:[...e.querySelectorAll('nav>a,.r22-control')].map(n=>{const r=n.getBoundingClientRect();return {text:n.textContent.trim(),left:r.left,right:r.right,top:r.top,bottom:r.bottom,h:r.height}})}}''')
+   assert len(layout['items'])==10,layout
+   for item in layout['items']:
+    assert item['top']>=layout['header']['top']-1 and item['bottom']<=layout['header']['bottom']+1,layout
+    assert item['left']>=-1 and item['right']<=w+1,layout
+    assert item['h']>=43,layout
+   assert not page.evaluate('document.documentElement.scrollWidth>innerWidth+2')
+   print('R30 real header containment:',w,layout,flush=True)
+   page.screenshot(path=f'qa-r6-{w}-r30-header.png')
 """
 q=q.replace(anchor,checks+anchor)
 qa.write_text(q,encoding='utf-8')
