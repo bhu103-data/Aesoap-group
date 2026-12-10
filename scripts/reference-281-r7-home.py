@@ -3433,3 +3433,47 @@ gate=gate.replace("!i.checkVisibility?.({checkOpacity:true,checkVisibilityCSS:tr
 q=q.replace(anchor,gate+anchor)
 compile(q,str(qa),'exec')
 qa.write_text(q,encoding='utf-8')
+
+
+
+# Editorial photographs must look like photographs mounted on warm paper,
+# not tiny pictures inside a large tinted rectangular placeholder.
+# Scope to single-story galleries only. Keep multi-panel campaign exhibits,
+# the director's hero composition and all original source files unchanged.
+assert sha(p)==m['index_sha256']
+editorial_mount=r"""<style id="warm-white-native-editorial-frames">
+#web-story section.r25-library-panel:not(#wl-4):not(#wl-5):not(#wl-7) .visual-gallery:not(.r21-panel-gallery){align-items:start!important;background:transparent!important}
+#web-story section.r25-library-panel:not(#wl-4):not(#wl-5):not(#wl-7) .visual-gallery:not(.r21-panel-gallery) figure{display:flex!important;flex-direction:column;align-items:center;justify-content:flex-start;gap:10px!important;min-width:0;background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0!important}
+#web-story section.r25-library-panel:not(#wl-4):not(#wl-5):not(#wl-7) .visual-gallery:not(.r21-panel-gallery) img{display:block!important;position:static!important;width:auto!important;height:auto!important;max-width:100%!important;max-height:min(56vh,650px)!important;min-width:0!important;min-height:0!important;aspect-ratio:auto!important;object-fit:contain!important;background:transparent!important;margin:0 auto!important;padding:0!important;border:0!important}
+#web-story section.r25-library-panel:not(#wl-4):not(#wl-5):not(#wl-7) .visual-gallery:not(.r21-panel-gallery) figcaption{color:#292823!important;align-self:stretch;text-align:center;max-width:100%;margin:0!important;padding:0 0 8px!important;font-size:13px!important;line-height:1.5!important;overflow-wrap:anywhere}
+@media(max-width:850px){
+#web-story section.r25-library-panel:not(#wl-4):not(#wl-5):not(#wl-7) .visual-gallery:not(.r21-panel-gallery) img{max-height:min(50vh,460px)!important}
+}
+</style>"""
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1 and 'warm-white-native-editorial-frames' not in s
+p.write_text(s.replace('</body>',editorial_mount+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),editorial_mount_revision='native-photographic-mount-no-placeholder')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks="""   # Verify the source aspect in the actual image element, not a letterboxed
+   # fixed-size rectangle. The user's screenshot is the wl-3 chapter.
+   chapter=page.locator('#wl-3')
+   chapter.evaluate("e=>e.scrollIntoView({block:'start',behavior:'instant'})")
+   photos=chapter.locator('.visual-gallery:not(.r21-panel-gallery) img:visible')
+   assert photos.count()>=1
+   for im in photos.all():
+    im.evaluate("i=>{i.loading='eager';return i.decode()}")
+    mount=im.evaluate("i=>{const r=i.getBoundingClientRect(),s=getComputedStyle(i);return {w:r.width,h:r.height,nw:i.naturalWidth,nh:i.naturalHeight,bg:s.backgroundColor,fit:s.objectFit}}")
+    assert min(mount['w'],mount['h'],mount['nw'],mount['nh'])>0,mount
+    assert abs((mount['w']/mount['h'])/(mount['nw']/mount['nh'])-1)<.035,mount
+    assert mount['w']<=mount['nw']+1 and mount['bg']=='rgba(0, 0, 0, 0)' and mount['fit']=='contain',mount
+   page.screenshot(path=f'qa-r6-{w}-native-editorial-frames-wl3.png')
+   assert not page.evaluate('document.documentElement.scrollWidth>innerWidth+2')
+"""
+q=q.replace(anchor,checks+anchor)
+compile(q,str(qa),'exec')
+qa.write_text(q,encoding='utf-8')
