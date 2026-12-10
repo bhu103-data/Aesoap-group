@@ -3136,3 +3136,57 @@ checks="""   assert page.evaluate("()=>!(/Minji\\\\s+Kim/i.test(document.body.in
 q=q.replace(anchor,checks+anchor)
 compile(q,str(qa),'exec')
 qa.write_text(q,encoding='utf-8')
+
+
+# R53: sitewide image integrity. Preserve original photo aspect ratios,
+# including on the narrow/mobile entry where the hero is intentionally
+# art-directed by cropping the enclosing frame, never by stretching pixels.
+# Editorial images show their whole source; approved decorative cover crops
+# remain proportionate. Do not change photo source files or movie tracks.
+assert sha(p)==m['index_sha256']
+ratio_style=r"""<style id="r53-sitewide-image-proportions">
+#web-story #art-catalogue .ac-hero .r7-frame .ac-concept-scene{object-fit:contain!important}
+#web-story :is(.atelier-visual,.atelier-tile-image,.visual-gallery,.r21-panel-gallery,.ac-exhibition,.ac-gallery,.ac-editorial) img:not(.r9-photo):not(.v150-set):not(.v150-bottle),
+body :is(#r12-product-dialog,#aesoap-material-dialog,#r8-bag-dialog) img{object-fit:contain!important;object-position:center!important}
+#web-story img[data-r53-fit=contain],body img[data-r53-fit=contain]{object-fit:contain!important;object-position:center!important}
+</style><script id="r53-image-proportion-guard">
+(()=>{'use strict';const root=document.querySelector('#web-story');if(!root)return;
+const inspect=i=>{if(!(i instanceof HTMLImageElement)||!i.naturalWidth||!i.naturalHeight)return;
+const s=getComputedStyle(i);if(s.objectFit==='fill'){i.dataset.r53Fit='contain';i.style.setProperty('object-fit','contain','important')}};
+const scan=n=>{if(n instanceof HTMLImageElement)inspect(n);if(n.querySelectorAll)n.querySelectorAll('img').forEach(inspect)};
+const boot=()=>{scan(document.body);document.addEventListener('load',e=>{if(e.target instanceof HTMLImageElement)inspect(e.target)},true);new MutationObserver(records=>{for(const r of records)for(const n of r.addedNodes)if(n.nodeType===1)scan(n)}).observe(document.body,{childList:true,subtree:true})};
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
+})();
+</script>"""
+s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
+p.write_text(s.replace('</body>',ratio_style+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),image_proportion_revision='r53-all-visible-native-aspect-candidate',image_proportion_policy='no stretching; whole editorial images; intentionally cropped photographic background planes preserve source aspect')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+gate="""   # Inspect decoded image content boxes and CSS scaling, not simply the
+   # bounding-box aspect: a contain image may legitimately be letterboxed.
+   # Scroll each chapter so lazy media receives a real layout and load.
+   for node in page.locator('#web-story section[id]:visible').all():
+    node.evaluate("e=>e.scrollIntoView({block:'start',behavior:'instant'})")
+    node.locator('img:visible').evaluate_all("async ns=>{for(const i of ns){i.loading='eager';await i.decode()}}")
+   media_ratio=page.evaluate('''()=>{const result=[];for(const i of document.images){const r=i.getBoundingClientRect(),s=getComputedStyle(i);if(!r.width||!r.height||s.visibility==='hidden'||!i.checkVisibility?.({checkOpacity:true,checkVisibilityCSS:true}))continue;const n=x=>parseFloat(x)||0,w=i.clientWidth-n(s.paddingLeft)-n(s.paddingRight),h=i.clientHeight-n(s.paddingTop)-n(s.paddingBottom);if(w<=0||h<=0)continue;const nw=i.naturalWidth,nh=i.naturalHeight,fit=s.objectFit;let sx=w/nw,sy=h/nh;if(fit==='contain'||fit==='cover'||fit==='scale-down'||fit==='none'){let k=fit==='cover'?Math.max(sx,sy):fit==='none'?1:fit==='scale-down'?Math.min(1,sx,sy):Math.min(sx,sy);sx=sy=k}let tx=1,ty=1,rotated=false;for(let el=i;el&&el!==document.body;el=el.parentElement){const cs=getComputedStyle(el);if(cs.transform!=='none'){const t=new DOMMatrixReadOnly(cs.transform),x=Math.hypot(t.a,t.b),y=Math.hypot(t.c,t.d);tx*=x;ty*=y;if(Math.abs(t.a*t.c+t.b*t.d)>Math.max(.001,x*y*.015))rotated=true}if(cs.scale&&cs.scale!=='none'){const a=cs.scale.split(' ').map(Number);if(a.every(Number.isFinite)){tx*=a[0];ty*=a[1]??a[0]}}}result.push({src:(i.currentSrc||i.src).startsWith('data:')?'inline image':(i.currentSrc||i.src).split('/').pop(),chapter:i.closest('section[id]')?.id||'ui',native:[nw,nh],box:[w,h],fit,loaded:i.complete&&nw>0,anisotropy:Math.abs(sx*tx/(sy*ty)-1),shear:rotated,editorial:!!i.closest('.r21-panel-gallery,.ac-exhibition,.ac-gallery,.ac-editorial,.atelier-tile-image')&&!i.matches('.r9-photo,.v150-set,.v150-bottle')})}return result}''')
+   assert len(media_ratio)>=15,(w,media_ratio)
+   failures=[x for x in media_ratio if not x['loaded'] or x['anisotropy']>.025 or x['shear'] or (x['editorial'] and x['fit'] not in ['contain','scale-down','none'])]
+   assert not failures,(w,failures)
+   data['sitewide_image_proportions']=media_ratio
+   print('R53 all visible decoded image proportions:',w,len(media_ratio),json.dumps(media_ratio),flush=True)
+   for cid in ['ac-home','intro','compare','ac-craft','ac-library','wl-4','wl-5','wl-7','wl-11']:
+    panel=page.locator('#'+cid)
+    panel.evaluate("e=>e.scrollIntoView({block:'start',behavior:'instant'})")
+    page.screenshot(path=f'qa-r6-{w}-r53-proportions-{cid}.png')
+   assert not page.evaluate('document.documentElement.scrollWidth>innerWidth+2')
+"""
+# Older WebKit lacks checkVisibility; zero-area/hidden ancestors are filtered
+# separately, so the audit stays useful instead of returning zero images.
+gate=gate.replace("!i.checkVisibility?.({checkOpacity:true,checkVisibilityCSS:true})","(i.checkVisibility&&!i.checkVisibility({checkOpacity:true,checkVisibilityCSS:true}))")
+q=q.replace(anchor,gate+anchor)
+compile(q,str(qa),'exec')
+qa.write_text(q,encoding='utf-8')
