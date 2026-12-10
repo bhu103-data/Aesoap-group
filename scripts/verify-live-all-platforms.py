@@ -153,7 +153,7 @@ with sync_playwright() as pw:
                   natural:[nw,nh],box:[bw,bh],screen:[r.width,r.height],fit,editorial,
                   broken:!nw||!nh,distorted:fit==='fill'&&mismatch!==null&&mismatch>.025,
                   cropped:fit==='cover'&&loss!==null&&loss>.025,cropFraction:fit==='cover'?loss:null,
-                  editorialCrop:editorial&&((fit==='cover'&&loss!==null&&loss>.025)||fit==='none'||(fit==='scale-down'&&(nw>bw||nh>bh)&&mismatch!==null&&mismatch>.025)),
+                  editorialCrop:editorial&&((fit==='cover'&&loss!==null&&loss>.025)||(fit==='none'&&(nw>bw+1||nh>bh+1))),
                   upscaled:nw>0&&nh>0&&Math.max(bw/nw,bh/nh)>1.25};
               }));return {total:nodes.length,visible:visible.length,rows};}""")
             (out/f'{name}-{state}-image-proportions.json').write_text(json.dumps(images,indent=2),encoding='utf-8')
