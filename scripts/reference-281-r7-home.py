@@ -2886,3 +2886,41 @@ checks="""   exhibition=page.locator('#wl-4 .r21-panel-gallery')
 """
 q=q.replace(anchor,checks+anchor)
 qa.write_text(q,encoding='utf-8')
+
+
+# R47: restore the full original photographic composition rather than a
+# cropped stage surrounded by stretched, low-resolution textile borders.
+# The fixed photo coordinate system keeps all original motion layers aligned.
+assert sha(p)==m['index_sha256']
+frame_realism=r"""<style id="r47-photographic-frame">
+@media(min-width:1050px){
+#web-story #art-catalogue{padding-left:clamp(20px,2.6vw,48px)!important;padding-right:clamp(20px,2.6vw,48px)!important;background:#292e22!important}
+#web-story #art-catalogue .ac-edges{background-image:linear-gradient(90deg,#1b1f16,#292e22 4%,#292e22 96%,#1b1f16)!important;background-size:100% 100%!important;background-position:center!important;opacity:1!important}
+#web-story #art-catalogue .ac-hero{min-height:0!important;height:auto!important;aspect-ratio:1672/941!important}
+#web-story #art-catalogue .ac-hero .ac-scene{inset:0!important;overflow:hidden!important}
+#web-story #art-catalogue .ac-hero .r7-frame{position:absolute!important;left:50%!important;top:50%!important;width:100%!important;height:auto!important;aspect-ratio:1672/941!important;transform:translate(-50%,-50%)!important}
+#web-story #art-catalogue .ac-hero .r7-frame .ac-concept-scene{object-fit:contain!important}
+#web-story #art-catalogue .ac-hero .ac-copy{padding-top:clamp(32px,6.2vw,102px)!important;padding-bottom:50px!important}
+#web-story #art-catalogue .ac-hero:before{background:linear-gradient(90deg,#17130d82 0%,#17130d38 22%,transparent 42%),linear-gradient(0deg,#18150f45,transparent 15%)!important}
+}
+</style>"""
+s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
+p.write_text(s.replace('</body>',frame_realism+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),photographic_frame_revision='r47-uncropped-original-photography-candidate',photographic_frame_status='preserve original aspect ratio and fixed photo coordinates; desktop decorative textiles replaced by neutral architectural edges')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
+assert q.count(anchor)==1
+gate="""   if w>=1050:
+    hero.scroll_into_view_if_needed()
+    full=hero.evaluate('''e=>{const scene=e.querySelector('.ac-scene').getBoundingClientRect(),f=e.querySelector('.r7-frame').getBoundingClientRect(),i=e.querySelector('.ac-concept-scene'),p=i.getBoundingClientRect(),map=(x,y)=>({x:f.left+f.width*x/1672,y:f.top+f.height*y/941}),within=(x,y)=>{const a=map(x,y);return a.x>=scene.left+1&&a.x<=scene.right-1&&a.y>=scene.top+1&&a.y<=scene.bottom-1};return {frame:[f.left,f.top,f.right,f.bottom],scene:[scene.left,scene.top,scene.right,scene.bottom],aspect:p.width/p.height,fit:getComputedStyle(i).objectFit,source:[i.naturalWidth,i.naturalHeight],reader:within(720,590),bottle:within(1230,580),book:within(860,670),rightCandle:within(1610,775),leftCandle:within(475,759),edges:getComputedStyle(document.querySelector('#art-catalogue .ac-edges')).backgroundImage}}''')
+    assert full['source']==[1672,941] and abs(full['aspect']-1672/941)<.015 and full['fit']=='contain',full
+    assert all(full[k] for k in ['reader','bottle','book','rightCandle','leftCandle']),full
+    assert all(abs(a-b)<=3 for a,b in zip(full['frame'],full['scene'])),full
+    assert 'url(' not in full['edges'],full
+    page.screenshot(path=f'qa-r6-{w}-r47-complete-photographic-frame.png')
+    print('R47 original photography crop and candle clearance:',w,full,flush=True)
+"""
+q=q.replace(anchor,gate+anchor)
+qa.write_text(q,encoding='utf-8')
