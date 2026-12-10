@@ -138,6 +138,12 @@ jobs:
           xcrun simctl openurl "$udid" "https://bhu103-data.github.io/Aesoap-group/?release=281-r1&utm_source=ios-simulator#intro"
           sleep 8
           xcrun simctl io "$udid" screenshot platform-evidence/ios-safari-legacy.png
+          xcrun simctl openurl "$udid" "https://bhu103-data.github.io/Aesoap-group/?utm_source=ios-simulator#wl-4"
+          sleep 5
+          xcrun simctl io "$udid" screenshot platform-evidence/ios-safari-three-campaigns.png
+          xcrun simctl openurl "$udid" "https://bhu103-data.github.io/Aesoap-group/?utm_source=ios-simulator#wl-7"
+          sleep 5
+          xcrun simctl io "$udid" screenshot platform-evidence/ios-safari-voices-white.png
           python - <<'PY'
           import json,os,hashlib,urllib.request
           base='https://bhu103-data.github.io/Aesoap-group/'
