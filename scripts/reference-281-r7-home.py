@@ -693,3 +693,49 @@ checks="""   for selector,label in [('#ac-craft','material'),('#ac-library','lib
 """
 q=q.replace(anchor,checks+anchor)
 qa.write_text(q,encoding='utf-8')
+
+
+
+# Reject the fake rockery built from a crop of the countertop. The original
+# photograph contains a shallow green mound in a bowl, not verified waterfall
+# geometry. Restore the intact photographic foreground until a separate,
+# correctly lit and composited rockery asset has passed visual review.
+assert m['library_material_revision']=='281-r15-candidate' and sha(p)==m['index_sha256']
+correction = """<style id="rockery-visual-correction">
+#art-catalogue .r7-frame .r11-landscape,#art-catalogue .r8-scene .r11-stream{display:none!important}
+</style>"""
+s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
+p.write_text(s.replace('</body>',correction+'</body>'),encoding='utf-8')
+# Retain the complete released film and extract real frames of the disputed
+# matcha cutaway. Do not infer current footage from obsolete V47/V48 scripts.
+film=site/m['film']
+assert sha(film)==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+for i,t in enumerate([12.35,13.35,14.35,14.85,15.10,15.60,16.10,16.60,16.85,17.35]):
+ subprocess.run(['ffmpeg','-hide_banner','-loglevel','error','-y','-ss',str(t),'-i',str(film),'-frames:v','1','-vf','scale=960:-2',f'qa-r6-matcha-{i:02d}-{t:.2f}.png'],check=True)
+m.update(index_sha256=sha(p),rockery_visual_status='rejected-overlay-hidden-pending-real-asset',matcha_visual_status='actual-film-frames-extracted-pending-review')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+# Existing tests were validating the rejected polygon's visibility and
+# computed water movement rather than a physically correct landscape.
+# Replace only those assertions; retain insect, media, chapter, and dialog QA.
+old="   assert rock.count()==1 and rock.is_visible()\n   dims=rock.evaluate(\"(e)=>({w:e.getBoundingClientRect().width,h:e.getBoundingClientRect().height})\")\n   assert dims['w']>=w*.10 and dims['h']>=w*.045,dims"
+assert q.count(old)==1
+q=q.replace(old,"   assert rock.count()==1 and not rock.is_visible()\n   assert hero.locator('.r8-scene .r11-stream').evaluate('(e)=>getComputedStyle(e).display')=='none'\n   assert hero.locator('.r7-frame .ac-concept-scene').is_visible()")
+old="   assert hero.locator('.r11-landscape').evaluate('(e)=>getComputedStyle(e).display')!='none'"
+assert q.count(old)==1
+q=q.replace(old,"   assert hero.locator('.r11-landscape').evaluate('(e)=>getComputedStyle(e).display')=='none'")
+# Hidden stream is intentionally not scored as natural water motion. Keep
+# movement assertion for the independent insect, verify real light instead.
+old="""   water=hero.locator('.r8-scene .water')
+   a=water.evaluate("(e)=>getComputedStyle(e).strokeDashoffset")
+   page.wait_for_timeout(350)
+   b=water.evaluate("(e)=>getComputedStyle(e).strokeDashoffset")
+   assert a!=b,(a,b)"""
+assert q.count(old)==1
+q=q.replace(old,"""   light=hero.locator('#daylight-beams')
+   a=light.evaluate("(e)=>getComputedStyle(e).opacity")
+   page.wait_for_timeout(350)
+   b=light.evaluate("(e)=>getComputedStyle(e).opacity")
+   assert a!=b,(a,b)""")
+q=q.replace('qa-r11-{w}-','qa-r6-{w}-r11-').replace('qa-r10-{w}-','qa-r6-{w}-r10-')
+qa.write_text(q,encoding='utf-8')
