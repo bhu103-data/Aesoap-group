@@ -3448,13 +3448,22 @@ html:has(body.delivery-v77.web-first:not(.vdeck-on)),body.delivery-v77.web-first
 #web-story #art-catalogue.ac-stage-active .ac-edges .ac-cloth,
 #web-story #art-catalogue.ac-stage-active .ac-stage-seam{display:none!important;visibility:hidden!important;background:none!important;animation:none!important}
 #web-story #art-catalogue .ac-edges .ac-cloth::before{content:none!important;background:none!important;animation:none!important}
+/* R66: actual 2048 screenshot shows a broad external cast shadow after
+   the cloth is gone. Keep interior photographic light and clip only
+   the outer shell's paint overflow. Do not change scene dimensions. */
+#web-story #art-catalogue.ac-stage-active :is(#ac-home,.ac-hero,.ac-scene,.r7-frame){box-shadow:none!important}
+#web-story #art-catalogue.ac-stage-active :is(#ac-home,.ac-hero)::before,
+#web-story #art-catalogue.ac-stage-active :is(#ac-home,.ac-hero)::after{box-shadow:none!important}
+#web-story #art-catalogue.ac-stage-active .ac-hero{overflow:clip!important;clip-path:inset(0);box-shadow:none!important}
+#web-story #art-catalogue.ac-stage-active #ac-home{filter:none!important;box-shadow:none!important}
+
 body.delivery-v77.web-first:not(.vdeck-on)::before,body.delivery-v77.web-first:not(.vdeck-on)::after,body.delivery-v77.web-first:not(.vdeck-on) #web-story::before,body.delivery-v77.web-first:not(.vdeck-on) #web-story::after,body.delivery-v77.web-first:not(.vdeck-on) #art-catalogue::before,body.delivery-v77.web-first:not(.vdeck-on) #art-catalogue::after{background-image:none!important;animation:none!important;box-shadow:none!important}
 }
 </style>"""
 s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
 p.write_text(s.replace('</body>',wide_shell+'</body>'),encoding='utf-8')
 assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
-m.update(index_sha256=sha(p),ultrawide_shell_revision='r62-remove-runtime-cloth-ornament-candidate')
+m.update(index_sha256=sha(p),ultrawide_shell_revision='r66-neutral-gutter-no-external-cast-shadow-candidate')
 r.write_text(json.dumps(m,indent=2)+'\n')
 q=qa.read_text(encoding='utf-8')
 anchor="  browser.close()"
@@ -3478,6 +3487,9 @@ wide_gate="""  # Actual raster inspection outside the bounded scene; don't mista
    old_ornaments=wide.locator('#art-catalogue .ac-edges,#art-catalogue .ac-edges .ac-cloth,#art-catalogue .ac-stage-seam').evaluate_all("ns=>ns.map(e=>({display:getComputedStyle(e).display,visible:!!e.getClientRects().length,background:getComputedStyle(e,'::before').backgroundImage}))")
    assert old_ornaments and all(not x['visible'] or x['display']=='none' for x in old_ornaments),(width,height,old_ornaments)
    print('R62 obsolete cloth overlays absent from painted layout:',width,height,old_ornaments,flush=True)
+   surfaces=hero.evaluate('''e=>{const a=[];for(let n=e;n&&n!==document.documentElement;n=n.parentElement){let s=getComputedStyle(n);a.push({id:n.id,cls:n.className,shadow:s.boxShadow,filter:s.filter,clip:s.clipPath,overflow:s.overflow,background:s.backgroundColor,before:getComputedStyle(n,'::before').boxShadow,after:getComputedStyle(n,'::after').boxShadow})}return a}''')
+   print('R66 outer paint ownership:',width,height,json.dumps(surfaces),flush=True)
+   assert surfaces[0]['shadow']=='none' and surfaces[0]['clip']!='none',surfaces
    wide.screenshot(path=f'qa-r6-r60-{width}x{height}-whole.png')
    if left>24 and width-right>24:
     y=max(80,bounds['y']+40);hh=min(height-y-20,bounds['height']-80)
