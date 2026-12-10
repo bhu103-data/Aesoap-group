@@ -1695,3 +1695,43 @@ classroom_gate="""   assert page.evaluate("()=>{const b=document.getElementById(
 """
 q=q.replace(anchor,classroom_gate+anchor)
 qa.write_text(q,encoding='utf-8')
+
+
+# R30: the real desktop screenshot revealed a 44px shopping button extending
+# outside the original short header. Keep the existing single shared cart,
+# but make the full navigation one coherent, unclipped editorial toolbar.
+assert m['multipanel_revision']=='281-r29-integrated-candidate' and m['global_shopping_revision']=='281-r25-integrated-candidate' and sha(p)==m['index_sha256']
+header_polish=r"""<style id="r30-header-composition">
+body.delivery-v77.web-first:not(.vdeck-on)>header{box-sizing:border-box!important;height:auto!important;min-height:60px!important;max-height:none!important;padding:8px clamp(12px,3vw,42px)!important;gap:4px 16px!important;align-items:center!important;background:#292b20!important;border-bottom:1px solid #aa987355!important;isolation:isolate}
+body.delivery-v77.web-first:not(.vdeck-on)>header>nav{min-width:0}
+body.delivery-v77.web-first:not(.vdeck-on)>header>.r22-global-tools{align-self:center!important}
+.r22-global-tools .r22-control{border-color:transparent;background:transparent;letter-spacing:.06em}
+.r22-global-tools .r22-control:hover{border-color:#cdbb8d55;background:#515a3d}
+.r22-global-tools .r22-bag{border-color:#cdbb8d55}
+.r22-global-tools .r22-control:focus-visible{outline-offset:-2px}
+@media(min-width:1050px){body.delivery-v77.web-first:not(.vdeck-on)>header>nav{flex:0 1 auto!important;justify-content:center!important;gap:clamp(8px,1vw,16px)!important}body.delivery-v77.web-first:not(.vdeck-on)>header>nav>a{min-height:44px;display:inline-flex;align-items:center}}
+@media(min-width:600px) and (max-width:1049px){body.delivery-v77.web-first:not(.vdeck-on)>header>.r22-global-tools{order:1}body.delivery-v77.web-first:not(.vdeck-on)>header>nav{order:2;flex:1 1 100%!important;max-width:100%!important;justify-content:center!important;overflow:visible!important}body.delivery-v77.web-first:not(.vdeck-on)>header>nav>a{min-height:44px;display:inline-flex;align-items:center}}
+@media(max-width:599px){body.delivery-v77.web-first:not(.vdeck-on)>header{padding:6px 12px!important;gap:2px!important;min-height:0!important}}
+</style>"""
+s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
+p.write_text(s.replace('</body>',header_polish+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),header_composition_revision='281-r33-integrated-candidate')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
+assert q.count(anchor)==1
+checks="""   header=page.locator('body > header')
+   hero.scroll_into_view_if_needed()
+   layout=header.evaluate('''(e)=>{const h=e.getBoundingClientRect();return {header:{top:h.top,bottom:h.bottom,height:h.height},items:[...e.querySelectorAll('nav>a,.r22-control')].map(n=>{const r=n.getBoundingClientRect();return {text:n.textContent.trim(),left:r.left,right:r.right,top:r.top,bottom:r.bottom,h:r.height}})}}''')
+   assert len(layout['items'])==10,layout
+   for item in layout['items']:
+    assert item['top']>=layout['header']['top']-1 and item['bottom']<=layout['header']['bottom']+1,layout
+    assert item['left']>=-1 and item['right']<=w+1,layout
+    assert item['h']>=43,layout
+   assert not page.evaluate('document.documentElement.scrollWidth>innerWidth+2')
+   print('R30 real header containment:',w,layout,flush=True)
+   page.screenshot(path=f'qa-r6-{w}-r30-header.png')
+"""
+q=q.replace(anchor,checks+anchor)
+qa.write_text(q,encoding='utf-8')
