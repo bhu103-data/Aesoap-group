@@ -984,7 +984,7 @@ const mq=matchMedia('(prefers-reduced-motion: reduce)');let visible=false;
 const sync=()=>{const active=visible&&!document.hidden&&!mq.matches&&document.documentElement.dataset.aesoapPageActive!=='false';figure.classList.toggle('r20-reading-active',active);for(const layer of figure.querySelectorAll('.r20-reading-glow,.r22-page,.r22-candle-light'))layer.style.animationPlayState=active?'running':'paused'};
 if('IntersectionObserver'in window)new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;sync()},{threshold:.02}).observe(figure);else visible=true;
 new MutationObserver(sync).observe(figure,{childList:true,subtree:true});
-document.addEventListener('visibilitychange',sync);mq.addEventListener?.('change',sync);new MutationObserver(sync).observe(hero,{attributes:true,attributeFilter:['data-r8-paused']});sync();
+document.addEventListener('visibilitychange',sync);mq.addEventListener?.('change',sync);new MutationObserver(sync).observe(document.documentElement,{attributes:true,attributeFilter:['data-aesoap-page-active']});sync();
 }if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();})();
 </script>"""
 s=p.read_text(encoding='utf-8')
@@ -1332,3 +1332,20 @@ checks="""   controls=page.locator('#parody .v279-controls')
 """
 q=q.replace(anchor,checks+anchor)
 qa.write_text(q,encoding='utf-8')
+
+# R28 WebKit mobile reading: scroll the actual artwork into view, not only its caption.
+# Await both computed animation state and advancing animation time; retain all other gates.
+q=qa.read_text(encoding='utf-8')
+old="""    study.scroll_into_view_if_needed()
+    page.wait_for_function("()=>document.querySelector('.r20-reading-study').classList.contains('r20-reading-active')")
+    assert study.locator('.r22-page').count()==1
+    assert study.locator('.r22-page').evaluate("(e)=>getComputedStyle(e).animationPlayState")=='running'
+    assert hero.locator('.r22-page').evaluate("(e)=>getComputedStyle(e).animationPlayState")=='paused'"""
+new="""    study.locator('svg').evaluate("(e)=>e.scrollIntoView({block:'center',behavior:'instant'})")
+    page.wait_for_function("()=>{const s=document.querySelector('.r20-reading-study'),p=s?.querySelector('.r22-page'),h=document.querySelector('#art-catalogue .ac-hero .r22-page');return s?.classList.contains('r20-reading-active')&&p&&getComputedStyle(p).animationPlayState==='running'&&h&&getComputedStyle(h).animationPlayState==='paused'}")
+    assert study.locator('.r22-page').count()==1
+    t=study.locator('.r22-page').evaluate("(e)=>e.getAnimations()[0].currentTime")
+    page.wait_for_function("(t)=>{const p=document.querySelector('.r20-reading-study .r22-page'),a=p?.getAnimations()[0];return a&&a.currentTime>t+50&&getComputedStyle(p).animationPlayState==='running'}",arg=t)
+    assert hero.locator('.r22-page').evaluate("(e)=>getComputedStyle(e).animationPlayState")=='paused'"""
+assert q.count(old)==1
+qa.write_text(q.replace(old,new),encoding='utf-8')
