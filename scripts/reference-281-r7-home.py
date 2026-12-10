@@ -2236,3 +2236,67 @@ checks='''   intro=page.locator('#intro .ritual-craft-grid')
 '''
 q=q.replace(anchor,checks+anchor)
 qa.write_text(q,encoding='utf-8')
+
+
+
+# User-approved reference: the FIRST panel of r36-visual-audit.jpg shows
+# the existing v150 botanical product stage, not the separate reading plate.
+# Reuse precisely the same scene and bottle assets on desktop, tablet and phone.
+# Keep the reading hero, classroom narrative, shopping and full media intact.
+assert sha(p)==m['index_sha256']
+for name in ['v150-botanical-set.webp','v150-hero-bottle.webp']:
+ assert (site/'media'/name).is_file(),name
+reference_parity="""<style id="r37-reference-botanical-parity">
+#web-story #site-opening .atelier-hero .v150-stage-core .v150-set{image-rendering:auto}
+#web-story #site-opening .atelier-hero .v150-stage-core .v150-bottle{image-rendering:auto}
+@media(max-width:1049px){
+#web-story #site-opening .atelier-hero{--reference-art-height:clamp(300px,49vw,420px);position:relative!important;display:flex!important;flex-direction:column!important;min-height:0!important;height:auto!important;overflow:hidden!important;isolation:isolate;background:#29291e!important;color:#f9edd7!important;gap:0!important}
+#web-story #site-opening .atelier-hero::before,#web-story #site-opening .atelier-hero::after{display:none!important}
+#web-story #site-opening .atelier-hero>.atelier-visual{order:0;position:relative!important;inset:auto!important;display:block!important;width:100%!important;max-width:none!important;height:var(--reference-art-height)!important;min-height:0!important;max-height:none!important;aspect-ratio:auto!important;flex:none!important;overflow:hidden!important;background:#362b20!important;z-index:0!important;transform:none!important;filter:none!important}
+#web-story #site-opening .atelier-hero .atelier-visual>img,#web-story #site-opening .atelier-hero .atelier-visual::after,#web-story #site-opening .atelier-hero .atelier-visual>.ritual-embroidery,#web-story #site-opening .atelier-hero .atelier-visual>.thread-motion-layer{display:none!important}
+#web-story #site-opening .atelier-hero .v150-stage{display:block!important;position:absolute!important;inset:0!important;overflow:hidden!important;isolation:isolate;pointer-events:none}
+#web-story #site-opening .atelier-hero .v150-stage-core{position:absolute!important;left:50%!important;bottom:0!important;height:100%!important;width:calc(var(--reference-art-height)*2.4137931)!important;max-width:none!important;aspect-ratio:1260/522!important;transform:translateX(-50%)!important;scale:1!important;overflow:visible!important}
+#web-story #site-opening .atelier-hero .v150-stage-core>.v150-set{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;object-fit:contain!important;object-position:center!important;transform:none!important;scale:none!important;visibility:visible!important;opacity:1!important;mask-image:none!important;-webkit-mask-image:none!important;filter:none!important}
+#web-story #site-opening .atelier-hero .v150-stage-core>.v150-bottle{position:absolute!important;inset:auto!important;left:40.8%!important;bottom:9%!important;height:87%!important;width:auto!important;max-width:none!important;object-fit:contain!important;transform:translateX(-50%)!important;scale:none!important;visibility:visible!important;opacity:1!important;mask-image:none!important;-webkit-mask-image:none!important;filter:drop-shadow(5px 7px 6px #19180e35)!important;z-index:1}
+#web-story #site-opening .atelier-hero>.atelier-copy{order:1;position:relative!important;inset:auto!important;width:100%!important;max-width:none!important;height:auto!important;min-height:0!important;display:flex!important;flex-direction:column!important;justify-content:flex-start!important;align-items:flex-start!important;text-align:left!important;padding:clamp(22px,4vw,44px) clamp(22px,6vw,60px)!important;background:#29291e!important;color:#f9edd7!important;z-index:3!important}
+#web-story #site-opening .atelier-hero .atelier-title{max-width:16ch!important;font-size:clamp(35px,5.7vw,64px)!important;line-height:1.03!important;color:#f9edd7!important}
+#web-story #site-opening .atelier-hero .atelier-words{max-width:36ch!important;font-style:italic;color:#e8d8b9!important;line-height:1.5!important}
+#web-story #site-opening .atelier-hero .atelier-link{background:#963f2d!important;color:#fff0d4!important;border:1px solid #bc7859!important;min-height:44px!important;display:inline-flex!important;align-items:center!important;padding:12px 20px!important;text-decoration:none!important}
+#web-story #site-opening .atelier-hero .v150-chapter-rail,#web-story #site-opening .atelier-hero>.v150-textile{display:none!important}
+}
+@media(max-width:599px){
+#web-story #site-opening .atelier-hero{--reference-art-height:clamp(222px,73vw,300px)}
+#web-story #site-opening .atelier-hero .v150-stage-core{transform:translateX(-54%)!important}
+}
+@media(prefers-reduced-motion:reduce){#web-story #site-opening .v150-stage-core{scale:1!important;animation:none!important;transition:none!important}}
+</style>"""
+s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
+p.write_text(s.replace('</body>',reference_parity+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),reference_botanical_parity_revision='r37-approved-first-panel-all-devices-candidate',reference_botanical_sources=['v150-botanical-set.webp','v150-hero-bottle.webp'])
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks='''   approved=page.locator('#site-opening .atelier-hero')
+   assert approved.count()==1
+   approved.evaluate("(e)=>e.scrollIntoView({block:'start',behavior:'instant'})")
+   for selector,source,size in [('.v150-set','v150-botanical-set.webp',[1260,522]),('.v150-bottle','v150-hero-bottle.webp',[173,366])]:
+    im=approved.locator(selector)
+    assert im.count()==1
+    im.evaluate("(i)=>{i.loading='eager';return i.decode()}")
+    assert im.is_visible() and im.get_attribute('src').endswith(source)
+    assert im.evaluate("(i)=>[i.naturalWidth,i.naturalHeight]")==size
+   art=approved.evaluate("""e=>{const stage=e.querySelector('.v150-stage').getBoundingClientRect(),set=e.querySelector('.v150-set').getBoundingClientRect(),b=e.querySelector('.v150-bottle').getBoundingClientRect(),flower={x:set.left+set.width*.72,y:set.top+set.height*.39},c=e.querySelector('.atelier-copy').getBoundingClientRect();return {stage:[stage.left,stage.top,stage.right,stage.bottom],bottle:[b.left,b.top,b.right,b.bottom],flower,copy:[c.left,c.top,c.right,c.bottom],set:[set.width,set.height],bottleVisibleWidth:Math.max(0,Math.min(b.right,stage.right)-Math.max(b.left,stage.left)),sourceVisible:getComputedStyle(e.querySelector('.atelier-visual>img')).visibility!=='hidden'&&getComputedStyle(e.querySelector('.atelier-visual>img')).display!=='none'}}""")
+   assert art['bottleVisibleWidth']>=art['bottle'][2]-art['bottle'][0]-2,art
+   assert art['stage'][0]<=art['flower']['x']<=art['stage'][2] and art['stage'][1]<=art['flower']['y']<=art['stage'][3],art
+   assert abs(art['set'][0]/art['set'][1]-1260/522)<.035,art
+   assert not art['sourceVisible'],art
+   if w<1050: assert art['copy'][1]>=art['stage'][3]-2,art
+   assert approved.locator('.atelier-link').is_visible()
+   assert approved.evaluate("(e)=>e.scrollWidth<=e.clientWidth+2")
+   data['approved_botanical_reference']=art
+   approved.screenshot(path=f'qa-r6-{w}-approved-botanical-reference.png',animations='disabled')
+'''
+q=q.replace(anchor,checks+anchor)
+qa.write_text(q,encoding='utf-8')
