@@ -3486,3 +3486,58 @@ gate=gate.replace("!i.checkVisibility?.({checkOpacity:true,checkVisibilityCSS:tr
 q=q.replace(anchor,gate+anchor)
 compile(q,str(qa),'exec')
 qa.write_text(q,encoding='utf-8')
+
+
+# R65: actual 768px R60 screenshot shows uneven card bottoms and a
+# lower heading baseline where the caption wraps; the legacy zoom "+"
+# overlays the original artwork on narrow screens. Retain the image
+# button itself, its accessible name and the original detail behavior.
+assert sha(p)==m['index_sha256']
+card_alignment=r"""<style id="r65-campaign-card-alignment">
+#web-story #wl-4 .r21-panel-gallery{align-items:stretch!important}
+#web-story #wl-4 .r21-panel-gallery .r21-panel{align-self:stretch!important;height:auto!important;min-height:0!important;max-height:none!important;justify-content:flex-start!important}
+#web-story #wl-4 .r21-panel-gallery .r21-panel .library-zoom::after{display:none!important;content:none!important}
+#web-story #wl-4 .r21-panel-gallery .r21-panel .library-zoom img{scale:none!important;transform:none!important;filter:none!important}
+#web-story #wl-4 .r21-panel-gallery .r21-panel .library-zoom:focus-visible{outline:2px solid #665947!important;outline-offset:3px!important}
+#web-story #wl-4 .r21-panel-gallery .r21-panel :is(figcaption,.library-topic){flex:none!important}
+@media(min-width:700px){
+#web-story #wl-4 .r21-panel-gallery{grid-auto-rows:1fr!important}
+#web-story #wl-4 .r21-panel-gallery .r21-panel figcaption{min-height:3.1em!important;margin:0!important}
+#web-story #wl-4 .r21-panel-gallery .r21-panel .library-topic{min-height:2.2em!important;margin:0!important}
+}
+</style><script id="r65-campaign-image-hint">
+(()=>{'use strict';const apply=()=>{const gallery=document.querySelector('#wl-4 .r21-panel-gallery');if(!gallery)return false;if(!gallery.previousElementSibling?.classList.contains('r65-image-hint')){const hint=document.createElement('p');hint.className='r65-image-hint';hint.textContent='Select an image to view the original.';hint.style.cssText='margin:12px 0 0;color:#665947;font:13px/1.5 system-ui,sans-serif';gallery.before(hint)}return true};if(!apply()){const observer=new MutationObserver(()=>{if(apply())observer.disconnect()});observer.observe(document.body,{childList:true,subtree:true})}})();
+</script>"""
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1
+p.write_text(s.replace('</body>',card_alignment+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),campaign_alignment_revision='r65-aligned-card-baselines-no-artwork-overlay')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks="""   campaign_cards=page.locator('#wl-4 .r21-panel-gallery .r21-panel')
+   assert campaign_cards.count()==3
+   assert page.locator('#wl-4 .r65-image-hint').count()==1
+   measured=campaign_cards.evaluate_all('''cards=>cards.map(c=>{const r=c.getBoundingClientRect(),b=c.querySelector('button.library-zoom'),h=c.querySelector('.library-topic').getBoundingClientRect(),t=c.querySelector('figcaption').getBoundingClientRect();return {top:r.top,bottom:r.bottom,title:h.top,caption:t.top,overlay:getComputedStyle(b,'::after').display,label:b.getAttribute('aria-label'),buttons:c.querySelectorAll('button').length}})''')
+   assert all(x['overlay']=='none' and x['label'] and x['buttons']==1 for x in measured),(w,measured)
+   if w>=700:
+    for key in ['top','bottom','title','caption']: assert max(x[key] for x in measured)-min(x[key] for x in measured)<=3,(w,key,measured)
+   for card in campaign_cards.all():
+    button=card.locator('button.library-zoom')
+    expected=card.locator('img').evaluate('i=>i.currentSrc||i.src')
+    button.press('Enter')
+    dialog=page.locator('#library-photo-dialog')
+    assert dialog.is_visible()
+    assert dialog.locator('img').evaluate('i=>i.decode().then(()=>i.currentSrc||i.src)')==expected
+    page.keyboard.press('Escape')
+    assert not dialog.is_visible()
+    assert button.evaluate('e=>new Promise(resolve=>requestAnimationFrame(()=>resolve(document.activeElement===e)))')
+   print('R65 measured campaign equal-card and unobscured image controls:',w,measured,flush=True)
+   page.locator('#wl-4').evaluate("e=>e.scrollIntoView({block:'start',behavior:'instant'})")
+   page.screenshot(path=f'qa-r6-{w}-r65-campaign-alignment.png')
+"""
+q=q.replace(anchor,checks+anchor)
+compile(q,str(qa),'exec')
+qa.write_text(q,encoding='utf-8')

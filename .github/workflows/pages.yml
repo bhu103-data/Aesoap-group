@@ -1,7 +1,7 @@
 name: Deploy verified Aesoap release
 on:
   push:
-    branches: [main, candidate/r64-native-campaign-production-integration]
+    branches: [main, candidate/r65-campaign-card-alignment]
     paths:
       - aesoap-release.json
       - 'assets/campaign-native/**'
@@ -29,7 +29,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build:
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/candidate/r64-native-campaign-production-integration'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/candidate/r65-campaign-card-alignment'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
