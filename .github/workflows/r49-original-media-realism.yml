@@ -1,0 +1,33 @@
+name: R49 original media realism inventory
+on:
+  push:
+    branches: [candidate/r49-original-media-realism-audit]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: github-pages
+          path: deployed-artifact
+          github-token: ${{ github.token }}
+          run-id: 48599041075
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install Pillow
+      - run: |
+          command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+          python scripts/audit-original-media-realism.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r49-original-media-realism-evidence
+          path: realism-evidence/
+          retention-days: 7
