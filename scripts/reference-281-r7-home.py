@@ -2819,3 +2819,35 @@ qa.write_text(q,encoding='utf-8')
 assert sha(p)==m['index_sha256']
 m.update(native_product_scene_revision='r40-distinct-introduction-not-hidden-opening')
 r.write_text(json.dumps(m,indent=2)+'\n')
+
+
+
+# R47 independent photographic wing coherence candidate.
+assert sha(p)==m['index_sha256']
+wing_coherence=r"""<style id="r47-wing-coherence">
+#art-catalogue .r8-scene #r9-insect .r9-wing{animation-duration:.24s;animation-delay:0s;animation-timing-function:linear;animation-direction:normal;transform-origin:0 0}
+#art-catalogue .r8-scene #r9-insect .r9-near{animation-name:r47-near-stroke}
+#art-catalogue .r8-scene #r9-insect .r9-far{animation-name:r47-far-stroke;opacity:.86}
+@keyframes r47-near-stroke{0%,100%{transform:scaleX(.28) rotate(-3deg)}22%{transform:scaleX(.72) rotate(-1deg)}45%{transform:scaleX(1) rotate(2deg)}65%{transform:scaleX(.82) rotate(1deg)}84%{transform:scaleX(.39) rotate(-2deg)}}
+@keyframes r47-far-stroke{0%,100%{transform:scaleX(.22) rotate(-2deg)}22%{transform:scaleX(.60) rotate(-1deg)}45%{transform:scaleX(.87) rotate(1deg)}65%{transform:scaleX(.71) rotate(1deg)}84%{transform:scaleX(.32) rotate(-1deg)}}
+@media(prefers-reduced-motion:reduce){#art-catalogue .r8-scene #r9-insect .r9-wing{animation:none!important}}
+</style>"""
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1 and 'r47-wing-coherence' not in s
+p.write_text(s.replace('</body>',wing_coherence+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),wing_motion_revision='r47-coherent-photographic-sprites-candidate')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
+assert q.count(anchor)==1
+checks="""   hero.scroll_into_view_if_needed()
+   page.wait_for_function("()=>document.querySelector('#art-catalogue .ac-hero').dataset.r7Active==='true'")
+   wing_probe=hero.locator('#r9-insect').evaluate("(e)=>{const a=e.querySelector('.r9-near'),b=e.querySelector('.r9-far'),aa=a.getAnimations()[0],bb=b.getAnimations()[0],save=[aa.currentTime,bb.currentTime,aa.playState,bb.playState];aa.pause();bb.pause();const out=[];for(const t of [0,52.8,108,156,201.6,239]){aa.currentTime=t;bb.currentTime=t;const n=new DOMMatrix(getComputedStyle(a).transform),f=new DOMMatrix(getComputedStyle(b).transform);out.push([Math.hypot(n.a,n.b),Math.hypot(f.a,f.b)])}aa.currentTime=save[0];bb.currentTime=save[1];if(save[2]==='running')aa.play();if(save[3]==='running')bb.play();return out}")
+   assert all(near>far>0 for near,far in wing_probe),wing_probe
+   assert max(range(len(wing_probe)),key=lambda j:wing_probe[j][0])==max(range(len(wing_probe)),key=lambda j:wing_probe[j][1])==2,wing_probe
+   assert abs(wing_probe[0][0]-wing_probe[-1][0])<.04 and abs(wing_probe[0][1]-wing_probe[-1][1])<.04,wing_probe
+   page.screenshot(path=f'qa-r6-{w}-r47-wing-coherence.png')
+"""
+q=q.replace(anchor,checks+anchor)
+qa.write_text(q,encoding='utf-8')
