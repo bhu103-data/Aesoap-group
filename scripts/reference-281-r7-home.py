@@ -2838,6 +2838,34 @@ m.update(native_product_scene_revision='r40-distinct-introduction-not-hidden-ope
 r.write_text(json.dumps(m,indent=2)+'\n')
 
 
+# R54 original campaign media from Aesop_Proposal_Revised.pdf page 4.
+# The verified assets can be added independently to assets/campaign-native.
+# Do not invent resolution or upscale a thumbnail if the originals are absent.
+assert sha(p)==m['index_sha256']
+campaign_originals=[
+ ('e5c4bf2ca0d38e655dd8.jpg','campaign-shanghai.jpeg',990,1265,'c477dcdd708d59cb894245c594958bd7de47e11dac99a20267f55e005539849b'),
+ ('3be01d9f591d4bb2ef14.jpg','campaign-sisterhood.jpeg',2048,1150,'c492b5c05a23442a9b5a2fac4c1b9edf8f3dc68f3a0c6b26093bc29273506eb0'),
+ ('be411f914dcb6084a72a.jpg','campaign-malaysia.jpeg',411,735,'c673675a54ec593832eb223da400045f26be09a3672f58b5664585d406b7c3aa')]
+campaign_dir=Path('assets/campaign-native')
+campaign_present=[(campaign_dir/name).is_file() for old,name,w,h,digest in campaign_originals]
+assert all(campaign_present) or not any(campaign_present),'Incomplete campaign original asset set'
+if all(campaign_present):
+ s=p.read_text(encoding='utf-8')
+ for old,name,w,h,digest in campaign_originals:
+  source=campaign_dir/name
+  assert sha(source)==digest,(name,'Unexpected source bytes')
+  actual=json.loads(subprocess.check_output(['ffprobe','-v','error','-select_streams','v:0','-show_entries','stream=width,height','-of','json',str(source)]))['streams'][0]
+  assert (actual['width'],actual['height'])==(w,h),(name,actual)
+  assert 'media/'+old in s,(old,'Original campaign link missing')
+  (site/'media'/name).write_bytes(source.read_bytes())
+  s=s.replace('media/'+old,'media/'+name)
+ p.write_text(s,encoding='utf-8')
+ m.update(index_sha256=sha(p),campaign_source_revision='pdf-native-three-images-verified',campaign_original_dimensions={name:[w,h] for old,name,w,h,digest in campaign_originals})
+else:
+ m.update(campaign_source_revision='original-thumbnail-fallback-assets-not-yet-uploaded')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+r.write_text(json.dumps(m,indent=2)+'\n')
+
 # Campaign exhibition: user-approved penultimate mockup, three large original
 # campaign illustrations across the desktop, with every original caption and
 # bullet retained. Intentional display enlargement, not claimed super-resolution.
@@ -2882,6 +2910,9 @@ checks="""   exhibition=page.locator('#wl-4 .r21-panel-gallery')
     if w>=700: assert geometry['image'][0]>=geometry['card']*.89,geometry
     else: assert abs((geometry['image'][0]/geometry['image'][1])/(geometry['native'][0]/geometry['native'][1])-1)<.035,geometry
     assert geometry['fit']=='contain' and len(geometry['caption'])>25,geometry
+    if page.evaluate("async()=> (await (await fetch('release.json')).json()).campaign_source_revision==='pdf-native-three-images-verified'"):
+     expected={'campaign-shanghai.jpeg':[990,1265],'campaign-sisterhood.jpeg':[2048,1150],'campaign-malaysia.jpeg':[411,735]}
+     assert geometry['source'].split('/')[-1] in expected and geometry['native']==expected[geometry['source'].split('/')[-1]],geometry
     assert card.evaluate("e=>e.scrollWidth<=e.clientWidth+2"),geometry
     print('R51 white original campaign exhibit:',w,geometry,flush=True)
    grid=exhibition.evaluate('''e=>[...e.querySelectorAll('.r21-panel')].map(c=>{const r=c.getBoundingClientRect();return [r.left,r.top,r.right,r.bottom]})''')
