@@ -2597,3 +2597,46 @@ checks='''   gallery=page.locator('#ac-craft .ac-gallery')
 '''
 q=q.replace(anchor,checks+anchor)
 qa.write_text(q,encoding='utf-8')
+
+
+
+# R40 integration fix: the botanical opening deliberately covers the old
+# hero image on all platforms. Put the separate, original-pixel product
+# photograph in its own product-introduction scene, not behind that stage.
+assert sha(p)==m['index_sha256'] and m.get('reference_botanical_parity_revision')
+s=p.read_text(encoding='utf-8')
+old="const hImg=hero.querySelector('.atelier-visual>img');const oldSrc=hImg.getAttribute('src'),oldAlt=hImg.alt;function imageMode(){const src='media/native-product-ritual.webp';"
+new="const hImg=product.querySelector('.atelier-visual>img');const oldSrc=hImg.getAttribute('src'),oldAlt=hImg.alt;function imageMode(){const src='media/native-product-ritual.webp';"
+assert s.count(old)==1, 'Native product assignment must move to the distinct intro scene'
+s=s.replace(old,new)
+old="hImg.alt=wide.matches?'Photographic concept Aesoap amber hand wash bottle on stone with natural leaves':oldAlt"
+new="hImg.alt='Photographic concept Aesoap amber hand wash bottle on stone with natural leaves'"
+assert s.count(old)==1
+s=s.replace(old,new)
+product_layout="""<style id="r40-distinct-product-scenes">
+#web-story #intro .atelier-product .atelier-visual>img[src$="native-product-ritual.webp"]{object-fit:contain!important;object-position:center!important;max-width:100%!important;max-height:100%!important;transform:none!important;translate:none!important;scale:none!important;filter:none!important}
+</style>"""
+assert s.count('</body>')==1
+p.write_text(s.replace('</body>',product_layout+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),native_product_scene_revision='r40-distinct-introduction-not-hidden-opening')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+old="""   product=page.locator('img[src$="native-product-ritual.webp"]')
+   assert product.count()==1"""
+new="""   product=page.locator('#intro .atelier-product .atelier-visual>img[src$="native-product-ritual.webp"]')
+   assert product.count()==1
+   assert page.locator('img[src$="native-product-ritual.webp"]').count()==1
+   assert product.is_visible()
+   assert page.locator('#site-opening .v150-bottle').is_visible()"""
+assert q.count(old)==1
+q=q.replace(old,new)
+old="""   page.wait_for_function("()=>{const i=Array.from(document.images).find(i=>i.getAttribute('src')?.endsWith('native-product-ritual.webp')),r=i?.getBoundingClientRect();return !!r&&r.width>80&&r.height>80&&r.top<innerHeight&&r.bottom>0&&r.left>=-2&&r.right<=innerWidth+2}")"""
+new="""   try:
+    page.wait_for_function("()=>{const i=document.querySelector('#intro .atelier-product .atelier-visual>img[src$=\\\"native-product-ritual.webp\\\"]'),r=i?.getBoundingClientRect(),h=document.querySelector('body>header').getBoundingClientRect().bottom;return !!r&&r.width>80&&r.height>80&&r.top<innerHeight&&r.bottom>h&&r.left>=-2&&r.right<=innerWidth+2}",timeout=12000)
+   except Exception:
+    print('Distinct product layout failure:',w,product.evaluate("(i)=>{const r=i.getBoundingClientRect(),p=i.parentElement.getBoundingClientRect(),s=getComputedStyle(i);return {image:r.toJSON(),parent:p.toJSON(),display:s.display,visibility:s.visibility,viewport:[innerWidth,innerHeight]}}"),flush=True)
+    raise"""
+assert q.count(old)==1
+q=q.replace(old,new)
+qa.write_text(q,encoding='utf-8')
