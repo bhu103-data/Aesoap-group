@@ -67,7 +67,7 @@ const frame=document.createElement('div');frame.className='r7-frame';scene.prepe
 const shadow=scene.querySelector('.ac-photo-shadow');if(shadow)frame.append(shadow);
 frame.insertAdjacentHTML('beforeend', '<svg class="r7-optics" viewBox="0 0 1672 941" aria-hidden="true"><defs><radialGradient id="r7-warm"><stop stop-color="#ffe5a9" stop-opacity=".25"/><stop offset=".45" stop-color="#f8bd6a" stop-opacity=".09"/><stop offset="1" stop-color="#f5b260" stop-opacity="0"/></radialGradient></defs><g style="mix-blend-mode:screen"><ellipse class="r7-candle" cx="280" cy="310" rx="28" ry="35" fill="url(#r7-warm)"/><ellipse class="r7-candle" cx="474" cy="759" rx="39" ry="42" fill="url(#r7-warm)"/><ellipse class="r7-candle" cx="1534" cy="700" rx="72" ry="61" fill="url(#r7-warm)"/></g><g class="r7-butterfly"><image class="r7-wing far" href="__FAR__" width="35" height="28"/><image class="r7-wing near" href="__NEAR__" width="35" height="28"/></g></svg>');
 const title=hero.querySelector('.ac-copy h1'),deck=hero.querySelector('.ac-deck');if(title)title.textContent='A Library for Women';if(deck)deck.textContent='Books, rituals and everyday care.';
-const mq=matchMedia('(prefers-reduced-motion: reduce)');let visible=false;const sync=()=>hero.dataset.r7Active=String(visible&&!document.hidden&&!mq.matches);if('IntersectionObserver'in window)new IntersectionObserver(e=>{visible=e[0].isIntersecting;sync()}).observe(hero);else{visible=true;sync()}document.addEventListener('visibilitychange',sync);mq.addEventListener?.('change',sync);
+// The final quiet-home lifecycle controller owns the hero visibility state.
 }if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();})();
 </script>
 """.replace('__FAR__',sprites['bf-far']).replace('__NEAR__',sprites['bf-near'])
@@ -275,7 +275,7 @@ function init(){
  scene.querySelector('.r9-rest').classList.add('bf-rest');
  const plan=[['ac-craft','blossom','media/r9-blossom.webp'],['ac-library','foreground','media/r9-foreground.webp'],['ac-finale','shadows','media/v240-dapple-shadow.webp']];
  const live=[],visible=new Set(),mq=matchMedia('(prefers-reduced-motion: reduce)');
- function sync(){for(const n of live)n.dataset.r9Active=String(visible.has(n)&&!document.hidden&&!mq.matches&&hero.dataset.r8Paused!=='true')}
+ function sync(){for(const n of live)n.dataset.r9Active=String(visible.has(n)&&!document.hidden&&!mq.matches&&document.documentElement.dataset.aesoapPageActive!=='false')}
  const observer='IntersectionObserver'in window?new IntersectionObserver(entries=>{for(const e of entries){if(e.isIntersecting)visible.add(e.target);else visible.delete(e.target)}sync()},{threshold:.05}):null;
  for(const [id,kind,src] of plan){
  const target=document.getElementById(id);if(!target)throw Error('Missing botanical target '+id);
@@ -440,7 +440,7 @@ legacy="location.pathname+'?release=281-r1#ac-home'"
 # The first legacy script may use an escaped literal in the Python source,
 # but its emitted HTML contains this exact expression.
 assert s.count(legacy)==2, 'Expected exactly two legacy entry redirects'
-revision='281-r17-entry-candidate'
+revision='281-r21-entry-candidate'
 replacement="(()=>{const u=new URL(location.href);u.searchParams.set('release','"+revision+"');u.hash='ac-home';return u.pathname+u.search+u.hash})()"
 s=s.replace(legacy,replacement)
 # Mark the assembled revision without adding another user-visible heading.
@@ -525,7 +525,7 @@ qa.write_text(q,encoding='utf-8')
 
 # Living botanical scene: correct actual on-screen insect size, animate
 # independent optical layers and add local foliage shadows to every chapter.
-assert m['entry_revision']=='281-r17-entry-candidate' and m['product_detail_revision']=='281-r12-candidate' and sha(p)==m['index_sha256']
+assert m['entry_revision']=='281-r21-entry-candidate' and m['product_detail_revision']=='281-r12-candidate' and sha(p)==m['index_sha256']
 assert (site/'media/v240-dapple-shadow.webp').is_file()
 living = r"""<style id="r11-living-scenes">
 #art-catalogue .r8-scene{--living-butterfly-scale:1.0}
@@ -574,7 +574,7 @@ function init(){
  const water=scene.querySelector('.water');if(water){const glint=water.cloneNode(false);glint.setAttribute('class','r11-water-glint');glint.setAttribute('transform','translate(1.4 0)');water.after(glint)}
  const ids=['site-opening','intro','compare','retail','parody','value','reviews','audience','ac-craft','ac-compare','ac-library','ac-finale',...Array.from({length:11},(_,i)=>'wl-'+(i+1))];
  const chapters=ids.map(id=>document.getElementById(id)).filter(Boolean),visible=new Set(),mq=matchMedia('(prefers-reduced-motion: reduce)');
- const sync=()=>chapters.forEach(e=>e.dataset.r11Active=String(visible.has(e)&&!document.hidden&&!mq.matches&&hero.dataset.r8Paused!=='true'));
+ const sync=()=>chapters.forEach(e=>e.dataset.r11Active=String(visible.has(e)&&!document.hidden&&!mq.matches&&document.documentElement.dataset.aesoapPageActive!=='false'));
  const observer='IntersectionObserver'in window?new IntersectionObserver(entries=>{for(const e of entries){if(e.isIntersecting)visible.add(e.target);else visible.delete(e.target)}sync()},{threshold:0}):null;
  for(const e of chapters){
   e.classList.add('r11-living-chapter');if(getComputedStyle(e).position==='static')e.classList.add('r11-positioned');
@@ -955,19 +955,76 @@ q=q.replace(anchor,checks+anchor)
 qa.write_text(q,encoding='utf-8')
 
 
+# R20: preserve the intact approved photograph and refine candlelight only.
+# A real turning hand requires a verified motion asset, not a drawn hand.
+assert sha(p)==m['index_sha256']
+assert m['rockery_visual_status']=='rejected-overlay-hidden-pending-real-asset'
+reading=r"""<style id="r20-candle-reading">
+#art-catalogue .r8-scene .local-candle{animation:r20-candle-pool 5.4s ease-in-out infinite}
+#art-catalogue .r8-scene .local-candle:nth-child(2){animation-delay:-1.3s;animation-duration:4.6s}
+#art-catalogue .r8-scene .local-candle:nth-child(3){animation-delay:-2.2s;animation-duration:6.3s}
+@keyframes r20-candle-pool{0%,100%{opacity:.71}19%{opacity:.82}37%{opacity:.68}59%{opacity:.77}81%{opacity:.73}}
+#art-catalogue .r8-scene .local-candle>ellipse:last-child{animation:r20-candle-flame 2.6s ease-in-out infinite}
+@keyframes r20-candle-flame{0%,100%{opacity:.83;transform:scale(.97,1)}25%{opacity:.95;transform:scale(1.03,1.08) rotate(1deg)}54%{opacity:.87;transform:scale(.98,.96) rotate(-1deg)}76%{opacity:.91;transform:scale(1.01,1.04)}}
+#web-story #art-catalogue #ac-library .r20-reading-study{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,.7fr);align-items:center;gap:clamp(16px,4vw,64px);margin:clamp(16px,2vw,32px) 0 0;padding:clamp(12px,2vw,28px);border-top:1px solid #918365;background:#292d20;color:#f2e5cf;min-width:0}
+#web-story #art-catalogue .r20-reading-study svg{display:block;width:100%;height:auto;aspect-ratio:640/400;border:1px solid #81775f}
+#web-story #art-catalogue .r20-reading-study figcaption{font:400 clamp(19px,2vw,31px)/1.35 Georgia,serif;color:#f2e5cf;max-width:22ch}
+#web-story .r20-reading-glow{mix-blend-mode:screen;animation:r20-candle-pool 5.4s ease-in-out infinite;animation-play-state:paused}
+#web-story .r20-reading-active .r20-reading-glow{animation-play-state:running}
+@media(max-width:599px){#web-story #art-catalogue #ac-library .r20-reading-study{grid-template-columns:minmax(0,1fr);padding:12px;gap:12px}}
+@media(prefers-reduced-motion:reduce){#web-story .r20-reading-glow{animation:none!important;opacity:.71}}
+</style><script id="r20-candle-reading-js">
+(()=>{'use strict';function init(){
+const root=document.getElementById('art-catalogue'),hero=root?.querySelector('.ac-hero'),library=root?.querySelector('#ac-library');
+if(!hero||!library||library.querySelector('.r20-reading-study'))return;
+const figure=document.createElement('figure');figure.className='r20-reading-study';
+figure.innerHTML='<svg viewBox="420 430 640 400" role="img" aria-label="A woman reading by a softly glowing candle"><defs><radialGradient id="r20-study-candle"><stop stop-color="#ffd18c" stop-opacity=".27"/><stop offset=".45" stop-color="#eeb970" stop-opacity=".10"/><stop offset="1" stop-color="#eeb970" stop-opacity="0"/></radialGradient></defs><image href="media/home-reading-plate-r7.webp" width="1672" height="941"/><ellipse class="r20-reading-glow" cx="474" cy="753" rx="46" ry="55" fill="url(#r20-study-candle)" aria-hidden="true"/></svg><figcaption>A quiet moment for herself.</figcaption>';
+library.append(figure);
+const mq=matchMedia('(prefers-reduced-motion: reduce)');let visible=false;
+const sync=()=>figure.classList.toggle('r20-reading-active',visible&&!document.hidden&&!mq.matches&&document.documentElement.dataset.aesoapPageActive!=='false');
+if('IntersectionObserver'in window)new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;sync()},{threshold:.02}).observe(figure);else visible=true;
+document.addEventListener('visibilitychange',sync);mq.addEventListener?.('change',sync);new MutationObserver(sync).observe(hero,{attributes:true,attributeFilter:['data-r8-paused']});sync();
+}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();})();
+</script>"""
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1
+p.write_text(s.replace('</body>',reading+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),reading_motion_revision='281-r20-candle-candidate',reading_hand_motion_status='unverified; no synthetic paper or hand layer published')
+r.write_text(json.dumps(m,indent=2)+'\n')
+
+q=qa.read_text(encoding='utf-8')
+anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
+assert q.count(anchor)==1
+checks="""   assert hero.locator('.local-candle').count()==3
+   candle=hero.locator('.local-candle').first
+   assert candle.evaluate("(e)=>getComputedStyle(e).animationName")=='r20-candle-pool'
+   study=page.locator('.r20-reading-study')
+   study.scroll_into_view_if_needed()
+   page.wait_for_function("()=>document.querySelector('.r20-reading-study').classList.contains('r20-reading-active')")
+   assert study.evaluate('(e)=>e.scrollWidth<=e.clientWidth+2')
+   glow=study.locator('.r20-reading-glow')
+   levels=glow.evaluate('''(e)=>{const a=e.getAnimations()[0];a.pause();a.currentTime=0;const x=getComputedStyle(e).opacity;a.currentTime=1000;const y=getComputedStyle(e).opacity;a.play();return [x,y]}''')
+   assert levels[0]!=levels[1],levels
+   page.screenshot(path=f'qa-r6-{w}-r20-library-candle.png')
+   hero.scroll_into_view_if_needed()
+"""
+q=q.replace(anchor,checks+anchor)
+qa.write_text(q,encoding='utf-8')
+
 
 # R21: the art-directed homepage is a presentation, not an animation demo.
 # Visibility, intersection and page lifecycle govern motion without controls.
 assert sha(p)==m['index_sha256']
 clean="""<style id="r21-quiet-home">
-#art-catalogue .ac-hero:not([data-r7-active=true]) :is(.r7-frame,.r7-frame *,.ac-photo-shadow,.ac-photo-shadow:before,.ac-photo-shadow:after){animation-play-state:paused!important}
-#art-catalogue .ac-hero:not([data-r7-active=true]) .r7-frame::before,#art-catalogue .ac-hero:not([data-r7-active=true]) .r7-frame::after{animation-play-state:paused!important}
+#art-catalogue .ac-hero:not([data-r7-active=true]) :is(.r7-frame,.r7-frame *,.ac-photo-shadow){animation-play-state:paused!important}
+#art-catalogue .ac-hero:not([data-r7-active=true]) .r7-frame::before,#art-catalogue .ac-hero:not([data-r7-active=true]) .r7-frame::after,#art-catalogue .ac-hero:not([data-r7-active=true]) .ac-photo-shadow::before,#art-catalogue .ac-hero:not([data-r7-active=true]) .ac-photo-shadow::after{animation-play-state:paused!important}
 #art-catalogue .ac-hero .r8-motion-toggle,#art-catalogue .ac-hero [data-animation-control]{display:none!important}
 @media(prefers-reduced-motion:reduce){#art-catalogue .ac-hero .r7-frame *{animation-play-state:paused!important}}
 </style><script id="r21-quiet-home-js">
 (()=>{'use strict';function init(){const h=document.querySelector('#art-catalogue .ac-hero');if(!h)return;
 let onScreen=false,pageActive=true;const mq=matchMedia('(prefers-reduced-motion: reduce)');
-const sync=()=>{const active=pageActive&&onScreen&&!document.hidden&&!mq.matches;h.dataset.r7Active=String(active);h.dataset.r8Paused=String(!active)};
+const sync=()=>{const available=pageActive&&!document.hidden&&!mq.matches;document.documentElement.dataset.aesoapPageActive=String(available);const active=available&&onScreen;h.dataset.r7Active=String(active);h.dataset.r8Paused=String(!active)};
 const measure=()=>{const r=h.getBoundingClientRect();onScreen=r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth;sync()};
 if('IntersectionObserver'in window)new IntersectionObserver(entries=>{onScreen=entries[0].isIntersecting;sync()},{threshold:0}).observe(h);
 else{window.addEventListener('scroll',measure,{passive:true});window.addEventListener('resize',measure,{passive:true})}
@@ -980,7 +1037,7 @@ h.querySelectorAll('.r8-motion-toggle,[data-animation-control]').forEach(e=>e.re
 s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
 p.write_text(s.replace('</body>',clean+'</body>'),encoding='utf-8')
 assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
-m.update(index_sha256=sha(p),homepage_presentation_revision='281-r21-auto-motion-candidate')
+m.update(index_sha256=sha(p),homepage_presentation_revision='281-r22-auto-motion-candidate')
 r.write_text(json.dumps(m,indent=2)+'\n')
 q=qa.read_text(encoding='utf-8')
 anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
@@ -997,13 +1054,25 @@ checks="""   assert hero.locator('.r8-motion-toggle,[data-animation-control]').c
    hero.scroll_into_view_if_needed()
    page.wait_for_function("()=>document.querySelector('#art-catalogue .ac-hero').dataset.r7Active==='true'")
    assert insect.evaluate("(e)=>getComputedStyle(e).animationPlayState")=='running'
+   # The library is independently active when the homepage is off-screen.
+   study=page.locator('.r20-reading-study')
+   study.scroll_into_view_if_needed()
+   page.wait_for_function("()=>document.querySelector('.r20-reading-study').classList.contains('r20-reading-active')")
+   assert study.locator('.r20-reading-glow').evaluate("(e)=>getComputedStyle(e).animationPlayState")=='running'
+   hero.scroll_into_view_if_needed()
+   page.wait_for_function("()=>document.querySelector('#art-catalogue .ac-hero').dataset.r7Active==='true'")
+   # Simulated document visibility event verifies the exact browser handler.
+   page.evaluate("()=>{Object.defineProperty(document,'hidden',{configurable:true,value:true});document.dispatchEvent(new Event('visibilitychange'))}")
+   assert insect.evaluate("(e)=>getComputedStyle(e).animationPlayState")=='paused'
+   page.evaluate("()=>{delete document.hidden;document.dispatchEvent(new Event('visibilitychange'))}")
+   page.wait_for_function("()=>document.querySelector('#art-catalogue .ac-hero').dataset.r7Active==='true'")
    # Deterministic page lifecycle events plus real viewport transitions.
    page.evaluate("()=>window.dispatchEvent(new PageTransitionEvent('pagehide'))")
    assert insect.evaluate("(e)=>getComputedStyle(e).animationPlayState")=='paused'
    page.evaluate("()=>window.dispatchEvent(new PageTransitionEvent('pageshow'))")
    page.wait_for_function("()=>document.querySelector('#art-catalogue .ac-hero').dataset.r7Active==='true'")
    assert insect.evaluate("(e)=>getComputedStyle(e).animationPlayState")=='running'
-   page.screenshot(path=f'qa-r6-{w}-r21-clean-home.png')
+   page.screenshot(path=f'qa-r6-{w}-r22-clean-home.png')
 """
 q=q.replace(anchor,checks+anchor)
 qa.write_text(q,encoding='utf-8')
