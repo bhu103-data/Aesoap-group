@@ -577,3 +577,69 @@ reduced="   assert not errors,errors"
 assert q.count(reduced)==1
 q=q.replace(reduced,"   assert page.locator('#intro > .r11-leaf-shadow').evaluate(\"(e)=>getComputedStyle(e,'::before').animationName\")=='none'\n"+reduced)
 qa.write_text(q,encoding='utf-8')
+
+
+# Visible rockery and butterfly correction. The original plate contains a
+# shallow moss bowl at x=907..1118. Keep the larger landscape on that bowl,
+# not over the product label, and retain it when motion is disabled.
+assert m['living_revision']=='281-r13-candidate'
+assert sha(p)==m['index_sha256']
+rock=re.search(r'<g aria-hidden="true"><ellipse cx="1010"[\s\S]*?</g>',svg)
+assert rock and 'clip-path="url(#rock-shape)"' in rock.group(0)
+rock_body=rock.group(0)
+water=re.search(r'<path class="water"[^>]*/>',rock_body)
+assert water
+rock_body=rock_body.replace(water.group(0),'')
+defs=[]
+for name,tag in [('rock-shape','clipPath'),('rock-light','linearGradient'),('contact','filter')]:
+ pattern=r'<'+tag+r'\b[^>]*id="'+name+r'"[\s\S]*?</'+tag+r'>'
+ match=re.search(pattern,svg)
+ assert match,name
+ defs.append(match.group(0))
+rock_svg='<svg class="r11-landscape" viewBox="0 0 1672 941" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>'+''.join(defs)+'</defs><g class="r11-rockery" transform="translate(1010 742) scale(2.12) translate(-1010 -742)">'+rock_body+'</g></svg>'
+for name in ['rock-shape','rock-light','contact']:
+ rock_svg=rock_svg.replace('id="'+name+'"','id="r11-'+name+'"').replace('url(#'+name+')','url(#r11-'+name+')')
+landscape="""<style id="reference-r11-landscape">
+#art-catalogue .r7-frame .r11-landscape{position:absolute;inset:0;width:100%;height:100%;overflow:hidden;pointer-events:none;display:block}
+#art-catalogue .r8-scene .r11-stream .water{stroke-width:1.35;stroke-linecap:round;opacity:.73;stroke-dasharray:4 13;animation-duration:2.2s}
+#art-catalogue .r8-scene .r11-stream .r11-water-bed{fill:none;stroke:#fff1cd;stroke-width:1.2;opacity:.24}
+#art-catalogue .r8-scene .r11-stream .r11-pool{fill:none;stroke:#eddfbb;stroke-width:.8;opacity:.34;transform-box:fill-box;transform-origin:center;animation:r11-pool 2.2s ease-out infinite}
+@keyframes r11-pool{0%{transform:scale(.6);opacity:.38}100%{transform:scale(1.18);opacity:0}}
+</style>
+<script id="reference-r11-landscape-js">
+(()=>{'use strict';function init(){
+const frame=document.querySelector('#art-catalogue .r7-frame'),scene=frame?.querySelector('.r8-scene');if(!scene||frame.querySelector('.r11-landscape'))return;
+const water=scene.querySelector('.water');if(!water)throw Error('Missing original waterfall');
+const old=water.parentElement;const glint=old.querySelector('.r11-water-glint');
+const stream=document.createElementNS('http://www.w3.org/2000/svg','g');stream.setAttribute('class','r11-stream');stream.setAttribute('transform','translate(1010 742) scale(2.12) translate(-1010 -742)');
+const bed=water.cloneNode(false);bed.setAttribute('class','r11-water-bed');stream.append(bed,water);if(glint)stream.append(glint);
+const pool=document.createElementNS('http://www.w3.org/2000/svg','ellipse');pool.setAttribute('class','r11-pool');pool.setAttribute('cx','1025');pool.setAttribute('cy','739');pool.setAttribute('rx','7');pool.setAttribute('ry','1.6');stream.append(pool);
+old.replaceWith(stream);
+scene.insertAdjacentHTML('beforebegin',__ROCK__);
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();})();
+</script>""".replace('__ROCK__',json.dumps(rock_svg,ensure_ascii=True))
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1
+p.write_text(s.replace('</body>',landscape+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),landscape_revision='281-r14-rockery-integration-candidate')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
+assert q.count(anchor)==1
+checks="""   rock=hero.locator('.r11-landscape .r11-rockery')
+   assert rock.count()==1 and rock.is_visible()
+   dims=rock.evaluate("(e)=>({w:e.getBoundingClientRect().width,h:e.getBoundingClientRect().height})")
+   assert dims['w']>=w*.10 and dims['h']>=w*.045,dims
+   assert hero.locator('.r11-landscape').evaluate("(e)=>e.getBoundingClientRect().width>0 && getComputedStyle(e).visibility==='visible'")
+   assert hero.locator('.r8-scene .r11-stream .water').count()==1
+   assert hero.locator('.r11-water-glint').count()==1
+   page.screenshot(path=f'qa-r6-{w}-r14-visible-landscape.png')
+"""
+q=q.replace(anchor,checks+anchor)
+anchor2="   assert not errors,errors"
+assert q.count(anchor2)==1
+q=q.replace(anchor2,"   assert hero.locator('.r11-landscape').evaluate('(e)=>getComputedStyle(e).display')!='none'\n"+anchor2)
+qa.write_text(q,encoding='utf-8')
+
