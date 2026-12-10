@@ -1152,7 +1152,7 @@ checks="""   for area,label in [(hero,'home'),(page.locator('.r20-reading-study'
     glow.evaluate("(e)=>e.getAnimations()[0].play()")
     paper.evaluate("(e)=>{const a=e.getAnimations()[0];a.pause();a.currentTime=0}")
     page.screenshot(path=f'qa-r6-{w}-r22-{label}-before.png')
-    paper.evaluate("(e)=>{e.getAnimations()[0].currentTime=2700}")
+    paper.evaluate("(e)=>{e.getAnimations()[0].currentTime=1270}")
     assert paper.evaluate("(e)=>Number(getComputedStyle(e).opacity)")>.7
     page.screenshot(path=f'qa-r6-{w}-r22-{label}-during.png')
     paper.evaluate("(e)=>e.getAnimations()[0].play()")
@@ -2378,18 +2378,18 @@ for frame in range(1,5):
     pose_files[name]=sha(site/'media'/name)
 assert len(set(pose_files.values()))==4
 reference_motion=r"""<style id="r38-reference-hand-motion">
-#web-story .r22-page[data-r38-source=reference]{animation-name:r38-reference-cycle!important;animation-duration:6s!important;animation-timing-function:linear!important;transform:none!important;transform-origin:0 0!important}
-@keyframes r38-reference-cycle{0%,10%,55%,100%{opacity:0}12%,52%{opacity:1}}
+#web-story .r22-page[data-r38-source=reference]{animation-name:r38-reference-cycle!important;animation-duration:6s!important;animation-timing-function:step-end!important;transform:none!important;transform-origin:0 0!important}
+@keyframes r38-reference-cycle{0%,26.666667%,100%{opacity:0}12%{opacity:1}}
 #web-story .r22-page[data-r38-source=reference]>g{animation-play-state:inherit}
 #web-story .r22-page .r38-pose{opacity:0;animation-duration:6s;animation-iteration-count:infinite;animation-timing-function:step-end;animation-play-state:inherit;pointer-events:none}
 #web-story .r38-pose[data-pose="1"]{animation-name:r38-pose1}
 #web-story .r38-pose[data-pose="2"]{animation-name:r38-pose2}
 #web-story .r38-pose[data-pose="3"]{animation-name:r38-pose3}
 #web-story .r38-pose[data-pose="4"]{animation-name:r38-pose4}
-@keyframes r38-pose1{0%,22%,100%{opacity:0}12%{opacity:1}}
-@keyframes r38-pose2{0%,34%,100%{opacity:0}22%{opacity:1}}
-@keyframes r38-pose3{0%,45%,100%{opacity:0}34%{opacity:1}}
-@keyframes r38-pose4{0%,53%,100%{opacity:0}45%{opacity:1}}
+@keyframes r38-pose1{0%,15.666667%,100%{opacity:0}12%{opacity:1}}
+@keyframes r38-pose2{0%,19.333333%,100%{opacity:0}15.666667%{opacity:1}}
+@keyframes r38-pose3{0%,23%,100%{opacity:0}19.333333%{opacity:1}}
+@keyframes r38-pose4{0%,26.666667%,100%{opacity:0}23%{opacity:1}}
 @media(prefers-reduced-motion:reduce){#web-story .r22-page[data-r38-source=reference],#web-story .r38-pose{animation:none!important;opacity:0!important}}
 </style><script id="r38-reference-hand-js">
 (()=>{'use strict';const ns='http://www.w3.org/2000/svg',mq=matchMedia('(prefers-reduced-motion: reduce)'),groups=new Set();let raf=0;
@@ -2402,7 +2402,7 @@ s=p.read_text(encoding='utf-8')
 assert s.count('</body>')==1
 p.write_text(s.replace('</body>',reference_motion+'</body>'),encoding='utf-8')
 assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
-m.update(index_sha256=sha(p),reading_reference_revision='r48-original-reference-poses-no-ghost-interpolation',reading_hand_motion_status='reference GIF hand/book frames composited locally; limited native source resolution, not live-action footage',reading_reference_source_sha256=sha(source),reading_reference_pose_files=pose_files)
+m.update(index_sha256=sha(p),reading_reference_revision='r58-native-220ms-poses-r57-integration-candidate',reading_hand_motion_status='reference GIF hand/book frames composited locally; limited native source resolution, not live-action footage',reading_reference_source_sha256=sha(source),reading_reference_pose_files=pose_files)
 r.write_text(json.dumps(m,indent=2)+'\n')
 q=qa.read_text(encoding='utf-8')
 anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
@@ -2428,11 +2428,18 @@ checks="""   for sel,label in [('#art-catalogue .ac-hero','home'),('.r20-reading
      x=max(0,box['x']);y=max(0,box['y']);cw=min(vp['width'],box['x']+box['width'])-x;ch=min(vp['height'],box['y']+box['height'])-y
      if cw>30 and ch>30:crop={'x':x,'y':y,'width':cw,'height':ch}
     if crop:page.screenshot(path=f'qa-r6-{w}-r38-{label}-rest.png',clip=crop)
-    for phase,active_pose in [(900,'1'),(1600,'2'),(2300,'3'),(2900,'4')]:
+    for phase,active_pose in [(830,'1'),(1050,'2'),(1270,'3'),(1490,'4')]:
      reference_phase(phase)
      active=group.locator('.r38-pose').evaluate_all("(nodes)=>nodes.filter(n=>Number(getComputedStyle(n).opacity)>.8).map(n=>n.dataset.pose)")
      assert active==[active_pose],(w,label,phase,active)
      if crop:page.screenshot(path=f'qa-r6-{w}-r38-{label}-pose{active_pose}.png',clip=crop)
+    # Reject every frame overlap, including the boundary between original poses.
+    sample=group.evaluate('''g=>{const a=g.getAnimations({subtree:true}),n=[...g.querySelectorAll('.r38-pose')],out=[];for(let t=700;t<=1620;t+=5){for(const x of a){x.pause();x.currentTime=t}const v=n.map(e=>Number(getComputedStyle(e).opacity)),parent=Number(getComputedStyle(g).opacity);out.push({t,visible:v.filter(x=>x>.01).length,partial:v.some(x=>x>.01&&x<.99),parent})}return out}''')
+    assert all(x['visible']<=1 and not x['partial'] and (x['parent']<.01 or x['visible']==1) for x in sample),(w,label,sample)
+    for phase in [930,950,1150,1170,1370,1390]:
+     reference_phase(phase)
+     if crop:page.screenshot(path=f'qa-r6-{w}-r50-{label}-boundary{phase}.png',clip=crop)
+    print('R50 original 220ms frame cadence, zero simultaneous poses:',w,label,len(sample),flush=True)
     if crop:
      pa=f'qa-r6-{w}-r38-{label}-rest.png';pb=f'qa-r6-{w}-r38-{label}-pose3.png'
      values=[subprocess.check_output(['ffmpeg','-v','error','-i',name,'-f','rawvideo','-pix_fmt','rgb24','-']) for name in (pa,pb)]
@@ -3486,3 +3493,38 @@ gate=gate.replace("!i.checkVisibility?.({checkOpacity:true,checkVisibilityCSS:tr
 q=q.replace(anchor,gate+anchor)
 compile(q,str(qa),'exec')
 qa.write_text(q,encoding='utf-8')
+
+
+# R59: R58 desktop scroll p95 66.6ms exceeded the unchanged 50ms gate.
+# During active desktop scrolling only, suppress extra masked photographic
+# candle/hand patches, not the original photo or the complete media. Keep
+# timelines paused rather than destroying the SVG animation objects.
+assert sha(p)==m['index_sha256']
+scroll_native_plate=r"""<style id="r59-scroll-native-plate">
+@media(min-width:1050px){
+html[data-aesoap-scrolling=true] #web-story #art-catalogue .r8-scene :is(.r39-light-layer,.r22-page){visibility:hidden!important;pointer-events:none!important}
+html[data-aesoap-scrolling=true] #web-story #art-catalogue .r8-scene :is(.r39-flame,.r39-light-receiver,.r38-pose){filter:none!important;visibility:hidden!important;animation-play-state:paused!important}
+}
+</style>"""
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1
+p.write_text(s.replace('</body>',scroll_native_plate+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),scroll_patch_revision='r59-native-photographic-plate-during-scroll')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+old="headerBackground:getComputedStyle(document.querySelector('body > header')).backgroundColor,photo:"
+new="headerBackground:getComputedStyle(document.querySelector('body > header')).backgroundColor,patches:[...document.querySelectorAll('#art-catalogue .r8-scene .r39-light-layer,#art-catalogue .r8-scene .r22-page')].map(e=>getComputedStyle(e).visibility),plateVisible:getComputedStyle(document.querySelector('.r7-frame .ac-concept-scene')).visibility,photo:"
+assert q.count(old)==1
+q=q.replace(old,new)
+anchor="     assert page.locator('#window-light').evaluate"
+assert q.count(anchor)==1
+checks="""     assert len(state['patches'])>=2 and all(x=='hidden' for x in state['patches']) and state['plateVisible']=='visible',state
+     restored=page.locator('#art-catalogue .r8-scene .r39-light-layer,#art-catalogue .r8-scene .r22-page').evaluate_all("ns=>ns.map(e=>getComputedStyle(e).visibility)")
+     assert len(restored)>=2 and all(x=='visible' for x in restored),restored
+"""
+q=q.replace(anchor,checks+anchor)
+compile(q,str(qa),'exec')
+qa.write_text(q,encoding='utf-8')
+
+
