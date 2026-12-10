@@ -46,7 +46,7 @@ with sync_playwright() as p:
         ctx=browser.new_context(viewport={'width':w,'height':h},is_mobile=touch,has_touch=touch,device_scale_factor=2 if touch else 1)
         page=ctx.new_page();errors=[]
         page.on('pageerror',lambda e:errors.append(str(e)))
-        page.add_init_script(INIT)
+        page.add_init_script('('+INIT+')()')
         record={'profile':name,'viewport':[w,h],'physical_device':False,'index_sha256':expected,'sections':[]}
         try:
             response=page.goto(BASE,wait_until='load',timeout=60000)
