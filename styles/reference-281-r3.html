@@ -1,0 +1,30 @@
+<style id="reference-281-r3">
+#art-catalogue{color-scheme:light}
+#art-catalogue :is(a,button):focus-visible{outline:2px solid #b47d39;outline-offset:3px}
+#art-catalogue .ac-gallery a{cursor:zoom-in}
+#art-catalogue .ac-gallery a img{transition:transform .55s cubic-bezier(.2,.7,.2,1)}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){#art-catalogue .ac-gallery a:is(:hover,:focus-visible) img{transform:scale(1.035)}}
+@media(min-width:1050px){#web-story #art-catalogue .ac-hero .ac-relight-canvas,#web-story #art-catalogue .ac-hero .ac-concept-scene{filter:brightness(1.19) contrast(1.04) saturate(1.025)}#art-catalogue .ac-hero .ac-copy{max-width:550px}#art-catalogue .ac-hero:before{background:linear-gradient(90deg,#201f13 0%,#201f13ed 12%,#201f1388 25%,transparent 41%,transparent 78%,#201f13c5 94%,#201f13 100%)}}
+body.delivery-v77 #aesoap-material-dialog{margin:auto;width:min(860px,calc(100% - 32px));max-height:calc(100dvh - 32px);padding:0;border:1px solid #bba27b;background:#eee0c9;color:#35291c;overflow:auto;box-shadow:0 28px 100px #1b130bb0;box-sizing:border-box}
+#aesoap-material-dialog::backdrop{background:#17170ed4;backdrop-filter:blur(5px)}
+#aesoap-material-dialog .material-layout{display:grid;grid-template-columns:1.2fr 1fr;min-height:300px;position:relative}
+#aesoap-material-dialog img{width:100%;height:100%;max-height:520px;min-height:0;object-fit:cover;display:block}
+#aesoap-material-dialog .material-copy{padding:48px 32px 32px;display:flex;flex-direction:column;justify-content:center;gap:12px;text-align:left}
+#aesoap-material-dialog .material-kicker{font:600 11px/1.4 Arial,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#725638;margin:0}
+#aesoap-material-dialog h2{font:400 clamp(28px,4vw,44px)/1.05 Georgia,serif;letter-spacing:-.03em;margin:0;color:#35291c}
+#aesoap-material-dialog p{font:16px/1.55 Georgia,serif;margin:0;color:#463723}
+#aesoap-material-dialog small{font:11px/1.5 Arial,sans-serif;color:#765d46}
+#aesoap-material-dialog .material-close{position:absolute;z-index:1;right:12px;top:12px;width:40px;height:40px;border:1px solid #ab9674;background:#f0dfc6;color:#35291c;font:24px/1 Arial,sans-serif;cursor:pointer}
+#aesoap-material-dialog .material-link{align-self:start;color:#fff0dd;background:#79241b;padding:12px 15px;text-decoration:none;font:600 11px/1.4 Arial,sans-serif;letter-spacing:.06em}
+#aesoap-material-dialog :is(a,button):focus-visible{outline:2px solid #87501f;outline-offset:3px}
+@media(max-width:1049px){body.delivery-v77.web-first:not(.vdeck-on) header nav{flex:1 1 100%!important;width:100%;justify-content:flex-start!important;overflow-x:auto!important;scrollbar-width:thin;scrollbar-color:#927958 transparent;padding-bottom:4px;gap:18px!important}body.delivery-v77.web-first:not(.vdeck-on) header nav a{flex:none;white-space:nowrap}body.delivery-v77.web-first:not(.vdeck-on) header nav a:focus-visible{outline-offset:-2px}}
+@media(max-width:600px){#aesoap-material-dialog .material-layout{grid-template-columns:1fr}#aesoap-material-dialog img{aspect-ratio:16/10;height:auto;max-height:230px}#aesoap-material-dialog .material-copy{padding:24px}#aesoap-material-dialog h2{font-size:34px}}
+@media(prefers-reduced-motion:reduce){#art-catalogue .ac-gallery a img{transition:none;transform:none!important}}
+</style>
+<script id="reference-281-r3-interaction">
+(()=>{'use strict';const root=document.getElementById('art-catalogue');if(!root)return;const cards=[...root.querySelectorAll('.ac-gallery a')];if(cards.length!==3||!window.HTMLDialogElement||typeof HTMLDialogElement.prototype.showModal!=='function')return;
+const content=[['The label','Amber glass & paper','A warm amber surface and a restrained paper label establish the concept’s tactile identity. Typography stays quiet so that the material carries the visual story.'],['The pump','Form & proportion','A dark, ribbed pump creates a clean silhouette and a deliberate contrast with the glass. The detail study explores the gesture of dispensing as part of the ritual.'],['The formula','Illustrative liquid study','Golden translucency and bubbles convey the visual character of the hand-care concept. This is a material illustration, not evidence of a tested formulation.']];
+const d=document.createElement('dialog');d.id='aesoap-material-dialog';d.setAttribute('aria-labelledby','material-title');d.innerHTML='<div class="material-layout"><img alt=""><div class="material-copy"><p class="material-kicker"></p><h2 id="material-title"></h2><p class="material-description"></p><small>Concept artwork · independent classroom proposal</small><a class="material-link" href="#intro">Explore the full proposal →</a></div><button type="button" class="material-close" aria-label="Close material detail">×</button></div>';document.body.append(d);let opener=null;let target='#intro';
+const close=d.querySelector('.material-close'),link=d.querySelector('.material-link');close.addEventListener('click',()=>d.close());d.addEventListener('click',e=>{if(e.target===d)d.close()});d.addEventListener('close',()=>{if(opener?.isConnected)opener.focus({preventScroll:true})});link.addEventListener('click',e=>{e.preventDefault();d.close();const section=document.getElementById(target.slice(1));if(section){try{history.replaceState(history.state,'',target)}catch{}section.scrollIntoView({block:'start',behavior:'instant'})}});
+cards.forEach((a,i)=>{a.setAttribute('aria-haspopup','dialog');a.addEventListener('click',e=>{if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||e.button>0)return;const im=a.querySelector('img');if(!im||!im.complete||!im.naturalWidth)return;e.preventDefault();e.stopPropagation();opener=a;target=a.hash;const dst=d.querySelector('img');dst.src=im.currentSrc||im.src;dst.alt=im.alt;d.querySelector('.material-kicker').textContent='Material in details / 0'+(i+1);d.querySelector('h2').textContent=content[i][0];d.querySelector('.material-description').textContent=content[i][2];d.querySelector('small').textContent=content[i][1]+' · Concept artwork · Independent classroom proposal';link.href=target;d.showModal();close.focus({preventScroll:true})})});})();
+</script>
