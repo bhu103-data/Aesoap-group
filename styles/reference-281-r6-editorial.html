@@ -1,0 +1,23 @@
+<style id="reference-281-r6-editorial">
+/* Quiet editorial hierarchy; keep the real photograph and product labels sharp. */
+#web-story #art-catalogue .ac-cinema-light{display:none!important}
+#web-story #art-catalogue .ac-butterfly-space{transform:none!important}
+#web-story #art-catalogue .ac-library-set{transform:none!important;animation:none!important}
+#art-catalogue .ac-bandcopy .ac-kicker,#art-catalogue .ac-editorial .ac-kicker,#art-catalogue .ac-scroll{display:none!important}
+#art-catalogue .ac-hero .ac-copy .ac-kicker{display:none!important}
+#art-catalogue .ac-craft .ac-bandcopy .ac-cta,#art-catalogue .ac-editorial a{display:none!important}
+#art-catalogue .ac-bandcopy h2{letter-spacing:-.035em;line-height:1.05}
+#art-catalogue .ac-bandcopy p:not(.ac-kicker){line-height:1.5}
+#art-catalogue .ac-product .ac-pack img{transform:none!important;animation:none!important;transition:none!important}
+#art-catalogue .ac-product:focus-visible,#art-catalogue .ac-gallery a:focus-visible{outline:2px solid #765331!important;outline-offset:3px}
+#web-story #parody .v279-controls{background:#24281e;border-top:1px solid #685d48;gap:8px}
+#web-story #parody .v279-controls button{background:transparent;border:1px solid transparent;border-radius:4px;min-height:44px}
+#web-story #parody .v279-controls button:hover{background:#ffffff12;border-color:#ffffff26}
+#web-story #parody .v279-controls button:first-child{background:#ead8b9;color:#29251c;font-weight:600;padding-inline:16px}
+#web-story #parody .v279-controls button[aria-label="Back five seconds"],#web-story #parody .v279-controls button[aria-label="Forward five seconds"]{display:none}
+@media(max-width:599px){#web-story #parody .v279-controls .v279-volume{display:none}#web-story #parody .v279-controls{gap:4px}#web-story #parody .v279-seek{flex-basis:30%;min-width:64px!important}}
+@media(prefers-reduced-motion:reduce){#art-catalogue *{scroll-behavior:auto!important}}
+</style>
+<script id="reference-281-r6-editorial-js">
+(()=>{'use strict';const root=document.getElementById('art-catalogue');if(!root)return;const library=root.querySelector('#ac-library');if(library){const title=library.querySelector('h2');if(title)title.textContent='A Library for Women';const card=library.querySelector('.ac-editorial');const title2=card?.querySelector('h3');if(title2)title2.hidden=true;const rail=root.querySelector('.ac-rail a[href="#ac-library"]');if(rail)rail.textContent='Library'}const craft=root.querySelector('#ac-craft h2');if(craft)craft.textContent='Material in Details';const compare=root.querySelector('#ac-compare h2');if(compare)compare.textContent='Five Hand Washes';const main=root.querySelector('.ac-hero .ac-cta');if(main){main.href='#parody';main.textContent='Watch the film →'}const finale=root.querySelector('#ac-finale h2');if(finale)finale.textContent='Everyday Ritual';})();
+</script>
