@@ -1157,3 +1157,80 @@ checks="""   for area,label in [(hero,'home'),(page.locator('.r20-reading-study'
 """
 q=q.replace(anchor,checks+anchor)
 qa.write_text(q,encoding='utf-8')
+
+
+# R23 translucent window light. Photo-space light source and receiver masks,
+# not a yellow wash or independently moving opaque beam polygons.
+assert m['homepage_presentation_revision']=='281-r22-auto-motion-candidate' and m['reading_visible_revision']=='281-r22-candidate' and sha(p)==m['index_sha256']
+windowlight=r"""<style id="r23-translucent-daylight">
+#art-catalogue .r8-scene #window-light{mix-blend-mode:screen}
+#art-catalogue .r8-scene #daylight-beams{filter:none!important;animation:r23-transmitted-light 16s ease-in-out infinite alternate;transform:none!important}
+#art-catalogue .r8-scene #daylight-receiver{animation:r23-reflected-light 16s ease-in-out infinite alternate;transform:none!important}
+#art-catalogue .r8-scene .r23-air-rays{filter:url(#r23-air-soft);opacity:.70}
+#art-catalogue .r8-scene .r23-glass-luminance{opacity:.60}
+#art-catalogue .r8-scene .r23-receiver-photo{opacity:.45;filter:url(#r23-photometric-gain)}
+@keyframes r23-transmitted-light{0%{opacity:.45}43%{opacity:.72}100%{opacity:.94}}
+@keyframes r23-reflected-light{0%{opacity:.40}43%{opacity:.65}100%{opacity:.85}}
+@media(prefers-reduced-motion:reduce){#art-catalogue .r8-scene #daylight-beams,#art-catalogue .r8-scene #daylight-receiver{animation:none!important}}
+</style><script id="r23-translucent-daylight-js">
+(()=>{'use strict';function init(){
+ const scene=document.querySelector('#art-catalogue .r8-scene'),photo=document.querySelector('#art-catalogue .r7-frame .ac-concept-scene'),source=scene?.querySelector('#window-light'),beam=source?.querySelector('#daylight-beams'),recv=source?.querySelector('#daylight-receiver');
+ if(!scene||!photo||!source||!beam||!recv||scene.querySelector('#r23-air-soft'))return;
+ const defs=source.querySelector('defs'),ns='http://www.w3.org/2000/svg';
+ // Window, plaster wall and table share photo coordinates. Exclude the
+ // opaque bottle, pump, reader and foreground flowers from the air pass.
+ defs.insertAdjacentHTML('beforeend', '<filter id="r23-air-soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="23"/></filter><filter id="r23-mask-soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="10"/></filter><filter id="r23-photometric-gain" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="linear" slope="1.08"/><feFuncG type="linear" slope="1.07"/><feFuncB type="linear" slope="1.045"/></feComponentTransfer></filter><linearGradient id="r23-ray" gradientUnits="userSpaceOnUse" x1="1120" y1="115" x2="700" y2="715"><stop stop-color="#fff5df" stop-opacity=".24"/><stop offset=".24" stop-color="#ffefd0" stop-opacity=".17"/><stop offset=".67" stop-color="#f3ddbc" stop-opacity=".075"/><stop offset="1" stop-color="#f3ddbc" stop-opacity="0"/></linearGradient><radialGradient id="r23-window-aura"><stop stop-color="#fffbef" stop-opacity=".22"/><stop offset=".48" stop-color="#ffefd4" stop-opacity=".08"/><stop offset="1" stop-color="#ffefd4" stop-opacity="0"/></radialGradient><radialGradient id="r23-wall-light"><stop stop-color="#fff2dc" stop-opacity=".20"/><stop offset=".48" stop-color="#ffedd0" stop-opacity=".09"/><stop offset="1" stop-color="#ffedd0" stop-opacity="0"/></radialGradient><mask id="r23-air-occlusion" maskUnits="userSpaceOnUse" x="0" y="0" width="1672" height="941"><rect width="1672" height="941" fill="white"/><g fill="black" filter="url(#r23-mask-soft)"><path d="M1080 230H1360V824H1100L1060 776V435L1110 370Z"/><path d="M570 455Q695 409 803 477L850 591 948 618 1010 775H531L500 615Z"/><path d="M1300 0H1672V940H1360V535L1460 400 1330 160Z"/><path d="M0 0H530V941H0Z"/></g></mask><mask id="r23-window-glass" maskUnits="userSpaceOnUse" x="0" y="0" width="1672" height="941"><rect width="1672" height="941" fill="black"/><g fill="white" filter="url(#r23-mask-soft)"><path d="M1040 145Q1080 75 1150 57L1156 220 1040 232Z"/><path d="M1040 252L1080 246 1080 389 1040 396Z"/><path d="M1040 420L1080 410 1080 535 1040 546Z"/><path d="M1040 570L1080 557 1080 678 1040 690Z"/><path d="M1285 113L1418 146 1418 250 1305 242Z"/><path d="M1325 275L1418 278 1418 389 1325 388Z"/></g></mask><mask id="r23-receiver-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="1672" height="941"><rect width="1672" height="941" fill="black"/><g fill="white" filter="url(#r23-mask-soft)"><path d="M926 183L1006 135 1007 254 923 309Z"/><path d="M911 326L1006 277 1006 384 908 449Z"/><path d="M899 464L1005 405 1005 531 914 584Z"/><path d="M943 595L1005 553 1003 666 967 692Z"/><path d="M828 816L1046 801 1075 842 845 870Z"/></g></mask>');
+ // Keep the original animation hook IDs and use fixed source directions.
+ beam.innerHTML='<g mask="url(#r23-air-occlusion)"><ellipse cx="1115" cy="212" rx="175" ry="211" fill="url(#r23-window-aura)"/><g class="r23-air-rays"><path d="M1040 156L1092 146 739 715 623 769Z" fill="url(#r23-ray)"/><path d="M1143 104L1184 112 876 610 802 661Z" fill="url(#r23-ray)"/><path d="M1251 134L1293 154 946 722 864 757Z" fill="url(#r23-ray)"/></g></g>';
+ const copy=(parent,cls,mask)=>{const im=document.createElementNS(ns,'image');im.setAttribute('href',photo.getAttribute('src'));im.setAttribute('width','1672');im.setAttribute('height','941');im.setAttribute('class',cls);im.setAttribute('mask','url(#'+mask+')');parent.append(im);};
+ copy(beam,'r23-glass-luminance','r23-window-glass');
+ recv.innerHTML='<ellipse cx="961" cy="402" rx="105" ry="257" fill="url(#r23-wall-light)" mask="url(#r23-receiver-mask)"/>';
+ // Reuse original photographic texture in the receiving illumination; dark
+ // mullions and stone pores remain defined, unlike a painted opaque stripe.
+ copy(recv,'r23-receiver-photo','r23-receiver-mask');
+ source.dataset.lightModel='masked-translucent-window';
+ }if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();})();
+</script>"""
+s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
+p.write_text(s.replace('</body>',windowlight+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+assert sha(asset)==m['homepage_plate_sha256']
+m.update(index_sha256=sha(p),window_light_revision='281-r25-translucent-candidate')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
+assert q.count(anchor)==1
+gate="""   hero.scroll_into_view_if_needed()
+   page.wait_for_function("()=>document.querySelector('#art-catalogue .ac-hero').dataset.r7Active==='true'")
+   beam=hero.locator('#daylight-beams')
+   recv=hero.locator('#daylight-receiver')
+   assert hero.locator('#window-light').get_attribute('data-light-model')=='masked-translucent-window'
+   assert hero.locator('.r23-glass-luminance').get_attribute('mask')=='url(#r23-window-glass)'
+   assert hero.locator('.r23-receiver-photo').get_attribute('mask')=='url(#r23-receiver-mask)'
+   assert beam.evaluate("(e)=>getComputedStyle(e).animationName")=='r23-transmitted-light'
+   assert recv.evaluate("(e)=>getComputedStyle(e).animationName")=='r23-reflected-light'
+   # Freeze other animation layers, compare actual rendered light phases.
+   page.evaluate("()=>{window.__r25Frozen=document.getAnimations().map(a=>[a,a.playState]);for(const [a,s] of window.__r25Frozen)if(s==='running')a.pause()}")
+   def set_light_phase(t):
+    for el in [beam,recv]:
+     el.evaluate("(e,t)=>{e.getAnimations()[0].currentTime=t}",t)
+   set_light_phase(0)
+   a=page.screenshot(path=f'qa-r6-{w}-r23-window-soft.png')
+   set_light_phase(16000)
+   b=page.screenshot(path=f'qa-r6-{w}-r23-window-bright.png')
+   assert a!=b,'No change in captured pixels'
+   if w==1440:
+    import base64
+    metrics=page.evaluate('''async (args)=>{
+     const [a,b]=await Promise.all(args.map(async s=>{const i=new Image();i.src='data:image/png;base64,'+s;await i.decode();const c=document.createElement('canvas');c.width=i.width;c.height=i.height;const ctx=c.getContext('2d');ctx.drawImage(i,0,0);return ctx.getImageData(0,0,i.width,i.height)}));
+     const f=document.querySelector('.r7-frame').getBoundingClientRect(),points=[[965,370],[1050,300],[1210,600]];
+     return points.map(([x,y])=>{const px=Math.round(f.left+x*f.width/1672),py=Math.round(f.top+y*f.height/941);if(px<16||py<16||px>=a.width-16||py>=a.height-16)return null;
+     let sum=0;for(let dy=-12;dy<=12;dy++)for(let dx=-12;dx<=12;dx++){const k=((py+dy)*a.width+px+dx)*4;sum+=.2126*(b.data[k]-a.data[k])+.7152*(b.data[k+1]-a.data[k+1])+.0722*(b.data[k+2]-a.data[k+2])}return sum/625})}''',[base64.b64encode(a).decode(),base64.b64encode(b).decode()])
+    print('R23 actual window/wall/label luminance delta:',metrics,flush=True)
+    assert any(x is not None and x>.15 for x in metrics[:2]),metrics
+    assert metrics[2] is None or abs(metrics[2])<2,metrics
+   page.evaluate("()=>{for(const [a,s] of window.__r25Frozen)if(s==='running')a.play();delete window.__r25Frozen}")
+   hero.scroll_into_view_if_needed()
+"""
+q=q.replace(anchor,gate+anchor)
+qa.write_text(q,encoding='utf-8')
