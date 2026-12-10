@@ -1,7 +1,7 @@
 name: Deploy verified Aesoap release
 on:
   push:
-    branches: [main, 'candidate/r13-library-material-editorial']
+    branches: [main, 'candidate/r17-film-editorial-controls']
     paths:
       - aesoap-release.json
       - 'aesoap-release-v*.part*'
