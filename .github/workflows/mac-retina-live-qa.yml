@@ -1,0 +1,48 @@
+name: macOS Retina and compact window live verification
+on:
+  push:
+    branches: [candidate/macos-retina-window-qa]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: aesoap-mac-retina-candidate
+  cancel-in-progress: false
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    outputs:
+      sha: ${{ steps.snapshot.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - id: snapshot
+        run: python scripts/verify-live-all-platforms.py snapshot
+  mac:
+    needs: snapshot
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, macos-15-intel]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 25
+    env:
+      EXPECTED_INDEX_SHA: ${{ needs.snapshot.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install playwright==1.56.0
+      - run: python -m playwright install webkit
+      - run: python scripts/verify-live-all-platforms.py mac
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mac-retina-evidence-${{ matrix.runner }}
+          path: platform-evidence/
+          retention-days: 3
+          if-no-files-found: ignore
