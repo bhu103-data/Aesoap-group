@@ -214,3 +214,78 @@ jobs:
           path: safari-evidence/
           retention-days: 3
           if-no-files-found: ignore
+  synchronization-gate:
+    if: always() && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
+    needs: [snapshot, browser, ios-safari-simulator, native-safari]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      EXPECTED_INDEX_SHA: ${{ needs.snapshot.outputs.sha }}
+      SNAPSHOT_RESULT: ${{ needs.snapshot.result }}
+      BROWSER_RESULT: ${{ needs.browser.result }}
+      IOS_RESULT: ${{ needs.ios-safari-simulator.result }}
+      SAFARI_RESULT: ${{ needs.native-safari.result }}
+    steps:
+      - name: Retrieve individual browser and native Safari evidence
+        if: needs.browser.result == 'success' && needs.native-safari.result == 'success' && needs.ios-safari-simulator.result == 'success'
+        uses: actions/download-artifact@v4
+        with:
+          pattern: '*evidence*'
+          path: sync-evidence
+          merge-multiple: false
+      - name: Require every platform result and recheck the current public release
+        run: |
+          python - <<'PY'
+          import json,hashlib,os,time,urllib.request
+          from pathlib import Path
+          base='https://bhu103-data.github.io/Aesoap-group/'
+          expected=os.environ['EXPECTED_INDEX_SHA']
+          results={k:os.environ[k+'_RESULT'] for k in ['SNAPSHOT','BROWSER','IOS','SAFARI']}
+          def read(path):
+              req=urllib.request.Request(base+path+'?sync_gate='+str(time.time_ns()),headers={'Cache-Control':'no-cache','Accept-Encoding':'identity'})
+              with urllib.request.urlopen(req,timeout=30) as r:return r.read()
+          manifest=json.loads(read('release.json'))
+          current=hashlib.sha256(read('index.html')).hexdigest()
+          root=Path('sync-evidence')
+          expected_profiles={
+              'browser-evidence-macos-15':('mac.json',{'mac-webkit-1440','mac-webkit-1280','mac-webkit-retina-1512','mac-webkit-retina-1728','mac-webkit-2048','mac-webkit-2560','mac-webkit-3440','mac-chrome-retina'},'arm64'),
+              'browser-evidence-macos-15-intel':('mac.json',{'mac-webkit-1440','mac-webkit-1280','mac-webkit-retina-1512','mac-webkit-retina-1728','mac-webkit-2048','mac-webkit-2560','mac-webkit-3440','mac-chrome-retina'},'x86_64'),
+              'browser-evidence-windows-latest':('windows.json',{'windows-chrome'},None),
+              'browser-evidence-ubuntu-24.04':('mobile.json',{'ipad-webkit','ipad-landscape-webkit','iphone-se-webkit','iphone-webkit','iphone-large-webkit','iphone-landscape-webkit','android-chromium'},None)}
+          evidence={}
+          errors=[]
+          for name,(filename,profiles,arch) in expected_profiles.items():
+              try:
+                  rows=json.loads((root/name/filename).read_text())
+                  assert len(rows)==len(profiles) and {x['profile'] for x in rows}==profiles,'missing or duplicate profile'
+                  assert all(x['index_sha256']==expected and x['fresh_refresh_legacy_cart']=='passed' for x in rows),'hash or interaction mismatch'
+                  if arch: assert all(x['arch']==arch and x['actual_mac_os'] for x in rows),'wrong macOS architecture'
+                  evidence[name]=len(rows)
+              except Exception as e: errors.append(name+': '+str(e))
+          try:
+              safari=json.loads((root/'native-safari-evidence'/'results.json').read_text())
+              checks=safari['checks']
+              assert safari['passed'] and safari['expected_index_sha256']==expected
+              assert len(checks)==6 and {(x['requested_width'],x['section']) for x in checks}=={(w,s) for w in (1440,1280,1024) for s in ('wl-4','wl-7')}
+              assert all(x['in_browser_fetch_sha256']==expected for x in checks)
+              evidence['native-safari']=len(checks)
+          except Exception as e: errors.append('native Safari: '+str(e))
+          try:
+              ios=root/'native-ios-safari-simulator-evidence'
+              assert (ios/'ios-simulator.json').is_file()
+              assert all((ios/f'ios-safari-{state}.png').stat().st_size>0 for state in ['entry','settled','legacy','three-campaigns','voices-white'])
+              evidence['ios-simulator_visual_screenshots']=5
+          except Exception as e: errors.append('iOS simulator: '+str(e))
+          ok=bool(expected) and all(v=='success' for v in results.values()) and current==expected==manifest['index_sha256'] and not errors
+          record={'expected_index_sha256':expected,'current_index_sha256':current,'manifest_index_sha256':manifest['index_sha256'],'jobs':results,'profile_evidence_counts':evidence,'evidence_errors':errors,'synchronized_lab_evidence':ok,'physical_mobile_devices_verified':False,'physical_user_mac_verified':False}
+          Path('sync-gate.json').write_text(json.dumps(record,indent=2))
+          print(json.dumps(record,indent=2))
+          assert ok,'Not synchronized: missing, failed or superseded platform evidence'
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: exact-release-synchronization-gate
+          path: sync-gate.json
+          if-no-files-found: warn
+          retention-days: 7
