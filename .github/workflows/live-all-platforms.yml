@@ -21,6 +21,8 @@ jobs:
         with:
           python-version: '3.12'
       - id: snapshot
+        env:
+          REQUIRED_ENTRY_REVISION: '281-r35-entry-candidate'
         run: python scripts/verify-live-all-platforms.py snapshot
       - uses: actions/upload-artifact@v4
         with:
@@ -94,7 +96,7 @@ jobs:
           udid="$(cat /tmp/aesoap-ios-udid)"
           xcrun simctl boot "$udid" || xcrun simctl list devices | grep "$udid" | grep Booted
           xcrun simctl bootstatus "$udid" -b
-          xcrun simctl status_bar "$udid" override --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3 --batteryState unplugged --batteryLevel 100
+          # Leave the actual status bar untouched; cosmetic overrides vary by Xcode version.
           xcrun simctl launch "$udid" com.apple.mobilesafari
           xcrun simctl openurl "$udid" "https://bhu103-data.github.io/Aesoap-group/?utm_source=ios-simulator#intro"
           sleep 8

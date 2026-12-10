@@ -18,11 +18,14 @@ UA={
  'android':'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36'
 }
 def snapshot(expected=''):
-    for attempt in range(4):
+    required=os.environ.get('REQUIRED_ENTRY_REVISION','').strip()
+    attempts=16 if required and not expected else 4
+    for attempt in range(attempts):
         try:
             nonce=str(time.time_ns())
             m=json.loads(fetch('release.json?sync='+nonce,UA['mac-safari']))
             digest=m['index_sha256']
+            assert not required or m['entry_revision']==required,('waiting for required release',required,m['entry_revision'])
             assert not expected or expected==digest,(expected,digest)
             for name,ua in UA.items():
                 for path in ('','?sync='+nonce):
@@ -32,8 +35,9 @@ def snapshot(expected=''):
                     marker=re.search(rb'<meta name="aesoap-home-revision" content="([^"]+)"',html)
                     assert marker and marker.group(1).decode()==m['entry_revision'],name
             return m
-        except Exception:
-            if attempt==3:raise
+        except Exception as exc:
+            print('Snapshot not yet coherent:',repr(exc),flush=True)
+            if attempt==attempts-1:raise
             time.sleep(15)
 mode=sys.argv[1]
 out=Path('platform-evidence');out.mkdir(exist_ok=True)
@@ -70,7 +74,10 @@ with sync_playwright() as pw:
         for state,url in [('fresh',BASE),('refresh',None),('legacy',BASE+'?release=281-r1&utm_source=platform-sync#intro')]:
             response=page.reload(wait_until='load',timeout=60000) if url is None else page.goto(url,wait_until='load',timeout=60000)
             assert response and response.ok,(name,state)
-            assert sha(response.body())==expected,(name,state,'wrong HTML response')
+            actual=sha(response.body())
+            if actual!=expected:
+                latest=json.loads(fetch('release.json?drift='+str(time.time_ns()),UA['mac-safari']))
+                raise AssertionError({'profile':name,'visit':state,'expected':expected,'actual':actual,'current_manifest':latest['index_sha256'],'deployment_changed':latest['index_sha256']!=expected,'response_url':response.url})
             page.wait_for_function("(r)=>document.querySelector('meta[name=aesoap-home-revision]')?.content===r",arg=rev,timeout=30000)
             if state=='legacy':
                 page.wait_for_function("(r)=>location.hash==='#ac-home'&&new URLSearchParams(location.search).get('release')===r&&new URLSearchParams(location.search).get('utm_source')==='platform-sync'",arg=rev,timeout=30000)
