@@ -2364,15 +2364,15 @@ reference_motion=r"""<style id="r38-reference-hand-motion">
 #web-story .r22-page[data-r38-source=reference]{animation-name:r38-reference-cycle!important;animation-duration:6s!important;animation-timing-function:linear!important;transform:none!important;transform-origin:0 0!important}
 @keyframes r38-reference-cycle{0%,10%,55%,100%{opacity:0}12%,52%{opacity:1}}
 #web-story .r22-page[data-r38-source=reference]>g{animation-play-state:inherit}
-#web-story .r22-page .r38-pose{opacity:0;animation-duration:6s;animation-iteration-count:infinite;animation-timing-function:step-end;animation-play-state:inherit;pointer-events:none}
+#web-story .r22-page .r38-pose{opacity:0;animation-duration:6s;animation-iteration-count:infinite;animation-timing-function:linear;animation-play-state:inherit;pointer-events:none}
 #web-story .r38-pose[data-pose="1"]{animation-name:r38-pose1}
 #web-story .r38-pose[data-pose="2"]{animation-name:r38-pose2}
 #web-story .r38-pose[data-pose="3"]{animation-name:r38-pose3}
 #web-story .r38-pose[data-pose="4"]{animation-name:r38-pose4}
-@keyframes r38-pose1{0%,22%,100%{opacity:0}12%{opacity:1}}
-@keyframes r38-pose2{0%,34%,100%{opacity:0}22%{opacity:1}}
-@keyframes r38-pose3{0%,45%,100%{opacity:0}34%{opacity:1}}
-@keyframes r38-pose4{0%,53%,100%{opacity:0}45%{opacity:1}}
+@keyframes r38-pose1{0%,11%,23%,100%{opacity:0}13%,21%{opacity:1}}
+@keyframes r38-pose2{0%,21%,35%,100%{opacity:0}23%,33%{opacity:1}}
+@keyframes r38-pose3{0%,33%,46%,100%{opacity:0}35%,44%{opacity:1}}
+@keyframes r38-pose4{0%,44%,54%,100%{opacity:0}46%,52%{opacity:1}}
 @media(prefers-reduced-motion:reduce){#web-story .r22-page[data-r38-source=reference],#web-story .r38-pose{animation:none!important;opacity:0!important}}
 </style><script id="r38-reference-hand-js">
 (()=>{'use strict';const ns='http://www.w3.org/2000/svg',mq=matchMedia('(prefers-reduced-motion: reduce)'),groups=new Set();let raf=0;
@@ -2385,7 +2385,7 @@ s=p.read_text(encoding='utf-8')
 assert s.count('</body>')==1
 p.write_text(s.replace('</body>',reference_motion+'</body>'),encoding='utf-8')
 assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
-m.update(index_sha256=sha(p),reading_reference_revision='r38-reference-hand-pose-visible-six-second-cycle',reading_hand_motion_status='reference GIF hand/book frames composited locally; limited native source resolution, not live-action footage',reading_reference_source_sha256=sha(source),reading_reference_pose_files=pose_files)
+m.update(index_sha256=sha(p),reading_reference_revision='r47-reference-pose-short-blended-transitions',reading_hand_motion_status='reference GIF hand/book frames composited locally; limited native source resolution, not live-action footage',reading_reference_source_sha256=sha(source),reading_reference_pose_files=pose_files)
 r.write_text(json.dumps(m,indent=2)+'\n')
 q=qa.read_text(encoding='utf-8')
 anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
@@ -2416,6 +2416,14 @@ checks="""   for sel,label in [('#art-catalogue .ac-hero','home'),('.r20-reading
      active=group.locator('.r38-pose').evaluate_all("(nodes)=>nodes.filter(n=>Number(getComputedStyle(n).opacity)>.8).map(n=>n.dataset.pose)")
      assert active==[active_pose],(w,label,phase,active)
      if crop:page.screenshot(path=f'qa-r6-{w}-r38-{label}-pose{active_pose}.png',clip=crop)
+    # Test actual intermediate rendered opacities. Short transitions avoid
+    # the former abrupt whole-hand substitution; no new anatomy is invented.
+    for phase,indices in [(1320,[0,1]),(2040,[1,2]),(2700,[2,3])]:
+     reference_phase(phase)
+     weights=group.locator('.r38-pose').evaluate_all("(nodes)=>nodes.map(n=>Number(getComputedStyle(n).opacity))")
+     assert all(.35<=weights[i]<=.65 for i in indices),(w,label,phase,weights)
+     assert abs(sum(weights)-1)<.08,(w,label,phase,weights)
+     if crop:page.screenshot(path=f'qa-r6-{w}-r47-{label}-transition{phase}.png',clip=crop)
     if crop:
      pa=f'qa-r6-{w}-r38-{label}-rest.png';pb=f'qa-r6-{w}-r38-{label}-pose3.png'
      values=[subprocess.check_output(['ffmpeg','-v','error','-i',name,'-f','rawvideo','-pix_fmt','rgb24','-']) for name in (pa,pb)]
