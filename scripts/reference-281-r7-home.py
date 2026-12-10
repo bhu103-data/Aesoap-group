@@ -201,3 +201,68 @@ checks="""   # Stage 2: controls work, are responsive and never submit real orde
 """
 q=q.replace(anchor,checks+anchor)
 qa.write_text(q,encoding='utf-8')
+
+
+# R8 botanical luxury follow-up: preserve the R8 release and add coherent
+# chapter atmosphere using the existing approved photographic shadow asset.
+assert m['homepage_revision']=='281-r8-candidate' and sha(p)==m['index_sha256']
+assert (site/'media/v240-dapple-shadow.webp').is_file()
+botanical = """<style id="r8-botanical-luxury">
+:root{--r8-forest:#353f2a;--r8-olive:#79805b;--r8-stone:#c8b99e;--r8-ivory:#f3eadb;--r8-amber:#80512c}
+.r8-botanical-chapter{position:relative;isolation:isolate}
+.r8-botanical-chapter>.r8-botanical-edge{position:absolute;top:0;right:0;width:min(34%,420px);height:clamp(88px,15vw,195px);pointer-events:none;overflow:hidden;z-index:-1;opacity:.18;background:linear-gradient(140deg,transparent,#79805b20);border-top:1px solid #79805b50}
+.r8-botanical-edge:before{content:'';position:absolute;inset:-8%;background:url('media/v240-dapple-shadow.webp') center/cover no-repeat;mask-image:radial-gradient(ellipse at 80% 0%,#000,transparent 72%);animation:r8-botanical-shade 23s ease-in-out infinite alternate;animation-play-state:paused}
+.r8-botanical-chapter[data-botanical-active=true]>.r8-botanical-edge:before{animation-play-state:running}
+@keyframes r8-botanical-shade{from{transform:translate(-1%,0);opacity:.50}to{transform:translate(1%,1%);opacity:.85}}
+#web-story .r8-botanical-chapter>h2,#web-story .r8-botanical-chapter .ac-bandcopy h2{letter-spacing:-.035em}
+#art-catalogue #ac-craft .ac-bandcopy{border-inline-start:1px solid #a3947466;padding-inline-start:clamp(14px,2vw,30px)}
+#art-catalogue #ac-compare .ac-product.r8-signature{outline:1px solid #a58b60;outline-offset:-1px;background:linear-gradient(145deg,#fff8e91a,#b89f6d15);position:relative}
+#art-catalogue #ac-compare .r8-signature .ac-pack{background:radial-gradient(ellipse at 50% 78%,#9d855530,transparent 70%)}
+#art-catalogue #ac-compare .r8-signature .ac-pack img{filter:none!important;transform:none!important;animation:none!important}
+#art-catalogue #ac-compare .r8-signature-note{font:500 10px/1.4 Arial,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:inherit;margin:8px 0 0}
+#art-catalogue .r8-add{background:#555b36;color:#fff1d8!important;border-color:#a4a27c;min-height:44px}
+#r8-bag-dialog{border-color:var(--r8-olive);background:var(--r8-ivory)}
+#r8-bag-dialog .r8-demo{background:var(--r8-forest);color:#fff;border-color:var(--r8-forest)}
+@media(max-width:599px){.r8-botanical-chapter>.r8-botanical-edge{width:48%;height:92px;opacity:.12}#art-catalogue #ac-craft .ac-bandcopy{padding-inline-start:12px}}
+@media(prefers-reduced-motion:reduce){.r8-botanical-edge:before{animation:none!important}}
+</style><script id="r8-botanical-luxury-js">
+(()=>{'use strict';
+function init(){
+const hero=document.querySelector('#art-catalogue .ac-hero');if(!hero)return;
+const ids=['site-opening','intro','compare','retail','parody','value','reviews','audience','ac-craft','ac-compare','ac-library','ac-finale',...Array.from({length:11},(_,i)=>'wl-'+(i+1))];
+const chapters=ids.map(id=>document.getElementById(id)).filter(Boolean);
+const visible=new Set(),mq=matchMedia('(prefers-reduced-motion: reduce)');
+const sync=()=>chapters.forEach(e=>e.dataset.botanicalActive=String(visible.has(e)&&!document.hidden&&!mq.matches&&hero.dataset.r8Paused!=='true'));
+const observer='IntersectionObserver'in window?new IntersectionObserver(entries=>{entries.forEach(e=>{if(e.isIntersecting)visible.add(e.target);else visible.delete(e.target)});sync()}):null;
+chapters.forEach(e=>{if(e.classList.contains('r8-botanical-chapter'))return;e.classList.add('r8-botanical-chapter');const edge=document.createElement('span');edge.className='r8-botanical-edge';edge.setAttribute('aria-hidden','true');e.prepend(edge);if(observer)observer.observe(e);else visible.add(e)});
+document.addEventListener('visibilitychange',sync);mq.addEventListener?.('change',sync);new MutationObserver(sync).observe(hero,{attributes:true,attributeFilter:['data-r8-paused']});sync();
+const products=[...document.querySelectorAll('#art-catalogue #ac-compare .ac-product')];
+const signature=products.filter(e=>{const name=e.querySelector('h2,h3,h4,.ac-name,.ac-brand');return /^aesoap\b/i.test((name?.textContent||e.textContent).trim())});
+if(signature.length===1){const card=signature[0];card.classList.add('r8-signature');const note=document.createElement('p');note.className='r8-signature-note';note.textContent='Our concept hand wash';card.append(note)}
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();
+</script>"""
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1
+p.write_text(s.replace('</body>',botanical+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),botanical_revision='r8-botanical-luxury-candidate')
+r.write_text(json.dumps(m,indent=2)+'\n')
+# Extend existing browser gate, including motion preference and product uniqueness.
+q=qa.read_text(encoding='utf-8')
+gate="""   assert page.locator('#art-catalogue #ac-compare .r8-signature').count()==1
+   assert page.locator('#art-catalogue #ac-compare .r8-signature-note').inner_text()=='Our concept hand wash'
+   assert page.locator('#intro.r8-botanical-chapter > .r8-botanical-edge').count()==1
+   assert page.locator('#wl-11.r8-botanical-chapter > .r8-botanical-edge').count()==1
+   assert page.locator('#parody.r8-botanical-chapter > .r8-botanical-edge').evaluate("(e)=>getComputedStyle(e).pointerEvents")=='none'
+   page.locator('#intro').scroll_into_view_if_needed()
+   page.wait_for_function("()=>document.getElementById('intro').dataset.botanicalActive==='true'")
+   hero.scroll_into_view_if_needed()
+"""
+assert q.count(anchor)==1
+q=q.replace(anchor,gate+anchor)
+reduced="   assert not errors,errors"
+assert q.count(reduced)==1
+q=q.replace(reduced,"   assert page.locator('#intro > .r8-botanical-edge').evaluate(\"(e)=>getComputedStyle(e, '::before').animationName\")=='none'\n"+reduced)
+qa.write_text(q,encoding='utf-8')
