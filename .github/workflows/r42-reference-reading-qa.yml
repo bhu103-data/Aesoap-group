@@ -6,7 +6,7 @@ permissions:
   contents: read
 jobs:
   build:
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/codex/r39-fullsite-header-photo-integration'
+    if: github.ref == 'refs/heads/candidate/r42-reference-reading-fullsite'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
