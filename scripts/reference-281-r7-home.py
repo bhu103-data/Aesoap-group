@@ -2855,7 +2855,7 @@ campaign_scale=r"""<style id="r50-campaign-presentation-scale">
 #web-story #wl-4 .r21-panel-gallery .r21-panel img{display:block!important;width:100%!important;max-width:100%!important;height:auto!important;max-height:none!important;min-height:0!important;aspect-ratio:auto!important;object-fit:contain!important;object-position:center!important;margin:0!important;padding:0!important;filter:none!important;transform:none!important}
 #web-story #wl-4 .r21-panel-gallery .r21-panel figcaption{color:#292823!important;padding-top:10px!important;margin-top:0!important;line-height:1.45!important}
 #web-story #wl-4 .r21-panel-gallery .r21-panel :is(figcaption,figcaption *,h3,h4,p,ul,li){color:#292823!important;text-shadow:none!important;opacity:1!important;border-top-color:#c8c1b5!important}
-@media(max-width:699px){#web-story #wl-4 .r21-panel-gallery{grid-template-columns:minmax(0,1fr)!important;gap:14px!important}#web-story #wl-4 .r21-panel-gallery .r21-panel{padding:10px!important}}
+@media(max-width:699px), (hover:none) and (pointer:coarse) and (max-height:500px){#web-story #wl-4 .r21-panel-gallery{grid-template-columns:minmax(0,1fr)!important;gap:14px!important}#web-story #wl-4 .r21-panel-gallery .r21-panel{padding:10px!important}}
 </style>"""
 s=p.read_text(encoding='utf-8')
 assert s.count('</body>')==1
@@ -2882,7 +2882,7 @@ checks="""   exhibition=page.locator('#wl-4 .r21-panel-gallery')
     assert card.evaluate("e=>e.scrollWidth<=e.clientWidth+2"),geometry
     print('R51 white original campaign exhibit:',w,geometry,flush=True)
    grid=exhibition.evaluate('''e=>[...e.querySelectorAll('.r21-panel')].map(c=>{const r=c.getBoundingClientRect();return [r.left,r.top,r.right,r.bottom]})''')
-   if w>=700:
+   if not page.evaluate("()=>matchMedia('(max-width:699px), (hover:none) and (pointer:coarse) and (max-height:500px)').matches"):
     assert len(set(round(r[1]) for r in grid))==1 and grid[0][2]<=grid[1][0]+1 and grid[1][2]<=grid[2][0]+1,grid
    else:
     assert grid[0][3]<=grid[1][1]+1 and grid[1][3]<=grid[2][1]+1,grid
@@ -3136,3 +3136,114 @@ checks="""   assert page.evaluate("()=>!(/Minji\\\\s+Kim/i.test(document.body.in
 q=q.replace(anchor,checks+anchor)
 compile(q,str(qa),'exec')
 qa.write_text(q,encoding='utf-8')
+
+
+# R40 smooth-browsing gate: sample actual painted scroll-frame intervals
+# during short traversals of three representative sections with effects
+# enabled. Conservative CI floor, not a promise of device-specific 60fps.
+assert sha(p)==m['index_sha256']
+s=p.read_text(encoding='utf-8')
+smooth_css="""<style id="r40-scroll-performance">
+/* Avoid costly offscreen filter layers while retaining the approved image. */
+#web-story .ac-hero:not([data-r7-active=true]) .r7-frame *,
+#web-story .r20-reading-study:not(.r20-reading-active) .r22-page,
+#web-story .r20-reading-study:not(.r20-reading-active) .r22-candle-light{animation-play-state:paused!important}
+/* R45: measured R42 bottleneck: three >1.2M pixel filtered/ blended
+   surfaces and 20px sticky backdrop blur. Use the already-lit original
+   photographic plate during desktop scroll; retain the full optical
+   composition on idle and do not touch media or interactive controls. */
+@media(min-width:1050px){
+html[data-aesoap-scrolling=true] body.delivery-v77.web-first:not(.vdeck-on)>header{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:#faf9f6!important}
+html[data-aesoap-scrolling=true] #web-story #art-catalogue .r8-scene #window-light,
+html[data-aesoap-scrolling=true] #web-story #art-catalogue .r8-scene .r24-reader-receiver,
+html[data-aesoap-scrolling=true] #web-story #art-catalogue .ac-hero .ac-photo-shadow{display:none!important}
+html[data-aesoap-scrolling=true] #web-story #art-catalogue .r8-scene #candle-sources{mix-blend-mode:normal!important}
+html[data-aesoap-scrolling=true] #web-story #art-catalogue .r8-scene #r9-insect{filter:none!important}
+}
+/* Keep the currently painted composition while scrolling; resume only
+   decorative motion after a short idle interval. Video, navigation and
+   functional controls are not affected. */
+html[data-aesoap-scrolling=true] #web-story #art-catalogue .r7-frame,
+html[data-aesoap-scrolling=true] #web-story #art-catalogue .r7-frame *,
+html[data-aesoap-scrolling=true] #web-story #art-catalogue .r7-frame::before,
+html[data-aesoap-scrolling=true] #web-story #art-catalogue .r7-frame::after,
+html[data-aesoap-scrolling=true] #web-story #art-catalogue .ac-photo-shadow,
+html[data-aesoap-scrolling=true] #web-story #art-catalogue .ac-photo-shadow::before,
+html[data-aesoap-scrolling=true] #web-story #art-catalogue .ac-photo-shadow::after,
+html[data-aesoap-scrolling=true] #web-story .r11-leaf-shadow::before,
+html[data-aesoap-scrolling=true] #web-story .r20-reading-study *,
+html[data-aesoap-scrolling=true] #web-story #site-opening .v150-stage,
+html[data-aesoap-scrolling=true] #web-story #intro .r47-photo-shadow>span,
+html[data-aesoap-scrolling=true] #web-story #site-opening .v150-stage *{animation-play-state:paused!important}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}}
+</style><script id="r41-scroll-idle-budget">
+(()=>{'use strict';const root=document.documentElement;let timer=0;function settle(){if(timer)clearTimeout(timer);timer=0;if(root.dataset.aesoapScrolling==='true'){delete root.dataset.aesoapScrolling;window.dispatchEvent(new Event('aesoap-scroll-settled'))}}function scrolling(){if(root.dataset.aesoapScrolling!=='true')root.dataset.aesoapScrolling='true';if(timer)clearTimeout(timer);timer=setTimeout(settle,180)}window.addEventListener('scroll',scrolling,{passive:true});window.addEventListener('pagehide',settle);window.addEventListener('pageshow',settle);})();
+</script>"""
+assert s.count('</body>')==1
+p.write_text(s.replace('</body>',smooth_css+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),scroll_performance_revision='r55-warm-white-optical-scroll-budget')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks='''   perf=[]
+   for cid in ['ac-home','site-opening','intro','ac-library']:
+    section=page.locator('#'+cid)
+    section.evaluate("(e)=>e.scrollIntoView({block:'start',behavior:'instant'})")
+    sample=page.evaluate("""async(id)=>{const e=document.getElementById(id),root=document.scrollingElement,origin=root.scrollTop,distance=Math.min(760,Math.max(150,root.scrollHeight-innerHeight-origin)),frames=[],tasks=[];let pausedFrames=0,opticalState=null,observer=null;if(window.PerformanceObserver&&PerformanceObserver.supportedEntryTypes?.includes('longtask')){observer=new PerformanceObserver(l=>tasks.push(...l.getEntries().map(x=>x.duration)));observer.observe({entryTypes:['longtask']})}await new Promise(resolve=>{let start=null,last=null;function step(now){if(start===null){start=now;last=now;requestAnimationFrame(step);return}const t=now-start;frames.push(now-last);if(document.documentElement.dataset.aesoapScrolling==='true'){pausedFrames++;if(opticalState===null&&innerWidth>=1050&&id==='ac-home'){const d=selector=>getComputedStyle(document.querySelector(selector)).display;opticalState={header:getComputedStyle(document.querySelector('body > header')).backdropFilter,window:d('#window-light'),receiver:d('.r24-reader-receiver'),shadow:d('.ac-photo-shadow'),headerBackground:getComputedStyle(document.querySelector('body > header')).backgroundColor,photo:document.querySelector('.r7-frame .ac-concept-scene').naturalWidth}}}last=now;window.scrollTo({top:origin+distance*Math.min(1,t/1250),behavior:'instant'});if(t<1250)requestAnimationFrame(step);else resolve()}requestAnimationFrame(step)});if(observer){tasks.push(...observer.takeRecords().map(x=>x.duration));observer.disconnect()}const sorted=frames.slice().sort((a,b)=>a-b);return {section:id,samples:frames.length,p50:sorted[Math.floor((sorted.length-1)*.5)],p95:sorted[Math.floor((sorted.length-1)*.95)],max:Math.max(...frames),slow:frames.filter(x=>x>50).length,pausedFrames,opticalState,longTasks:tasks,scrollDistance:root.scrollTop-origin}}""",cid)
+    assert sample['samples']>=25 and sample['p95']<=50 and sample['slow']<=max(3,int(sample['samples']*.12)),(w,sample)
+    assert sample['scrollDistance']>=100 and max(sample['longTasks'] or [0])<=300,(w,sample)
+    assert sample['pausedFrames']>=sample['samples']-4,(w,sample)
+    page.wait_for_function("()=>document.documentElement.dataset.aesoapScrolling!=='true'",timeout=3000)
+    if w>=1050 and cid=='ac-home':
+     state=sample['opticalState']
+     assert state and state['header']=='none' and state['headerBackground']=='rgb(250, 249, 246)' and all(state[key]=='none' for key in ['window','receiver','shadow']) and state['photo']>=1600,state
+     assert page.locator('#window-light').evaluate("(e)=>getComputedStyle(e).display")!='none'
+     assert page.locator('.r24-reader-receiver').evaluate("(e)=>getComputedStyle(e).display")!='none'
+     assert page.locator('.ac-photo-shadow').first.evaluate("(e)=>getComputedStyle(e).display")!='none'
+
+    perf.append(sample)
+    print('R40 actual scroll frame budget:',w,json.dumps(sample),flush=True)
+   data['scroll_frame_budget']=perf
+'''
+q=q.replace(anchor,checks+anchor)
+qa.write_text(q,encoding='utf-8')
+
+
+
+# R43: wait for real scroll delivery and actual decorative motion recovery.
+# A scroll event can arrive a frame after scrollIntoView returns, so do
+# not treat the absence of the flag in that instant as proof of recovery.
+assert sha(p)==m['index_sha256']
+q=qa.read_text(encoding='utf-8')
+lines=q.splitlines(keepends=True)
+out=[]
+settles=0
+recoveries=0
+for line in lines:
+ if line.lstrip().startswith('#'):
+  out.append(line);continue
+ indent=line[:len(line)-len(line.lstrip())]
+ # Preserve all original assertions; add a bounded real-style wait before
+ # any direct assertion of an actively playing decorative animation.
+ match=re.match(r"""^(\s*)assert (.+?)\.evaluate\((["'])(.*?)\3\)\s*==\s*(["'])running\5\s*$""",line.rstrip('\n'))
+ if match and 'animationPlayState' in match.group(4):
+  locator=match.group(2)
+  out.append(indent+'from playwright.sync_api import expect\n')
+  out.append(indent+'expect('+locator+').to_have_css("animation-play-state","running",timeout=5000)\n')
+  recoveries+=1
+ out.append(line)
+ if ('.scroll_into_view_if_needed()' in line or ('scrollIntoView(' in line and '.evaluate(' in line)) and line.strip().endswith(')'):
+  # The cold-entry checks use fresh, after the earlier page is closed.
+  # Apply the wait to the actual page owning the scrolled locator.
+  owner='fresh' if 'fresh.locator(' in line else 'page'
+  out.append(indent+owner+'.evaluate("()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))")\n')
+  out.append(indent+owner+'.wait_for_function("()=>document.documentElement.dataset.aesoapScrolling!==\\x27true\\x27",timeout=5000)\n')
+  settles+=1
+assert settles>=10 and recoveries>=4,(settles,recoveries)
+q=''.join(out)
+qa.write_text(q,encoding='utf-8')
+compile(q,str(qa),'exec')
+m.update(scroll_lifecycle_qa_revision='r52-page-owned-motion-recovery')
+r.write_text(json.dumps(m,indent=2)+'\n')
