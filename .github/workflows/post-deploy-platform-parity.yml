@@ -151,6 +151,11 @@ jobs:
           m=json.load(urllib.request.urlopen(req(base+'release.json'),timeout=30))
           raw=urllib.request.urlopen(req(base),timeout=30).read()
           assert hashlib.sha256(raw).hexdigest()==m['index_sha256']==os.environ['EXPECTED_INDEX_SHA'],'Release changed during simulator capture; retest against latest deployed hash'
+          from pathlib import Path
+          evidence=Path('platform-evidence/ios-simulator.json')
+          record=json.loads(evidence.read_text())
+          record.update(index_sha256=m['index_sha256'],http_hash_verified_separately=True)
+          evidence.write_text(json.dumps(record,indent=2))
           print('Native iOS Safari screenshots captured. Visual review required; HTTP hash verified separately, not in Safari itself.')
           PY
       - uses: actions/upload-artifact@v4
@@ -216,3 +221,76 @@ jobs:
           path: safari-evidence/
           retention-days: 3
           if-no-files-found: ignore
+
+  exact-release-sync:
+    needs: [snapshot, browser, ios-safari-simulator, native-safari]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      EXPECTED_INDEX_SHA: ${{ needs.snapshot.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          path: sync-evidence
+      - name: Require matching evidence for all platform profiles
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json,os,re
+          from pathlib import Path
+          root=Path('sync-evidence')
+          expected=os.environ['EXPECTED_INDEX_SHA']
+          assert re.fullmatch('[a-f0-9]{64}',expected)
+          def read(path):
+              return json.loads((root/path).read_text())
+          manifest=read('public-release-snapshot/manifest.json')
+          assert manifest['index_sha256']==expected
+          profiles={
+              'macos-15':('mac',{'mac-webkit-1440','mac-webkit-1280','mac-chrome'}),
+              'macos-15-intel':('mac',{'mac-webkit-1440','mac-webkit-1280','mac-chrome'}),
+              'windows-latest':('windows',{'windows-chrome'}),
+              'ubuntu-24.04':('mobile',{'ipad-webkit','ipad-landscape-webkit','iphone-se-webkit','iphone-webkit','iphone-large-webkit','iphone-landscape-webkit','android-chromium'})
+          }
+          all_results=[]
+          for runner,(mode,required) in profiles.items():
+              folder=Path('browser-evidence-'+runner)
+              records=read(folder/(mode+'.json'))
+              actual={r['profile'] for r in records}
+              assert required<=actual and len(actual)==len(records),(runner,required,actual)
+              for r in records:
+                  assert r['index_sha256']==expected and r['fresh_refresh_legacy_cart']=='passed',(runner,r)
+                  if mode=='mac':
+                      assert r['actual_mac_os'],(runner,r)
+                      arch=r['arch'].lower()
+                      assert arch in ({'arm64','aarch64'} if runner=='macos-15' else {'x86_64','amd64'}),(runner,arch)
+                  for state in ('fresh','refresh','legacy'):
+                      g=read(folder/(r['profile']+'-'+state+'-image-proportions.json'))
+                      assert g['index_sha256']==expected and g['profile']==r['profile'] and g['state']==state,(runner,g)
+                      if manifest.get('image_proportion_revision'):
+                          assert len(g['html_images'])>10 and not g['distortion_or_decode_issues'],(runner,r['profile'],state)
+                      if manifest.get('campaign_detail_revision'):
+                          d=read(folder/(r['profile']+'-'+state+'-campaign-detail.json'))
+                          assert d['index_sha256']==expected and len(d['details'])==6 and all(v['passed'] for v in d['details']),(runner,r['profile'],state)
+                  all_results.append({'runner':runner,**r})
+          ios=read('native-ios-safari-simulator-evidence/ios-simulator.json')
+          assert ios['index_sha256']==expected and ios['http_hash_verified_separately'] and not ios['physical_iphone']
+          assert len(list((root/'native-ios-safari-simulator-evidence').glob('ios-safari-*.png')))>=5
+          safari=read('native-safari-evidence/results.json')
+          assert safari['expected_index_sha256']==expected and safari['passed'] and len(safari['checks'])==6
+          assert all(not v['overflow'] and len(v['images'])==3 and all(i['fit']=='contain' for i in v['images']) for v in safari['checks'])
+          summary={'index_sha256':expected,'browser_profiles':all_results,'native_safari':safari,'ios_simulator':ios,'physical_user_devices_verified':False,'visual_review_still_required':True}
+          Path('sync-result.json').write_text(json.dumps(summary,indent=2))
+          print('Matched browser profiles:',len(all_results),'plus hosted native Safari and iOS simulator evidence')
+          PY
+      - name: Recheck current public SHA across all six user agents
+        run: python scripts/verify-live-all-platforms.py snapshot
+      - name: Publish same-release evidence summary
+        uses: actions/upload-artifact@v4
+        with:
+          name: exact-platform-sync-summary
+          path: sync-result.json
+          retention-days: 7
