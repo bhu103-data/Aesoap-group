@@ -146,9 +146,9 @@ function init(){
  dlg.innerHTML='<button type="button" class="r8-close" aria-label="Close bag">×</button><h2 id="r8-bag-title">Your bag</h2><p class="r8-empty">Your bag is empty.</p><div class="r8-bag-row" hidden><strong>Aesoap Hand Wash — concept</strong><div class="r8-quantity"><button type="button" class="r8-minus" aria-label="Decrease quantity">−</button><span class="r8-qty" aria-live="polite">0</span><button type="button" class="r8-plus" aria-label="Increase quantity">+</button></div></div><p class="r8-note">Classroom concept demonstration. No real orders, payments or personal information.</p><button type="button" class="r8-demo" hidden>Complete demo</button><p class="r8-status" role="status"></p>';
  document.body.append(dlg);
  const q=s=>dlg.querySelector(s),open=actions.querySelector('.r8-bag-trigger');let qty=0,previous=null;
- function render(){actions.querySelector('.r8-count').textContent=String(qty);q('.r8-qty').textContent=String(qty);q('.r8-empty').hidden=qty!==0;q('.r8-bag-row').hidden=qty===0;q('.r8-demo').hidden=qty===0}
- function show(){previous=document.activeElement;q('.r8-status').textContent='';render();if(!dlg.open)dlg.showModal()}
- open.addEventListener('click',show);add.addEventListener('click',()=>{qty++;show()});q('.r8-close').addEventListener('click',()=>dlg.close());
+ function render(){actions.querySelector('.r8-count').textContent=String(qty);document.querySelectorAll('[data-aesoap-bag-count]').forEach(e=>e.textContent=String(qty));q('.r8-qty').textContent=String(qty);q('.r8-empty').hidden=qty!==0;q('.r8-bag-row').hidden=qty===0;q('.r8-demo').hidden=qty===0}
+ function show(trigger){previous=trigger instanceof HTMLElement?trigger:document.activeElement;q('.r8-status').textContent='';render();if(!dlg.open)dlg.showModal()}
+ open.addEventListener('click',()=>show(open));add.addEventListener('click',()=>{qty++;show(add)});document.addEventListener('click',e=>{const t=e.target.closest?.('[data-aesoap-global-bag],[data-aesoap-global-add]');if(!t)return;e.preventDefault();if(t.hasAttribute('data-aesoap-global-add'))qty++;const product=t.closest('#r12-product-dialog');if(product?.open){product.close();show(document.querySelector('.r12-detail-trigger'))}else show(t)});q('.r8-close').addEventListener('click',()=>dlg.close());
  q('.r8-plus').addEventListener('click',()=>{qty++;render()});q('.r8-minus').addEventListener('click',()=>{qty=Math.max(0,qty-1);render();if(!qty)q('.r8-close').focus()});
  q('.r8-demo').addEventListener('click',()=>{q('.r8-status').textContent='Demo complete. No order was placed.'});
  dlg.addEventListener('close',()=>previous?.focus());
@@ -1233,4 +1233,88 @@ gate="""   hero.scroll_into_view_if_needed()
    hero.scroll_into_view_if_needed()
 """
 q=q.replace(anchor,gate+anchor)
+qa.write_text(q,encoding='utf-8')
+
+
+# R22: shared premium shopping shell. Reuse R8's single demo bag and
+# original product detail; no duplicate cart state or real account/payment.
+assert m['reading_motion_revision']=='281-r20-candle-candidate' and sha(p)==m['index_sha256']
+shopping=r"""<style id="r22-global-shopping">
+body.delivery-v77.web-first:not(.vdeck-on)>header{flex-wrap:wrap!important;gap:4px 14px!important;align-items:center!important}
+body.delivery-v77.web-first:not(.vdeck-on)>header.r22-pin{position:sticky!important;top:0;z-index:1000}
+body.delivery-v77.web-first:not(.vdeck-on)>header>.r22-global-tools{display:flex;align-items:center;justify-content:flex-end;gap:4px;flex:0 0 auto;margin-left:auto;max-width:100%;min-width:0}
+.r22-global-tools .r22-control{box-sizing:border-box;min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:6px 9px;border:1px solid #cdbb8d55;background:transparent;color:#f5e8ce!important;font:500 11px/1.25 system-ui,sans-serif;text-decoration:none;white-space:nowrap;border-radius:0;cursor:pointer}
+.r22-global-tools .r22-control svg{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.45;stroke-linecap:round;stroke-linejoin:round}
+.r22-global-tools .r22-control:is(:hover,:focus-visible){background:#515a3d;border-color:#a8a880}
+.r22-global-tools .r22-control:focus-visible,#r22-account-dialog button:focus-visible,#r12-product-dialog .r22-detail-add:focus-visible{outline:2px solid #d4b36c;outline-offset:2px}
+.r22-global-tools .r22-count{font-variant-numeric:tabular-nums;min-width:13px;text-align:center}
+#r12-product-dialog .r22-detail-add,#art-catalogue .r22-final-shop{display:inline-flex;min-height:44px;align-items:center;justify-content:center;box-sizing:border-box;padding:10px 16px;margin:0 8px 8px 0;background:#414b34;border:1px solid #414b34;color:#fff4df!important;font:400 14px/1.4 Georgia,serif;text-decoration:none;cursor:pointer}
+#r12-product-dialog .r22-detail-add:hover,#art-catalogue .r22-final-shop:hover{background:#535e44}
+#r22-account-dialog{box-sizing:border-box;width:min(440px,calc(100% - 28px));padding:clamp(20px,4vw,34px);max-height:calc(100% - 28px);overflow:auto;color:#352c1e;background:#f1e5cd;border:1px solid #a89675}
+#r22-account-dialog::backdrop{background:#211b13b8}
+#r22-account-dialog h2{font:400 30px/1.25 Georgia,serif;margin:0 0 12px}
+#r22-account-dialog p{font:14px/1.65 system-ui,sans-serif;margin:0 0 20px}
+#r22-account-dialog button{background:#414b34;border:1px solid #414b34;color:#fff4df;min-height:44px;padding:8px 18px;cursor:pointer}
+html:has(body.delivery-v77.web-first:not(.vdeck-on)){scroll-padding-top:var(--r22-header-height,144px)!important}
+@media(max-width:1049px) and (min-width:600px){body.delivery-v77.web-first:not(.vdeck-on)>header>.r22-global-tools{flex:0 0 auto;gap:4px}}
+@media(max-width:599px){body.delivery-v77.web-first:not(.vdeck-on)>header>.r22-global-tools{order:1;gap:3px;margin-left:auto}body.delivery-v77.web-first:not(.vdeck-on)>header>nav{order:2}.r22-global-tools .r22-control{padding:6px;min-width:44px}.r22-global-tools .r22-account-label{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}.r22-global-tools .r22-control svg{width:16px;height:16px}}
+</style><script id="r22-global-shopping-js">
+(()=>{'use strict';function init(){
+ const header=document.querySelector('body > header'),root=document.getElementById('art-catalogue'),bag=document.getElementById('r8-bag-dialog'),detail=document.getElementById('r12-product-dialog');
+ if(!header||!root||!bag||!detail||header.querySelector('.r22-global-tools'))return;
+ const tools=document.createElement('div');tools.className='r22-global-tools';tools.setAttribute('role','group');tools.setAttribute('aria-label','Shop and account demonstration');
+ tools.innerHTML='<a class="r22-control r22-shop" href="#ac-compare"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="8" width="14" height="12" rx="1"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>Shop</a><button type="button" class="r22-control r22-account" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.4"/><path d="M5 20v-2a7 7 0 0 1 14 0v2"/></svg><span class="r22-account-label">Account</span></button><button type="button" class="r22-control r22-bag" data-aesoap-global-bag aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16l-1 13H5L4 8Z"/><path d="M8 10V6a4 4 0 0 1 8 0v4"/></svg>Bag <span class="r22-count" data-aesoap-bag-count aria-live="polite">0</span></button>';
+ header.append(tools);const position=getComputedStyle(header).position;if(position!=='fixed'&&position!=='sticky')header.classList.add('r22-pin');
+ tools.querySelector('[data-aesoap-bag-count]').textContent=root.querySelector('.r8-count').textContent;
+ const size=()=>document.documentElement.style.setProperty('--r22-header-height',Math.ceil(header.getBoundingClientRect().height+12)+'px');size();if('ResizeObserver'in window)new ResizeObserver(size).observe(header);
+ const button=tools.querySelector('.r22-account'),account=document.createElement('dialog');account.id='r22-account-dialog';account.setAttribute('aria-labelledby','r22-account-title');account.innerHTML='<h2 id="r22-account-title">Your account</h2><p>This is a classroom concept. No real account is created, and no personal information is collected.</p><button type="button" class="r22-account-close">Return to the website</button>';document.body.append(account);button.addEventListener('click',()=>account.showModal());account.querySelector('button').addEventListener('click',()=>account.close());account.addEventListener('close',()=>button.focus());
+ const buy=document.createElement('button');buy.type='button';buy.className='r22-detail-add';buy.setAttribute('data-aesoap-global-add','');buy.textContent='Add to demo bag';detail.querySelector('.r12-done').before(buy);
+ const final=root.querySelector('#ac-finale .ac-bandcopy');if(final){const a=document.createElement('a');a.href='#ac-compare';a.className='r22-final-shop';a.textContent='Explore hand washes';final.append(a)}
+ }if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();})();
+</script>"""
+s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
+p.write_text(s.replace('</body>',shopping+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),global_shopping_revision='281-r25-integrated-candidate')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
+assert q.count(anchor)==1
+checks="""   tools=page.locator('body > header > .r22-global-tools')
+   assert tools.count()==1
+   assert page.locator('#r8-bag-dialog').count()==1
+   assert tools.locator('.r22-control').count()==3
+   assert all(x>=44 for x in tools.locator('.r22-control').evaluate_all('(e)=>e.map(n=>n.getBoundingClientRect().height)'))
+   assert tools.evaluate('(e)=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1}')
+   original_qty=int(hero.locator('.r8-count').inner_text())
+   assert tools.locator('.r22-count').inner_text()==str(original_qty)
+   for section in ['#intro','#ac-library','#wl-11']:
+    page.locator(section).scroll_into_view_if_needed()
+    assert tools.locator('.r22-bag').evaluate('(e)=>{const r=e.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight}')
+    tools.locator('.r22-bag').click()
+    bag=page.locator('#r8-bag-dialog')
+    assert bag.is_visible() and bag.locator('.r8-qty').inner_text()==str(original_qty)
+    bag.locator('.r8-close').click()
+    assert tools.locator('.r22-bag').evaluate('(e)=>document.activeElement===e')
+   tools.locator('.r22-account').click()
+   account=page.locator('#r22-account-dialog')
+   assert account.is_visible() and account.locator('input,form').count()==0
+   account.locator('.r22-account-close').click()
+   assert not account.is_visible()
+   tools.locator('.r22-shop').click()
+   assert page.locator('#ac-compare').is_visible()
+   page.locator('.r12-detail-trigger').click()
+   detail=page.locator('#r12-product-dialog')
+   detail.locator('.r22-detail-add').click()
+   assert not detail.is_visible() and bag.is_visible()
+   assert bag.locator('.r8-qty').inner_text()==str(original_qty+1)
+   assert hero.locator('.r8-count').inner_text()==tools.locator('.r22-count').inner_text()==str(original_qty+1)
+   bag.locator('.r8-minus').click()
+   assert tools.locator('.r22-count').inner_text()==str(original_qty)
+   bag.locator('.r8-close').click()
+   assert not page.evaluate('document.documentElement.scrollWidth>innerWidth+2')
+   hero.scroll_into_view_if_needed()
+   page.screenshot(path=f'qa-r6-{w}-r22-global-shop.png')
+"""
+q=q.replace(anchor,checks+anchor)
 qa.write_text(q,encoding='utf-8')
