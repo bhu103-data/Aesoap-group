@@ -227,7 +227,7 @@ jobs:
     if: always()
     needs: [snapshot, browser, ios-safari-simulator, native-macos-safari]
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 20
     env:
       EXPECTED_INDEX_SHA: ${{ needs.snapshot.outputs.sha }}
       SNAPSHOT_RESULT: ${{ needs.snapshot.result }}
@@ -252,6 +252,59 @@ jobs:
           PY
       - id: final_snapshot
         run: python scripts/verify-live-all-platforms.py snapshot
+      - uses: actions/download-artifact@v4
+        with:
+          name: public-release-snapshot
+          path: pinned-release
+      - name: Check the actual film and English captions across platform user agents
+        shell: bash
+        run: |
+          python - <<'PY'
+          import hashlib,json,os,re
+          from pathlib import Path
+          from urllib.request import Request,urlopen
+          from urllib.parse import urljoin
+          base='https://bhu103-data.github.io/Aesoap-group/'
+          pinned=json.loads(Path('pinned-release/manifest.json').read_text())
+          current=json.loads(Path('platform-evidence/manifest.json').read_text())
+          source=json.loads(Path('aesoap-release.json').read_text())
+          assert pinned['index_sha256']==current['index_sha256']==os.environ['EXPECTED_INDEX_SHA']
+          assert pinned['film']==current['film'] and pinned['film_sha256']==current['film_sha256']
+          assert pinned['audio_payload_unchanged'] is True and abs(pinned['film_duration']-48.55)<.001
+          agents={
+              'Mac Safari':'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15',
+              'Mac Chrome':'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+              'Windows Chrome':'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+              'iPad Safari':'Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1',
+              'iPhone Safari':'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1',
+              'Android Chrome':'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 Chrome/131.0.0.0 Mobile Safari/537.36'
+          }
+          records=[]
+          for platform,ua in agents.items():
+              for asset,digest in [(pinned['film'],pinned['film_sha256']),(source['caption'],source['caption_sha256'])]:
+                  assert re.fullmatch('[0-9a-f]{64}',digest)
+                  req=Request(urljoin(base,asset),headers={'User-Agent':ua,'Accept-Encoding':'identity','Cache-Control':'no-cache'})
+                  h=hashlib.sha256();size=0;cue_count=0
+                  with urlopen(req,timeout=60) as response:
+                      assert response.status==200
+                      if asset.endswith('.vtt'):
+                          raw=response.read();h.update(raw);size=len(raw);cue_count=raw.count(b'-->')
+                          assert cue_count==28
+                      else:
+                          for chunk in iter(lambda:response.read(1024*1024),b''):
+                              h.update(chunk);size+=len(chunk)
+                  assert size>0 and h.hexdigest()==digest,(platform,asset,h.hexdigest(),digest)
+                  records.append({'platform':platform,'asset':asset,'sha256':digest,'bytes':size,'caption_cues':cue_count})
+                  print(platform,asset,size,'exact bytes verified',flush=True)
+          Path('platform-evidence/media-sync.json').write_text(json.dumps(records,indent=2))
+          PY
+      - name: Recheck public index after media downloads
+        run: python scripts/verify-live-all-platforms.py snapshot
+      - uses: actions/upload-artifact@v4
+        with:
+          name: final-exact-sync-evidence
+          path: platform-evidence/
+          retention-days: 7
       - name: Record verified exact hash
         shell: bash
         run: |
