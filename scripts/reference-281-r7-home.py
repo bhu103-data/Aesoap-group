@@ -860,3 +860,80 @@ q=q.replace(old,"""   light=hero.locator('#daylight-beams')
    assert a!=b,(a,b)""")
 q=q.replace('qa-r11-{w}-','qa-r6-{w}-r11-').replace('qa-r10-{w}-','qa-r6-{w}-r10-')
 qa.write_text(q,encoding='utf-8')
+
+
+
+# Premium native-resolution editorial assets, from the already approved
+# photographic plate. Crop at source pixel resolution; never interpolate.
+# Historical campaign photos are kept unchanged and sized as evidence plates.
+assert sha(p)==m['index_sha256']
+native_crops={
+ 'native-product-ritual.webp':'530:690:1010:190',
+ 'native-label-detail.webp':'360:310:1030:455',
+ 'native-pump-detail.webp':'400:280:1000:185',
+}
+for name,crop in native_crops.items():
+ target=site/'media'/name
+ subprocess.run(['ffmpeg','-hide_banner','-loglevel','error','-y','-i',str(asset),'-vf','crop='+crop,'-frames:v','1','-c:v','libwebp','-quality','95',str(target)],check=True)
+ assert target.stat().st_size>2000
+s=p.read_text(encoding='utf-8')
+swaps={'v24-handwash.jpg':'native-product-ritual.webp','v140-label.jpg':'native-label-detail.webp','v140-pump.jpg':'native-pump-detail.webp'}
+for old,new in swaps.items():
+ assert old in s,old
+ s=s.replace(old,new)
+# All existing photos remain in media, and original slides are untouched.
+# Narrow source photographs become small archival plates with clear margins,
+# instead of background-sized low-resolution decoration.
+sources={
+ 'e5c4bf2ca0d38e655dd8.jpg':(154,185),'3be01d9f591d4bb2ef14.jpg':(284,167),'be411f914dcb6084a72a.jpg':(146,209),
+ 'v24-care.jpg':(207,194),'v24-read.jpg':(211,194),'v24-share.jpg':(213,194),
+ '205db9f9eb2e873d885e.jpg':(489,512),'91a6dc0311bd20d8dfae.jpg':(446,560),'a15344b829d2a4998b56.jpg':(479,598),
+ 'v24-library.jpg':(504,377),'v24-atelier.jpg':(392,422),'d0a57f729c4f171d6e67.jpg':(596,451),'68ef01fa788f808569ae.jpg':(496,428)
+}
+assert all((site/'media'/n).is_file() for n in sources)
+css=[]
+for name,(w,h) in sources.items():
+ selector='#web-story :is(#wl-1,#wl-2,#wl-3,#wl-4,#wl-7,#wl-8,#wl-11,#audience,#reviews) img[src$="'+name+'"]'
+ css.append(selector+'{box-sizing:border-box;object-fit:contain!important;object-position:center!important;width:min(100%,'+str(w)+'px)!important;max-width:100%!important;height:auto!important;max-height:'+str(h)+'px!important;aspect-ratio:'+str(w)+'/'+str(h)+';margin-inline:auto!important;filter:none!important;transform:none!important}')
+premium="""<style id="reference-native-atelier">
+#web-story #art-catalogue #ac-craft .ac-gallery a{background:#e3d6bb!important;border:1px solid #b5a181!important;box-shadow:none!important}
+#web-story #art-catalogue #ac-craft .ac-gallery img[src*="native-"]{object-fit:contain!important;object-position:center!important;filter:none!important}
+#web-story #art-catalogue #ac-craft .ac-gallery span{background:linear-gradient(0deg,#30291fdf,#30291f99)!important;color:#fff1d6!important}
+#web-story :is(#wl-4,#wl-7) .visual-gallery figure{background:#eee5d2!important;box-shadow:none!important;border:1px solid #b9aa8e!important;border-radius:0!important;padding:clamp(12px,2vw,22px)!important}
+#web-story :is(#wl-4,#wl-7) .visual-gallery figcaption{line-height:1.5!important;overflow-wrap:anywhere}
+#web-story :is(#wl-1,#wl-11) img[src$="v24-library.jpg"]{background:#28251b!important}
+""" + ''.join(css) + """</style>"""
+assert s.count('</body>')==1
+p.write_text(s.replace('</body>',premium+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),native_atelier_revision='full-site-native-atelier-candidate',native_crops={name:sha(site/'media'/name) for name in native_crops})
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks='''   # Audit every currently rendered image, including art-catalogue and
+   # non-section components, and record actual painted scale for object-fit.
+   media_audit=page.evaluate(\"\"\"()=>Array.from(document.images).filter(i=>{const r=i.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(i).visibility!=='hidden'}).map(i=>{const r=i.getBoundingClientRect(),s=getComputedStyle(i),w=i.naturalWidth,h=i.naturalHeight,fit=s.objectFit,ratio=w&&h?(fit==='contain'?Math.min(r.width/w,r.height/h):fit==='cover'?Math.max(r.width/w,r.height/h):Math.max(r.width/w,r.height/h)):null;return {src:(i.currentSrc||i.src).startsWith('data:')?'inline image':i.currentSrc||i.src,chapter:i.closest('[id]')?.id||'',source:[w,h],box:[Math.round(r.width),Math.round(r.height)],fit,paintedScale:ratio,loaded:i.complete&&w>0}})\"\"\")
+   data['full_visible_media_audit']=media_audit
+   for selector,label in [('#ac-craft','craft'),('#ac-compare','comparison'),('#ac-library','library'),('#ac-finale','finale')]:
+    chapter=page.locator(selector)
+    assert chapter.count()==1 and chapter.is_visible(),label
+    chapter.scroll_into_view_if_needed()
+    chapter.screenshot(path=f'qa-native-{w}-{label}.png')
+   for file,expected in [('native-label-detail.webp',[360,310]),('native-pump-detail.webp',[400,280])]:
+    image=page.locator('#ac-craft img[src$='+json.dumps(file)+']').first
+    assert image.count()==1
+    image.evaluate("(i)=>i.loading='eager'")
+    image.evaluate("(i)=>i.decode()")
+    assert image.evaluate("(i)=>[i.naturalWidth,i.naturalHeight]")==expected
+   for cid in ['wl-4','wl-7']:
+    section=page.locator('#'+cid)
+    section.scroll_into_view_if_needed()
+    for image in section.locator('img').all():
+     image.evaluate("(i)=>i.loading='eager'")
+     image.evaluate("(i)=>i.decode()")
+     assert image.evaluate("(i)=>{const r=i.getBoundingClientRect();return r.width>0&&r.height>0&&r.width<=i.naturalWidth+1&&r.height<=i.naturalHeight+1}")
+    page.screenshot(path=f'qa-native-{w}-{cid}.png')
+'''
+q=q.replace(anchor,checks+anchor)
+qa.write_text(q,encoding='utf-8')
