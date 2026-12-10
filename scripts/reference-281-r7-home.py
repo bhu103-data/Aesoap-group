@@ -981,7 +981,10 @@ const figure=document.createElement('figure');figure.className='r20-reading-stud
 figure.innerHTML='<svg viewBox="420 430 640 400" role="img" aria-label="A woman reading by a softly glowing candle"><defs><radialGradient id="r20-study-candle"><stop stop-color="#ffd18c" stop-opacity=".27"/><stop offset=".45" stop-color="#eeb970" stop-opacity=".10"/><stop offset="1" stop-color="#eeb970" stop-opacity="0"/></radialGradient></defs><image href="media/home-reading-plate-r7.webp" width="1672" height="941"/><ellipse class="r20-reading-glow" cx="474" cy="753" rx="46" ry="55" fill="url(#r20-study-candle)" aria-hidden="true"/></svg><figcaption>A quiet moment for herself.</figcaption>';
 library.append(figure);
 const mq=matchMedia('(prefers-reduced-motion: reduce)');let visible=false;
-const sync=()=>figure.classList.toggle('r20-reading-active',visible&&!document.hidden&&!mq.matches&&document.documentElement.dataset.aesoapPageActive!=='false');
+const sync=()=>{const active=visible&&!document.hidden&&!mq.matches&&document.documentElement.dataset.aesoapPageActive!=='false';figure.classList.toggle('r20-reading-active',active);};
+new MutationObserver(sync).observe(document.documentElement,{attributes:true,attributeFilter:['data-aesoap-page-active']});
+new MutationObserver(sync).observe(figure,{childList:true,subtree:true});
+window.addEventListener('pageshow',sync);
 if('IntersectionObserver'in window)new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;sync()},{threshold:.02}).observe(figure);else visible=true;
 document.addEventListener('visibilitychange',sync);mq.addEventListener?.('change',sync);new MutationObserver(sync).observe(hero,{attributes:true,attributeFilter:['data-r8-paused']});sync();
 }if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();})();
@@ -1596,4 +1599,48 @@ checks='''   craft=page.locator('#art-catalogue #ac-craft')
     panel.screenshot(path=f'qa-r6-{w}-asset-audit-{cid}.png')
 '''
 q=q.replace(anchor,checks+anchor)
+qa.write_text(q,encoding='utf-8')
+
+
+# R31: one responsive release for desktop, tablet and mobile, with explicit
+# same-release content parity and legacy-link convergence.
+assert sha(p)==m['index_sha256']
+sync_marker=r"""<script id="r31-unified-responsive-release">
+(()=>{'use strict';function sync(){const marker=document.querySelector('meta[name="aesoap-home-revision"]');if(!marker)return;const revision=marker.content,u=new URL(location.href);if(u.searchParams.get('release')!==revision){u.searchParams.set('release',revision);history.replaceState(history.state,'',u.pathname+u.search+u.hash)}document.documentElement.dataset.aesoapRelease=revision}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',sync,{once:true});else sync();window.addEventListener('pageshow',sync);})();
+</script>"""
+s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
+p.write_text(s.replace('</body>',sync_marker+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),responsive_sync_revision='281-r31-candidate',responsive_profiles=['desktop','tablet','phone'])
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks="""   # Compare semantic content, not pixel-identical responsive layouts.
+   parity=page.evaluate('''()=>{const path=x=>new URL(x,location.href).pathname;const h=document.querySelector('meta[name=aesoap-home-revision]').content;const nodes=[...new Set(document.querySelectorAll('main section[id],#web-story section[id],#art-catalogue section[id]'))].filter(e=>e.getBoundingClientRect().height>0&&getComputedStyle(e).visibility!=='hidden'&&getComputedStyle(e).display!=='none');const film=document.querySelector('#parody .vd-film video');return {revision:h,urlRevision:new URL(location.href).searchParams.get('release'),rootRevision:document.documentElement.dataset.aesoapRelease,sections:nodes.map(e=>[e.id,e.querySelector('h1,h2,h3')?.textContent?.trim()||'']),panels:['wl-4','wl-5','wl-7'].map(id=>[id,...Array.from(document.querySelectorAll('#'+id+' .r21-panel-gallery img')).map(i=>[path(i.currentSrc||i.src),i.alt])]),products:[...document.querySelectorAll('.ac-exhibition .ac-product')].map(e=>e.textContent.trim().replace(/\\s+/g,' ')),nav:[...document.querySelectorAll('body>header nav a')].map(a=>[a.hash,a.textContent.trim()]),film:path(film.currentSrc||film.src||film.querySelector('source').src),captions:[...film.querySelectorAll('track')].map(t=>path(t.src)),templates:document.querySelectorAll('template[id^=wl-original]').length,features:[...['.r22-global-tools','.r22-page','.r22-candle-light','#r9-insect','.r21-panel-gallery','#r12-product-dialog','#r8-bag-dialog'].map(s=>[s,document.querySelectorAll(s).length])],decorative:window.__aesoapDecorativeAudit.remaining()}}''')
+   assert parity['revision']==parity['urlRevision']==parity['rootRevision'],parity
+   assert parity['decorative']==[] and parity['templates']==11 and len(parity['products'])==5,parity
+   assert [len(x)-1 for x in parity['panels']]==[3,2,3],parity
+   data['responsive_parity']=parity
+   print('R31 three-device parity:',w,json.dumps(parity,ensure_ascii=False),flush=True)
+"""
+q=q.replace(anchor,checks+anchor)
+end="  browser.close()"
+assert q.count(end)==1
+compare="""  assert len(out)==3 and [x['width'] for x in out]==[1440,768,390]
+  signature=out[0]['responsive_parity']
+  for device in out[1:]:
+   actual=device['responsive_parity']
+   assert actual==signature,{'width':device['width'],'different':[k for k in signature if actual.get(k)!=signature[k]]}
+  # Test old deep links without losing their destination or tracking.
+  for width,height in [(1440,900),(768,1024),(390,844)]:
+   old=browser.new_page(viewport={'width':width,'height':height})
+   old.goto(base+'?release=281-r1&utm_source=sync#wl-4',wait_until='load')
+   old.wait_for_function("(rev)=>document.documentElement.dataset.aesoapRelease===rev&&new URLSearchParams(location.search).get('release')===rev",arg=signature['revision'])
+   assert old.evaluate("()=>location.hash==='#wl-4'&&new URLSearchParams(location.search).get('utm_source')==='sync'")
+   assert old.locator('#wl-4 .r21-panel-gallery').count()==1
+   old.close()
+  print('R31 identical semantic content and legacy-link convergence across all three viewports',flush=True)
+"""
+q=q.replace(end,compare+end)
 qa.write_text(q,encoding='utf-8')
