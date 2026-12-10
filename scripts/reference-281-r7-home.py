@@ -3107,3 +3107,32 @@ checks="""   palette=page.evaluate("()=>{const ids=['site-opening','intro','comp
 q=q.replace(anchor,checks+anchor)
 compile(q,str(qa),'exec')
 qa.write_text(q,encoding='utf-8')
+
+
+
+# Correct the presenter name requested by the user across the assembled
+# website, including stored templates, speaker metadata and runtime copy.
+# Keep the original archived release bytes, film, captions and layouts intact.
+assert sha(p)==m['index_sha256']
+s=p.read_text(encoding='utf-8')
+name_pattern=re.compile(r'\bMinji(?:\s+|&nbsp;|&#160;|\\u00a0)Kim\b',re.IGNORECASE)
+def correct_presenter(match):
+ old=match.group(0)
+ return 'MINJI JUNG' if old.isupper() else 'minji jung' if old.islower() else 'Minji Jung'
+s,corrected=name_pattern.subn(correct_presenter,s)
+assert not name_pattern.search(s)
+assert 'Minji Jung' in s
+p.write_text(s,encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),presenter_name_revision='minji-jung',presenter_name_replacements=corrected)
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks="""   assert page.evaluate("()=>!(/Minji\\\\s+Kim/i.test(document.body.innerText))")
+   assert page.evaluate("()=>!Array.from(document.querySelectorAll('[data-speaker]')).some(e=>/Minji\\\\s+Kim/i.test(e.dataset.speaker||''))")
+   assert page.locator('#wl-3').evaluate("e=>/Minji\\\\s+Jung/i.test(e.innerText)||/Minji\\\\s+Jung/i.test(e.dataset.speaker||'')")
+"""
+q=q.replace(anchor,checks+anchor)
+compile(q,str(qa),'exec')
+qa.write_text(q,encoding='utf-8')
