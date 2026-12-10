@@ -207,7 +207,7 @@ qa.write_text(q,encoding='utf-8')
 # chapter atmosphere using the existing approved photographic shadow asset.
 assert m['homepage_revision']=='281-r8-candidate' and sha(p)==m['index_sha256']
 assert (site/'media/v240-dapple-shadow.webp').is_file()
-botanical = """<style id="r8-botanical-luxury">
+botanical = r"""<style id="r8-botanical-luxury">
 :root{--r8-forest:#353f2a;--r8-olive:#79805b;--r8-stone:#c8b99e;--r8-ivory:#f3eadb;--r8-amber:#80512c}
 .r8-botanical-chapter{position:relative;isolation:isolate}
 .r8-botanical-chapter>.r8-botanical-edge{position:absolute;top:0;right:0;width:min(34%,420px);height:clamp(88px,15vw,195px);pointer-events:none;overflow:hidden;z-index:-1;opacity:.18;background:linear-gradient(140deg,transparent,#79805b20);border-top:1px solid #79805b50}
@@ -216,10 +216,10 @@ botanical = """<style id="r8-botanical-luxury">
 @keyframes r8-botanical-shade{from{transform:translate(-1%,0);opacity:.50}to{transform:translate(1%,1%);opacity:.85}}
 #web-story .r8-botanical-chapter>h2,#web-story .r8-botanical-chapter .ac-bandcopy h2{letter-spacing:-.035em}
 #art-catalogue #ac-craft .ac-bandcopy{border-inline-start:1px solid #a3947466;padding-inline-start:clamp(14px,2vw,30px)}
-#art-catalogue #ac-compare .ac-product.r8-signature{outline:1px solid #a58b60;outline-offset:-1px;background:linear-gradient(145deg,#fff8e91a,#b89f6d15);position:relative}
-#art-catalogue #ac-compare .r8-signature .ac-pack{background:radial-gradient(ellipse at 50% 78%,#9d855530,transparent 70%)}
-#art-catalogue #ac-compare .r8-signature .ac-pack img{filter:none!important;transform:none!important;animation:none!important}
-#art-catalogue #ac-compare .r8-signature-note{font:500 10px/1.4 Arial,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:inherit;margin:8px 0 0}
+#art-catalogue .ac-exhibition .ac-product.r8-signature{outline:1px solid #a58b60;outline-offset:-1px;background:linear-gradient(145deg,#fff8e91a,#b89f6d15);position:relative}
+#art-catalogue .ac-exhibition .r8-signature .ac-pack{background:radial-gradient(ellipse at 50% 78%,#9d855530,transparent 70%)}
+#art-catalogue .ac-exhibition .r8-signature .ac-pack img{filter:none!important;transform:none!important;animation:none!important}
+#art-catalogue .ac-exhibition .r8-signature-note{font:500 10px/1.4 Arial,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:inherit;margin:8px 0 0}
 #art-catalogue .r8-add{background:#555b36;color:#fff1d8!important;border-color:#a4a27c;min-height:44px}
 #r8-bag-dialog{border-color:var(--r8-olive);background:var(--r8-ivory)}
 #r8-bag-dialog .r8-demo{background:var(--r8-forest);color:#fff;border-color:var(--r8-forest)}
@@ -236,7 +236,7 @@ const sync=()=>chapters.forEach(e=>e.dataset.botanicalActive=String(visible.has(
 const observer='IntersectionObserver'in window?new IntersectionObserver(entries=>{entries.forEach(e=>{if(e.isIntersecting)visible.add(e.target);else visible.delete(e.target)});sync()}):null;
 chapters.forEach(e=>{if(e.classList.contains('r8-botanical-chapter'))return;e.classList.add('r8-botanical-chapter');const edge=document.createElement('span');edge.className='r8-botanical-edge';edge.setAttribute('aria-hidden','true');e.prepend(edge);if(observer)observer.observe(e);else visible.add(e)});
 document.addEventListener('visibilitychange',sync);mq.addEventListener?.('change',sync);new MutationObserver(sync).observe(hero,{attributes:true,attributeFilter:['data-r8-paused']});sync();
-const products=[...document.querySelectorAll('#art-catalogue #ac-compare .ac-product')];
+const products=[...document.querySelectorAll('#art-catalogue .ac-exhibition .ac-product')];
 const signature=products.filter(e=>{const name=e.querySelector('h2,h3,h4,.ac-name,.ac-brand');return /^aesoap\b/i.test((name?.textContent||e.textContent).trim())});
 if(signature.length===1){const card=signature[0];card.classList.add('r8-signature');const note=document.createElement('p');note.className='r8-signature-note';note.textContent='Our concept hand wash';card.append(note)}
 }
@@ -251,8 +251,8 @@ m.update(index_sha256=sha(p),botanical_revision='r8-botanical-luxury-candidate')
 r.write_text(json.dumps(m,indent=2)+'\n')
 # Extend existing browser gate, including motion preference and product uniqueness.
 q=qa.read_text(encoding='utf-8')
-gate="""   assert page.locator('#art-catalogue #ac-compare .r8-signature').count()==1
-   assert page.locator('#art-catalogue #ac-compare .r8-signature-note').inner_text()=='Our concept hand wash'
+gate="""   assert page.locator('#art-catalogue .ac-exhibition .r8-signature').count()==1
+   assert page.locator('#art-catalogue .ac-exhibition .r8-signature-note').inner_text()=='Our concept hand wash'
    assert page.locator('#intro.r8-botanical-chapter > .r8-botanical-edge').count()==1
    assert page.locator('#wl-11.r8-botanical-chapter > .r8-botanical-edge').count()==1
    assert page.locator('#parody.r8-botanical-chapter > .r8-botanical-edge').evaluate("(e)=>getComputedStyle(e).pointerEvents")=='none'
