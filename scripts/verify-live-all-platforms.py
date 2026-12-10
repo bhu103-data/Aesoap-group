@@ -137,6 +137,30 @@ with sync_playwright() as pw:
                 assert voices.locator('.r21-panel-gallery .r21-panel').evaluate_all("cards=>cards.every(c=>getComputedStyle(c).backgroundColor==='rgb(255, 255, 255)'&&getComputedStyle(c.querySelector('figcaption')).color==='rgb(41, 40, 35)')"),(name,state,'voices cards')
                 voices.evaluate("e=>e.scrollIntoView({block:'start',behavior:'instant'})")
                 page.screenshot(path=str(out/f'{name}-{state}-voices-white.png'),timeout=30000)
+            # Inventory every rendered story image, including offscreen lazy assets.
+            # Preserve the approved film and intentional photographic cropping.
+            images=page.evaluate("""async()=>{const nodes=[...document.querySelectorAll('#web-story img')];
+              const visible=nodes.filter(i=>i.getClientRects().length&&i.clientWidth>0&&i.clientHeight>0&&getComputedStyle(i).visibility!=='hidden');
+              const rows=await Promise.all(visible.map(async i=>{
+                i.loading='eager';try{await i.decode()}catch{}
+                const s=getComputedStyle(i),r=i.getBoundingClientRect(),nw=i.naturalWidth,nh=i.naturalHeight;
+                const px=v=>parseFloat(v)||0;
+                const bw=i.clientWidth-px(s.paddingLeft)-px(s.paddingRight),bh=i.clientHeight-px(s.paddingTop)-px(s.paddingBottom);
+                const mismatch=nw&&nh&&bw>0&&bh>0?Math.abs((bw/bh)/(nw/nh)-1):null;
+                const editorial=!!i.closest('#wl-4 .r21-panel-gallery,#wl-7 .r21-panel-gallery');
+                const fit=s.objectFit,loss=mismatch===null?null:1-Math.min((bw/bh)/(nw/nh),(nw/nh)/(bw/bh));
+                return {source:i.currentSrc||i.getAttribute('src'),section:i.closest('section[id]')?.id||i.closest('[id]')?.id||'',alt:i.alt,
+                  natural:[nw,nh],box:[bw,bh],screen:[r.width,r.height],fit,editorial,
+                  broken:!nw||!nh,distorted:fit==='fill'&&mismatch!==null&&mismatch>.025,
+                  cropped:fit==='cover'&&loss!==null&&loss>.025,cropFraction:fit==='cover'?loss:null,
+                  editorialCrop:editorial&&((fit==='cover'&&loss!==null&&loss>.025)||fit==='none'||(fit==='scale-down'&&(nw>bw||nh>bh)&&mismatch!==null&&mismatch>.025)),
+                  upscaled:nw>0&&nh>0&&Math.max(bw/nw,bh/nh)>1.25};
+              }));return {total:nodes.length,visible:visible.length,rows};}""")
+            (out/f'{name}-{state}-image-proportions.json').write_text(json.dumps(images,indent=2),encoding='utf-8')
+            assert images['visible']>0,(name,state,'no story images audited')
+            defects=[i for i in images['rows'] if i['broken'] or i['distorted'] or i['editorialCrop']]
+            print('Sitewide image audit:',name,state,'visible',images['visible'],'cropped',sum(i['cropped'] for i in images['rows']),'upscaled',sum(i['upscaled'] for i in images['rows']),flush=True)
+            assert not defects,(name,state,'broken, stretched or cropped editorial images',defects)
             page.evaluate("()=>window.scrollTo({top:0,behavior:'instant'})")
 
         page.locator('.r22-global-tools .r22-bag').click()
