@@ -365,7 +365,7 @@ editorial_checks="""   exhibition=page.locator('#ac-compare .ac-exhibition')
    assert max(x['h'] for x in sizes if x['featured'])>max(x['h'] for x in sizes if not x['featured']),sizes
    assert exhibition.locator('.ac-feature .ac-plinth').evaluate("(e)=>getComputedStyle(e).backgroundColor")=='rgb(61, 72, 48)'
    assert not page.evaluate("document.documentElement.scrollWidth>innerWidth+2")
-   exhibition.screenshot(path=f'qa-r10-{w}-product-exhibition.png')
+   exhibition.screenshot(path=f'qa-r6-{w}-r10-product-exhibition.png')
    hero.scroll_into_view_if_needed()
 """
 q=q.replace(anchor,editorial_checks+anchor)
@@ -609,7 +609,7 @@ checks="""   # Measure real changes in photo-space, not only presence of animati
    wing=hero.locator('#r9-insect .r9-near')
    wing.evaluate("(e)=>{e.getAnimations()[0].currentTime=180}")
    first=insect.evaluate("(e)=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height}}")
-   page.screenshot(path=f'qa-r11-{w}-motion-a.png')
+   page.screenshot(path=f'qa-r6-{w}-r11-motion-a.png')
    page.wait_for_timeout(850)
    second=insect.evaluate("(e)=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height}}")
    assert first['w']>=max(27,w*.035),first
@@ -619,7 +619,7 @@ checks="""   # Measure real changes in photo-space, not only presence of animati
    page.wait_for_timeout(350)
    b=water.evaluate("(e)=>getComputedStyle(e).strokeDashoffset")
    assert a!=b,(a,b)
-   page.screenshot(path=f'qa-r11-{w}-motion-b.png')
+   page.screenshot(path=f'qa-r6-{w}-r11-motion-b.png')
    assert hero.locator('.r11-water-glint').count()==1
    chapter_count=page.evaluate("()=>['site-opening','intro','compare','retail','parody','value','reviews','audience','ac-craft','ac-compare','ac-library','ac-finale',...Array.from({length:11},(_,i)=>'wl-'+(i+1))].filter(id=>document.getElementById(id)).length")
    assert chapter_count>=19
@@ -640,4 +640,69 @@ q=q.replace(anchor,checks+anchor)
 reduced="   assert not errors,errors"
 assert q.count(reduced)==1
 q=q.replace(reduced,"   assert page.locator('#intro > .r11-leaf-shadow').evaluate(\"(e)=>getComputedStyle(e,'::before').animationName\")=='none'\n"+reduced)
+qa.write_text(q,encoding='utf-8')
+
+
+# R15: give material details and library their own spacious editorial compositions.
+# Reuse existing media and content rather than introducing repetitive decorations.
+assert sha(p)==m['index_sha256']
+assert m['product_detail_revision']=='281-r12-candidate' and m['living_revision']=='281-r14-candidate'
+editorial="""<style id="reference-281-r13-editorial">
+#web-story #art-catalogue #ac-craft{padding-block:clamp(24px,4vw,68px)!important;min-height:0!important;align-items:center!important}
+#web-story #art-catalogue #ac-craft .ac-gallery{min-width:0;gap:clamp(8px,1.15vw,20px)!important}
+#web-story #art-catalogue #ac-craft .ac-gallery a{height:clamp(175px,18vw,310px)!important;min-width:0;border-radius:0!important;box-shadow:none!important;border-color:#b5a181!important}
+#web-story #art-catalogue #ac-craft .ac-gallery img{object-fit:cover!important;max-width:100%;filter:none!important}
+#web-story #art-catalogue #ac-craft .ac-gallery span:not(.ac-cinema-light){font-size:clamp(11px,1vw,15px)!important;line-height:1.45!important;padding-bottom:12px!important}
+#web-story #art-catalogue #ac-craft .ac-notes{gap:14px!important;line-height:1.55!important}
+#web-story #art-catalogue #ac-library{min-height:0!important;padding-block:clamp(26px,4.5vw,76px)!important;isolation:isolate;align-items:center!important}
+#web-story #art-catalogue #ac-library h2{font-size:clamp(29px,3.2vw,52px)!important;line-height:1.12!important;letter-spacing:-.025em!important;color:#f5e7cc!important}
+#web-story #art-catalogue #ac-library .ac-editorial{position:relative;min-width:0;min-height:0!important;padding:clamp(12px,1.8vw,24px)!important;background:#303727!important;border:1px solid #7e8265!important;box-shadow:none!important;border-radius:0!important}
+#web-story #art-catalogue #ac-library .ac-editorial img{width:100%;max-width:100%;max-height:320px!important;object-fit:cover;object-position:center}
+#web-story #art-catalogue #ac-library .ac-editorial p{line-height:1.65!important;color:#f0e5ce!important}
+#web-story #art-catalogue #ac-library .ac-library-set{opacity:.72}
+#web-story #art-catalogue :is(#ac-library,#ac-craft) a:focus-visible{outline:2px solid #c8a56a!important;outline-offset:3px}
+@media(min-width:1050px){
+#web-story #art-catalogue #ac-library .ac-editorial{align-self:stretch}
+#web-story #art-catalogue #ac-library .ac-library-set{inset:0 29% 0 20%!important}
+}
+@media(max-width:599px){
+#web-story #art-catalogue #ac-craft .ac-gallery a{height:clamp(145px,48vw,250px)!important}
+#web-story #art-catalogue #ac-library .ac-editorial{padding:16px!important}
+}
+</style>"""
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1
+p.write_text(s.replace('</body>',editorial+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),library_material_revision='281-r15-candidate')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
+assert q.count(anchor)==1
+checks="""   for selector,label in [('#ac-craft','material'),('#ac-library','library')]:
+    chapter=page.locator(selector)
+    assert chapter.count()==1 and chapter.is_visible(),label
+    chapter.scroll_into_view_if_needed()
+    assert chapter.evaluate('(e)=>e.scrollWidth<=e.clientWidth+2'),label
+    assert chapter.locator('h2').first.is_visible(),label
+    chapter.screenshot(path=f'qa-r6-{w}-r15-{label}.png')
+   cards=page.locator('#ac-craft .ac-gallery a')
+   assert cards.count()>=3
+   assert all(x>=140 for x in cards.evaluate_all('(nodes)=>nodes.map(e=>e.getBoundingClientRect().height)'))
+   for card in cards.all():
+    card.scroll_into_view_if_needed()
+    card.locator('img').evaluate("(i)=>i.loading='eager'")
+    card.locator('img').evaluate("(i)=>i.decode()")
+    assert card.locator('img').evaluate("(i)=>i.naturalWidth>0")
+    card.click()
+    dialog=page.locator('#aesoap-material-dialog')
+    assert dialog.is_visible()
+    assert dialog.locator('h2').inner_text().strip()
+    dialog.locator('img').evaluate("(i)=>i.decode()")
+    assert dialog.locator('img').evaluate("(i)=>i.naturalWidth>0")
+    dialog.locator('.material-close').click()
+    assert not dialog.is_visible()
+   hero.scroll_into_view_if_needed()
+"""
+q=q.replace(anchor,checks+anchor)
 qa.write_text(q,encoding='utf-8')
