@@ -1,7 +1,7 @@
-name: R38 reference-based hand and page-turn visual regression
+name: R39 autonomous reading cold-entry visual regression
 on:
   push:
-    branches: [candidate/r38-reference-hand-page-turn]
+    branches: [candidate/r39-reading-cold-entry]
 permissions:
   contents: read
 jobs:
