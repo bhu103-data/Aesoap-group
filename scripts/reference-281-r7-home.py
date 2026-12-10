@@ -3463,3 +3463,39 @@ for needle,var in checks:
  q=q.replace(needle,needle+'\n'+gate.rstrip('\n'))
 compile(q,str(qa),'exec')
 qa.write_text(q,encoding='utf-8')
+
+
+# R58 regression repair: the actual Chromium gate found v24-library.jpg
+# alone retaining a legacy cover rule. Keep the entire original photo,
+# rather than weakening the existing editorial acceptance assertion.
+assert sha(p)==m['index_sha256']
+library_fit=r"""<style id="r58-library-native-fit">
+#web-story #wl-1.r25-library-panel .atelier-visual img[src$="v24-library.jpg"]{object-fit:contain!important;object-position:center!important;background:#f7f5f0!important}
+</style><script id="r58-library-native-fit-js">
+(()=>{const apply=()=>{const i=document.querySelector('#wl-1 .atelier-visual img[src$="v24-library.jpg"]');if(!i)return false;i.style.setProperty('object-fit','contain','important');i.style.setProperty('object-position','center','important');return true};if(!apply()){const observer=new MutationObserver(()=>{if(apply())observer.disconnect()});observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['src']})}window.addEventListener('load',apply,{once:true})})();
+</script>"""
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1 and 'r58-library-native-fit' not in s
+p.write_text(s.replace('</body>',library_fit+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),library_native_fit_revision='r58-original-photo-contain')
+r.write_text(json.dumps(m,indent=2)+'\n')
+
+
+# Verify the originally failing library photograph is fully painted, not
+# stretched or cropped by the earlier legacy theme, on each viewport.
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+library_check="""   lib_photo=page.locator('#wl-1 .atelier-visual img[src$="v24-library.jpg"]')
+   assert lib_photo.count()==1
+   lib_photo.evaluate("i=>{i.loading='eager';return i.decode()}")
+   library_geometry=lib_photo.evaluate('''i=>{const s=getComputedStyle(i),w=i.clientWidth-parseFloat(s.paddingLeft)-parseFloat(s.paddingRight),h=i.clientHeight-parseFloat(s.paddingTop)-parseFloat(s.paddingBottom),k=Math.min(w/i.naturalWidth,h/i.naturalHeight);return {native:[i.naturalWidth,i.naturalHeight],box:[w,h],paint:[i.naturalWidth*k,i.naturalHeight*k],fit:s.objectFit}}''')
+   assert library_geometry['native']==[504,377] and library_geometry['fit']=='contain' and min(library_geometry['paint'])>0,library_geometry
+   assert abs(library_geometry['paint'][0]/library_geometry['paint'][1]-504/377)<.001,library_geometry
+   data['library_native_photo']=library_geometry
+   print('R61 original Library photograph fully contained:',w,library_geometry,flush=True)
+"""
+q=q.replace(anchor,library_check+anchor)
+compile(q,str(qa),'exec')
+qa.write_text(q,encoding='utf-8')
