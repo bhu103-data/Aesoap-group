@@ -4,6 +4,7 @@ on:
     branches: [main, candidate/r54-campaign-native-layout]
     paths:
       - aesoap-release.json
+      - 'assets/campaign-native/**'
       - 'aesoap-release-v*.part*'
       - 'scripts/responsive-281-r1.py'
       - 'styles/reference-281-r2.css'
