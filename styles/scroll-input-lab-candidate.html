@@ -1,0 +1,17 @@
+<style id="scroll-input-lab-candidate">
+html[data-aesoap-input-scroll=true] body.delivery-v77.web-first:not(.vdeck-on)>header{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:#faf9f6!important}
+html[data-aesoap-input-scroll=true] #web-story #art-catalogue .r8-scene :is(#window-light,.r24-reader-receiver,.r39-light-layer,.r22-page,.r39-flame,.r39-light-receiver,.r38-pose),
+html[data-aesoap-input-scroll=true] #web-story #art-catalogue .ac-hero .ac-photo-shadow{visibility:hidden!important;pointer-events:none!important;filter:none!important;animation-play-state:paused!important}
+html[data-aesoap-input-scroll=true] #web-story #art-catalogue .r8-scene #candle-sources{mix-blend-mode:normal!important}
+html[data-aesoap-input-scroll=true] #web-story #art-catalogue .r8-scene #r9-insect{filter:none!important}
+html[data-aesoap-input-scroll=true] #web-story :is(.r7-frame,.r20-reading-study,#site-opening .v150-stage) *,
+html[data-aesoap-input-scroll=true] #web-story :is(.r7-frame,.r20-reading-study,#site-opening .v150-stage){animation-play-state:paused!important}
+</style><script id="scroll-input-lab-candidate-js">
+(()=>{const root=document.documentElement;let timer=0;
+function settle(){clearTimeout(timer);timer=0;delete root.dataset.aesoapInputScroll}
+function start(){if(root.dataset.aesoapInputScroll!=='true')root.dataset.aesoapInputScroll='true';clearTimeout(timer);timer=setTimeout(settle,240)}
+for(const event of ['wheel','touchmove','scroll'])window.addEventListener(event,start,{passive:true,capture:true});
+window.addEventListener('keydown',e=>{if(['ArrowDown','ArrowUp','PageDown','PageUp','Home','End',' '].includes(e.key)&&!e.target.closest('input,textarea,select,button,[contenteditable]'))start()});
+window.addEventListener('pagehide',settle);document.addEventListener('visibilitychange',()=>{if(document.hidden)settle()});
+})();
+</script>
