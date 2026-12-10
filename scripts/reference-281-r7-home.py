@@ -693,3 +693,72 @@ checks="""   for selector,label in [('#ac-craft','material'),('#ac-library','lib
 """
 q=q.replace(anchor,checks+anchor)
 qa.write_text(q,encoding='utf-8')
+
+
+
+# R16: distinguish chapter compositions instead of repeating the same animated
+# decoration. Keep each original image, text, product and film unchanged.
+assert m['library_material_revision']=='281-r15-candidate' and sha(p)==m['index_sha256']
+chapter_style=r"""<style id="r16-chapter-composition">
+#web-story .r11-living-chapter>.r11-leaf-shadow{isolation:isolate;z-index:1}
+#web-story .r11-living-chapter>.r11-leaf-shadow:before{animation-name:r16-local-shadow;animation-duration:var(--r16-period,12s);transform-origin:var(--r16-origin,90% 0)}
+#web-story :is(#intro,#retail)>.r11-leaf-shadow{--r16-period:11s;--r16-origin:92% 5%;--r16-x:5%;--r16-y:2%;width:clamp(150px,38%,510px);height:clamp(100px,22vw,295px);opacity:.30}
+#web-story :is(#site-opening,#ac-finale)>.r11-leaf-shadow{--r16-period:17s;--r16-x:2%;--r16-y:3%;width:clamp(120px,29%,380px);opacity:.22}
+#web-story :is(#compare,#ac-compare,#value,#reviews,#audience)>.r11-leaf-shadow{--r16-period:19s;--r16-x:3%;--r16-y:1%;height:clamp(60px,10vw,140px);opacity:.15}
+#web-story #ac-craft>.r11-leaf-shadow{--r16-period:14s;--r16-x:4%;--r16-y:2%;opacity:.24}
+#web-story #parody>.r11-leaf-shadow{--r16-period:22s;--r16-x:2%;--r16-y:1%;height:65px;opacity:.08}
+#web-story :is(#ac-library,#wl-1,#wl-2,#wl-3,#wl-4,#wl-5)>.r11-leaf-shadow{--r16-period:20s;--r16-x:3%;--r16-y:2%;opacity:.15}
+#web-story :is(#wl-6,#wl-7,#wl-8,#wl-9,#wl-10,#wl-11)>.r11-leaf-shadow{--r16-period:16s;--r16-x:2%;--r16-y:3%;opacity:.17}
+@keyframes r16-local-shadow{from{transform:translate(calc(-1 * var(--r16-x,3%)),var(--r16-y,1%)) rotate(-1deg);opacity:.72}to{transform:translate(var(--r16-x,3%),calc(-1 * var(--r16-y,1%))) rotate(1deg);opacity:1}}
+#web-story :is(#intro,#retail,#value,#reviews,#audience) .vd-copy :is(h1,h2,.web-scene-title){line-height:1.10!important;letter-spacing:-.025em!important;text-wrap:balance}
+#web-story :is(#intro,#retail,#value,#reviews,#audience) .vd-copy p{line-height:1.62}
+#web-story #compare .comparison-evidence-r5 summary{min-height:44px;display:list-item;align-content:center;text-underline-offset:4px}
+#web-story #compare .comparison-evidence-r5 a{overflow-wrap:anywhere}
+#web-story #art-catalogue :is(#ac-craft,#ac-compare,#ac-finale) .ac-bandcopy p{max-width:38ch;line-height:1.65!important}
+#web-story #art-catalogue #ac-library .ac-editorial p{max-width:44ch}
+#web-story .r11-living-chapter :is(a,button):focus-visible{outline:2px solid #997240;outline-offset:3px}
+@media(max-width:599px){#web-story .r11-living-chapter>.r11-leaf-shadow{max-width:42%;max-height:95px}#web-story :is(#intro,#retail,#value,#reviews,#audience) .vd-copy :is(h1,h2,.web-scene-title){text-wrap:initial}}
+@media(prefers-reduced-motion:reduce){#web-story .r11-living-chapter>.r11-leaf-shadow:before{animation:none!important;transform:none!important}}
+</style>"""
+s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
+p.write_text(s.replace('</body>',chapter_style+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),chapter_composition_revision='281-r16-candidate')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
+assert q.count(anchor)==1
+checks="""   for card in page.locator('#ac-craft .ac-gallery a').all():
+    card.scroll_into_view_if_needed()
+    card.locator('img').evaluate("(i)=>i.loading='eager'")
+    card.locator('img').evaluate("(i)=>i.decode()")
+    assert card.locator('img').evaluate("(i)=>i.naturalWidth>0")
+    card.click()
+    detail=page.locator('#aesoap-material-dialog')
+    assert detail.is_visible()
+    detail.locator('img').evaluate("(i)=>i.decode()")
+    assert detail.locator('img').evaluate("(i)=>i.naturalWidth>0")
+    detail.locator('.material-close').click()
+    assert not detail.is_visible()
+   # Verify the live light-shadow layer on every actual visible target.
+   targets=page.locator('.r11-living-chapter').evaluate_all("(nodes)=>nodes.filter(e=>e.getBoundingClientRect().height>0&&getComputedStyle(e).visibility!=='hidden').map(e=>e.id)")
+   assert len(targets)>=19,targets
+   timings={}
+   for cid in targets:
+    chapter=page.locator('#'+cid)
+    chapter.scroll_into_view_if_needed()
+    page.wait_for_function("(id)=>document.getElementById(id).dataset.r11Active==='true'",arg=cid)
+    shade=chapter.locator(':scope > .r11-leaf-shadow')
+    assert shade.count()==1
+    assert shade.evaluate("(e)=>getComputedStyle(e).pointerEvents")=='none'
+    timing=shade.evaluate("(e)=>getComputedStyle(e,'::before').animationDuration")
+    assert shade.evaluate("(e)=>getComputedStyle(e,'::before').animationPlayState")=='running'
+    timings[cid]=timing
+   assert len(set(timings.values()))>=5,timings
+   hero.scroll_into_view_if_needed()
+   print('R16 visible chapter shadow timings:',w,timings,flush=True)
+"""
+q=q.replace(anchor,checks+anchor)
+# All evidence must be collected by the production workflow's existing glob.
+q=q.replace('qa-r11-{w}-','qa-r6-{w}-r11-').replace('qa-r10-{w}-','qa-r6-{w}-r10-')
+qa.write_text(q,encoding='utf-8')
