@@ -2236,3 +2236,137 @@ checks='''   intro=page.locator('#intro .ritual-craft-grid')
 '''
 q=q.replace(anchor,checks+anchor)
 qa.write_text(q,encoding='utf-8')
+
+
+# R35: screenshot-driven desktop polish. Replace stretched 108/114px
+# textile side wallpapers with a quiet architectural frame. Preserve actual
+# photography, all archive images and their native-size caps.
+assert m['library_layout_revision']=='r30-two-column-editorial-candidate' and m['header_composition_revision']=='281-r30-candidate' and sha(p)==m['index_sha256']
+desktop_editorial=r"""<style id="r35-desktop-editorial-refinement">
+@media(min-width:1050px){
+#web-story #art-catalogue{padding-inline:clamp(26px,3.4vw,66px)!important;background:#292e22!important}
+#web-story #art-catalogue .ac-edges{background-image:linear-gradient(90deg,#171b13 0%,#383b2b 2.2%,transparent 5.5%,transparent 94.5%,#383b2b 97.8%,#171b13 100%)!important;background-size:100% 100%!important;background-position:center!important;opacity:.55!important}
+#web-story #art-catalogue #ac-library{padding:clamp(48px,5vw,92px) clamp(34px,5vw,100px)!important;gap:18px clamp(36px,5vw,84px)!important;grid-template-columns:minmax(0,.72fr) minmax(0,1.28fr)!important}
+#web-story #art-catalogue #ac-library .ac-bandcopy h2{font-size:clamp(42px,3.8vw,73px)!important;letter-spacing:-.025em!important;line-height:1.07!important}
+#web-story #art-catalogue #ac-library .r20-reading-study svg{max-width:850px!important;max-height:none!important;align-self:center}
+#web-story #art-catalogue #ac-library .r20-reading-study figcaption{text-align:left;align-self:flex-start;font-size:16px!important}
+#web-story :is(#wl-4,#wl-5,#wl-7) .r21-panel-gallery .r21-panel{justify-content:flex-start!important;align-items:flex-start!important;gap:14px!important;padding:clamp(16px,2vw,28px)!important}
+#web-story :is(#wl-4,#wl-5,#wl-7) .r21-panel-gallery .r21-panel figure{margin:0!important}
+#web-story :is(#wl-4,#wl-5,#wl-7) .r21-panel-gallery .r21-panel figcaption{font-size:16px!important;line-height:1.55!important}
+#web-story :is(#wl-4,#wl-5,#wl-7) .r21-panel-gallery .r21-panel .group-narrative{font-size:16px!important;line-height:1.6!important;margin-top:0!important}
+#web-story :is(#wl-4,#wl-5,#wl-7) .r21-panel-gallery .r21-panel .library-zoom{max-width:100%;min-height:0;display:flex;align-items:center;justify-content:flex-start}
+}
+</style>"""
+s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
+p.write_text(s.replace('</body>',desktop_editorial+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),desktop_editorial_revision='281-r35-candidate',desktop_edge_status='native photographic content retained; stretched edge textiles replaced with restrained gradients')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
+assert q.count(anchor)==1
+checks="""   if w>=1050:
+    edges=page.locator('#art-catalogue .ac-edges')
+    assert edges.count()==1
+    assert 'url(' not in edges.evaluate('(e)=>getComputedStyle(e).backgroundImage')
+    library=page.locator('#ac-library')
+    library.scroll_into_view_if_needed()
+    geom=library.evaluate('''e=>{const r=e.getBoundingClientRect(),p=e.querySelector('.r20-reading-study svg').getBoundingClientRect(),c=e.querySelector('.ac-bandcopy').getBoundingClientRect();return {section:r.width,photo:p.width,photoLeft:p.left,copyRight:c.right}}''')
+    assert geom['section']>=w*.90 and geom['photo']>=w*.34 and geom['copyRight']<geom['photoLeft'],geom
+    page.screenshot(path=f'qa-r6-{w}-r35-library.png')
+    for cid in ['wl-4','wl-5','wl-7']:
+     gallery=page.locator('#'+cid+' .r21-panel-gallery')
+     gallery.scroll_into_view_if_needed()
+     for im in gallery.locator('.r21-panel img').all():
+      assert im.evaluate('(i)=>i.getBoundingClientRect().width<=i.naturalWidth+2')
+     assert not page.evaluate('document.documentElement.scrollWidth>innerWidth+2')
+     page.screenshot(path=f'qa-r6-{w}-r35-{cid}.png')
+    print('R35 desktop editorial geometry:',w,geom,flush=True)
+    hero.scroll_into_view_if_needed()
+"""
+q=q.replace(anchor,checks+anchor)
+qa.write_text(q,encoding='utf-8')
+
+
+# Native archival texture plates: preserve the authentic small texture and
+# decorative textile sources; do not stretch them across large display boxes.
+assert sha(p)==m['index_sha256']
+for name in ['v180-texture-concept.webp','v150-left-textile.webp','v150-right-textile.webp']:
+ assert (site/'media'/name).is_file(),name
+texture_plates="""<style id="native-texture-plates">
+#web-story #art-catalogue #ac-craft .ac-gallery a:has(img[src$="v180-texture-concept.webp"]){background:#302a20!important;isolation:isolate}
+#web-story #art-catalogue #ac-craft .ac-gallery img[src$="v180-texture-concept.webp"]{display:block!important;object-fit:contain!important;object-position:center!important;width:min(100%,231px)!important;max-width:231px!important;height:auto!important;max-height:100px!important;aspect-ratio:231/100;align-self:center!important;justify-self:center!important;margin:auto!important;transform:none!important;filter:none!important}
+#web-story :is(#site-opening,#wl-11) img.v150-textile.left{object-fit:contain!important;object-position:center!important;max-width:108px!important;max-height:467px!important;transform:none!important;filter:none!important}
+#web-story :is(#site-opening,#wl-11) img.v150-textile.right{object-fit:contain!important;object-position:center!important;max-width:114px!important;max-height:455px!important;transform:none!important;filter:none!important}
+</style>"""
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1
+p.write_text(s.replace('</body>',texture_plates+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),native_texture_plates_revision='r35-native-textures-candidate')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks='''   texture=page.locator('#ac-craft .ac-gallery img[src$="v180-texture-concept.webp"]')
+   assert texture.count()==1
+   texture.evaluate("(i)=>{i.loading='eager';return i.decode()}")
+   assert texture.evaluate("(i)=>[i.naturalWidth,i.naturalHeight]")==[231,100]
+   def assert_native_image(im):
+    measure=im.evaluate("""(i)=>{const r=i.getBoundingClientRect(),s=getComputedStyle(i);return {w:r.width,h:r.height,nw:i.naturalWidth,nh:i.naturalHeight,fit:s.objectFit,scale:Math.min(r.width/i.naturalWidth,r.height/i.naturalHeight)}}""")
+    assert measure['w']>0 and measure['h']>0 and measure['fit']=='contain' and measure['scale']<=1.01,measure
+    return measure
+   records=[assert_native_image(texture)]
+   for im in page.locator(':is(#site-opening,#wl-11) img.v150-textile:visible').all():
+    im.evaluate("(i)=>{i.loading='eager';return i.decode()}")
+    records.append(assert_native_image(im))
+   data['native_texture_plates']=records
+   gallery=page.locator('#ac-craft .ac-gallery')
+   gallery.scroll_into_view_if_needed()
+   gallery.screenshot(path=f'qa-r6-{w}-native-texture-plates.png')
+'''
+q=q.replace(anchor,checks+anchor)
+qa.write_text(q,encoding='utf-8')
+
+
+# Desktop product introduction: re-use the actual approved photographic
+# plate at its native resolution, rather than stretching v24's small crop.
+# The historic source image and original classroom templates remain intact.
+assert sha(p)==m['index_sha256']
+product_plate=site/'media/native-product-ritual.webp'
+subprocess.run(['ffmpeg','-hide_banner','-loglevel','error','-y','-i',str(asset),'-vf','crop=530:690:1010:190','-frames:v','1','-c:v','libwebp','-quality','95',str(product_plate)],check=True)
+assert product_plate.stat().st_size>2000
+s=p.read_text(encoding='utf-8')
+old="const src=wide.matches?'media/v24-handwash.jpg':oldSrc;"
+new="const src='media/native-product-ritual.webp';"
+assert s.count(old)==1, 'Expected actual responsive product image assignment'
+s=s.replace(old,new)
+old="Existing concept amber hand wash bottle on stone with natural"
+assert old in s
+s=s.replace(old,"Photographic concept Aesoap amber hand wash bottle on stone with natural",1)
+product_style="""<style id="native-desktop-product-plate">
+#web-story img[src$="native-product-ritual.webp"]{object-fit:contain!important;object-position:center!important;filter:none!important;transform:none!important;background:#302a20!important}
+</style>"""
+assert s.count('</body>')==1
+p.write_text(s.replace('</body>',product_style+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),native_desktop_product_revision='native-photographic-530x690-all-viewports-candidate',native_desktop_product_sha256=sha(product_plate))
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks='''   product=page.locator('img[src$="native-product-ritual.webp"]')
+   assert product.count()==1
+   product.evaluate("(i)=>{i.loading='eager';return i.decode()}")
+   assert product.evaluate("(i)=>[i.naturalWidth,i.naturalHeight]")==[530,690]
+   assert product.evaluate("(i)=>getComputedStyle(i).objectFit")=='contain'
+   assert product.evaluate("(i)=>getComputedStyle(i).filter")=='none'
+   product.evaluate("(i)=>i.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'})")
+   page.wait_for_function("()=>{const i=Array.from(document.images).find(i=>i.getAttribute('src')?.endsWith('native-product-ritual.webp')),r=i?.getBoundingClientRect();return !!r&&r.width>80&&r.height>80&&r.top<innerHeight&&r.bottom>0&&r.left>=-2&&r.right<=innerWidth+2}")
+   # Capture the actually painted viewport, avoiding the locator's endless
+   # stability wait on the animated ancestor. Do not change site animation.
+   page.screenshot(path=f'qa-r6-{w}-native-responsive-product.png')
+   assert page.locator('template[id^=wl-original]').count()==11
+'''
+q=q.replace(anchor,checks+anchor)
+qa.write_text(q,encoding='utf-8')
