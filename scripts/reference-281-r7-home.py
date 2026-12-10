@@ -2858,3 +2858,31 @@ gate="""   if w>=1050:
 """
 q=q.replace(anchor,gate+anchor)
 qa.write_text(q,encoding='utf-8')
+
+
+
+# R48: the captured R47 screenshot still shows a narrow legacy textile
+# surround. Use a full-bleed native-ratio frame to eliminate the surround
+# entirely, including the older material reveal layers, without cropping.
+assert sha(p)==m['index_sha256']
+edge_fix=r"""<style id="r48-quiet-edge">
+@media(min-width:1050px){
+#web-story #art-catalogue{padding-inline:0!important;background:#292e22!important}
+#web-story #art-catalogue .ac-hero{width:100%!important;max-width:none!important;margin-inline:0!important;border-left:0!important;border-right:0!important}
+#web-story #art-catalogue .ac-edges,#web-story #art-catalogue .ac-edges .ac-cloth,#web-story #art-catalogue .ac-stage-seam,#web-story #art-catalogue .director-material-edge{display:none!important}
+}
+</style>"""
+s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
+p.write_text(s.replace('</body>',edge_fix+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),photographic_edge_revision='r48-full-bleed-no-legacy-textile-candidate')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="    print('R47 original photography crop and candle clearance:',w,full,flush=True)"
+assert q.count(anchor)==1
+checks="""    edge=hero.evaluate('''e=>{const r=e.getBoundingClientRect(),a=document.querySelector('#art-catalogue'),c=getComputedStyle(a);return {left:r.left,right:r.right,viewport:innerWidth,padding:[c.paddingLeft,c.paddingRight],layers:[...a.querySelectorAll('.ac-edges,.ac-cloth,.ac-stage-seam,.director-material-edge')].every(n=>getComputedStyle(n).display==='none')}}''')
+    assert abs(edge['left'])<=2 and abs(edge['right']-edge['viewport'])<=2 and edge['padding']==['0px','0px'] and edge['layers'],edge
+    page.screenshot(path=f'qa-r6-{w}-r48-full-bleed-realism.png')
+"""
+q=q.replace(anchor,checks+anchor)
+qa.write_text(q,encoding='utf-8')
