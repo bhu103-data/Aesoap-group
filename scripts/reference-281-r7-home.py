@@ -2924,3 +2924,44 @@ gate="""   if w>=1050:
 """
 q=q.replace(anchor,gate+anchor)
 qa.write_text(q,encoding='utf-8')
+
+
+
+# Restore the original light editorial palette for the user's screenshot:
+# Voices in Every Neighborhood (wl-7), not the entire site or navigation.
+assert sha(p)==m['index_sha256']
+voices_light=r"""<style id="voices-original-light">
+#web-story #wl-7.r25-library-panel{background:#faf9f6!important;color:#292823!important;isolation:isolate}
+#web-story #wl-7.r25-library-panel::before,#web-story #wl-7.r25-library-panel::after{background-image:none!important;animation:none!important}
+#web-story #wl-7.r25-library-panel :is(.visual-scene,.atelier-campaign,.atelier-tiles,.atelier-copy,.visual-copy){background:transparent!important;color:#292823!important}
+#web-story #wl-7.r25-library-panel :is(.visual-scene,.atelier-campaign)::before,#web-story #wl-7.r25-library-panel :is(.visual-scene,.atelier-campaign)::after{background-image:none!important;animation:none!important}
+#web-story #wl-7.r25-library-panel :is(h1,h2,h3,h4,p,li,.visual-heading,.atelier-title,.group-narrative,.atelier-words){color:#292823!important;opacity:1!important;text-shadow:none!important}
+#web-story #wl-7 .r21-panel-gallery .r21-panel,#web-story #wl-7 .r21-panel-gallery .r41-book-panel{background:#fff!important;color:#292823!important;border-color:#c8c1b5!important;box-shadow:none!important}
+#web-story #wl-7 .r21-panel-gallery .r21-panel :is(figcaption,figcaption *,a,.atelier-tile-title,.group-narrative){color:#292823!important;opacity:1!important;text-shadow:none!important;border-top-color:#c8c1b5!important}
+#web-story #wl-7 .r21-panel-gallery .r21-panel .atelier-tile-image,#web-story #wl-7 .r41-book-panel .atelier-tile-image{background:#f7f5f0!important;border-color:#d4cec3!important}
+#web-story #wl-7 .r21-panel-gallery .r21-panel a:focus-visible{outline:2px solid #665947!important;outline-offset:3px}
+</style>"""
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1 and 'voices-original-light' not in s
+p.write_text(s.replace('</body>',voices_light+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),voices_palette_revision='original-warm-white-all-viewports')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks="""   voices=page.locator('#wl-7')
+   voices.evaluate("e=>e.scrollIntoView({block:'start',behavior:'instant'})")
+   assert voices.evaluate("e=>getComputedStyle(e).backgroundColor")=='rgb(250, 249, 246)'
+   assert voices.evaluate("e=>getComputedStyle(e.querySelector('h1,h2,h3')).color")=='rgb(41, 40, 35)'
+   assert voices.locator('.r21-panel-gallery .r21-panel').count()==3
+   assert voices.locator('.r41-book-panel img').evaluate("i=>i.getAttribute('src').endsWith('v200-library-panorama.webp')")
+   for card in voices.locator('.r21-panel-gallery .r21-panel').all():
+    assert card.evaluate("e=>getComputedStyle(e).backgroundColor")=='rgb(255, 255, 255)'
+    assert card.locator('figcaption').evaluate("e=>getComputedStyle(e).color")=='rgb(41, 40, 35)'
+   assert not page.evaluate('document.documentElement.scrollWidth>innerWidth+2')
+   page.screenshot(path=f'qa-r6-{w}-voices-original-light.png')
+"""
+q=q.replace(anchor,checks+anchor)
+compile(q,str(qa),'exec')
+qa.write_text(q,encoding='utf-8')
