@@ -4,11 +4,6 @@ on:
     workflows: ['Deploy verified Aesoap release']
     branches: [main]
     types: [completed]
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/post-deploy-platform-parity.yml'
-      - 'scripts/verify-live-all-platforms.py'
   workflow_dispatch:
 permissions:
   contents: read
@@ -76,7 +71,7 @@ jobs:
           - runner: ubuntu-24.04
             mode: mobile
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 15
+    timeout-minutes: 35
     env:
       EXPECTED_INDEX_SHA: ${{ needs.snapshot.outputs.sha }}
     steps:

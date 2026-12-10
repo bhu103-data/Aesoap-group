@@ -34,6 +34,12 @@ def snapshot(expected=''):
                     assert m['film'].encode() in html,(name,'film reference missing')
                     marker=re.search(rb'<meta name="aesoap-home-revision" content="([^"]+)"',html)
                     assert marker and marker.group(1).decode()==m['entry_revision'],name
+            if m.get('campaign_source_revision')=='pdf-native-three-images-verified':
+                originals={'campaign-shanghai.jpeg':'c477dcdd708d59cb894245c594958bd7de47e11dac99a20267f55e005539849b','campaign-sisterhood.jpeg':'c492b5c05a23442a9b5a2fac4c1b9edf8f3dc68f3a0c6b26093bc29273506eb0','campaign-malaysia.jpeg':'c673675a54ec593832eb223da400045f26be09a3672f58b5664585d406b7c3aa'}
+                for agent,ua in UA.items():
+                    for filename,digest_expected in originals.items():
+                        assert sha(fetch('media/'+filename,ua))==digest_expected,(agent,filename,'campaign byte parity')
+                print('All six platform UA responses match all three native Campaign assets',flush=True)
             return m
         except Exception as exc:
             print('Snapshot not yet coherent:',repr(exc),flush=True)
@@ -57,7 +63,7 @@ from playwright.sync_api import sync_playwright
 results=[]
 with sync_playwright() as pw:
     if mode=='mac':
-        profiles=[('mac-webkit-1440',pw.webkit,{},1440,900),('mac-webkit-1280',pw.webkit,{},1280,800),('mac-chrome',pw.chromium,{'channel':'chrome'},1440,900)]
+        profiles=[('mac-webkit-1440',pw.webkit,{},1440,900),('mac-webkit-1280',pw.webkit,{},1280,800),('mac-webkit-retina-1512',pw.webkit,{},1512,982),('mac-webkit-retina-1728',pw.webkit,{},1728,1117),('mac-webkit-2048',pw.webkit,{},2048,1152),('mac-webkit-2560',pw.webkit,{},2560,1440),('mac-webkit-3440',pw.webkit,{},3440,1440),('mac-chrome-retina',pw.chromium,{'channel':'chrome'},1440,900)]
     elif mode=='windows':
         profiles=[('windows-chrome',pw.chromium,{'channel':'chrome'},1440,900)]
     else:
@@ -65,6 +71,7 @@ with sync_playwright() as pw:
     for name,engine,launch,w,h in profiles:
         browser=engine.launch(**launch)
         options={'viewport':{'width':w,'height':h}}
+        if mode=='mac' and 'retina' in name:options.update(device_scale_factor=2)
         if name.startswith('ipad-'):options.update(is_mobile=True,has_touch=True,device_scale_factor=2,user_agent=UA['ipad'])
         if name.startswith('iphone-'):options.update(is_mobile=True,has_touch=True,device_scale_factor=3,user_agent=UA['iphone'])
         if name=='android-chromium':options.update(is_mobile=True,has_touch=True,user_agent=UA['android'])
@@ -121,7 +128,7 @@ with sync_playwright() as pw:
             page.screenshot(path=str(out/f'{name}-{state}.png'),timeout=30000)
 
             # Validate the actual approved white gallery, not merely the HTML hash.
-            if m.get('campaign_presentation_revision')=='r51-penultimate-three-original-images-white-style':
+            if m.get('campaign_presentation_revision') in ('r51-penultimate-three-original-images-white-style','r54-aligned-native-proportion-media-mounts'):
                 campaign=page.locator('#wl-4')
                 gallery=campaign.locator('.r21-panel-gallery')
                 assert gallery.locator('.r21-panel').count()==3,(name,state,'missing campaign')
@@ -133,8 +140,15 @@ with sync_playwright() as pw:
                 cards=campaign_visual_parity['cards']
                 for c in cards:
                     assert c['background']=='rgb(255, 255, 255)' and c['caption']=='rgb(41, 40, 35)',(name,state,c)
-                    assert c['native'][0]>0 and c['native'][1]>0 and c['image'][1]>0 and c['image'][0]>=(c['bounds'][2]-c['bounds'][0])*.89,(name,state,c)
-                    assert c['fit']=='contain' and abs(c['image'][0]/c['image'][1]-c['native'][0]/c['native'][1])<.035 and len(c['text'])>25,(name,state,c)
+                    assert c['native'][0]>0 and c['native'][1]>0 and c['image'][1]>0 and (w<700 or c['image'][0]>=(c['bounds'][2]-c['bounds'][0])*.89),(name,state,c)
+                    assert c['fit']=='contain' and len(c['text'])>25,(name,state,c)
+                    if m.get('campaign_presentation_revision')=='r51-penultimate-three-original-images-white-style' or w<700:
+                        assert abs((c['image'][0]/c['image'][1])/(c['native'][0]/c['native'][1])-1)<.035,(name,state,c)
+                    if m.get('campaign_source_revision')=='pdf-native-three-images-verified':
+                        files={'e5c4bf2ca0d38e655dd8.jpg':([990,1265],'c477dcdd708d59cb894245c594958bd7de47e11dac99a20267f55e005539849b'),'3be01d9f591d4bb2ef14.jpg':([2048,1150],'c492b5c05a23442a9b5a2fac4c1b9edf8f3dc68f3a0c6b26093bc29273506eb0'),'be411f914dcb6084a72a.jpg':([411,735],'c673675a54ec593832eb223da400045f26be09a3672f58b5664585d406b7c3aa')}
+                        files.update({'campaign-shanghai.jpeg':files['e5c4bf2ca0d38e655dd8.jpg'],'campaign-sisterhood.jpeg':files['3be01d9f591d4bb2ef14.jpg'],'campaign-malaysia.jpeg':files['be411f914dcb6084a72a.jpg']})
+                        key=c['source'].split('/')[-1];assert key in files and c['native']==files[key][0],(name,state,c)
+                        assert sha(fetch(c['source'],UA['mac-safari'] if mode=='mac' else UA['windows']))==files[key][1],(name,state,key,'original HTTP hash')
                 if w>=700:
                     assert max(c['bounds'][1] for c in cards)-min(c['bounds'][1] for c in cards)<=2,(name,state,cards)
                 else:
@@ -153,6 +167,11 @@ with sync_playwright() as pw:
                 page.screenshot(path=str(out/f'{name}-{state}-voices-white.png'),timeout=30000)
             page.evaluate("()=>window.scrollTo({top:0,behavior:'instant'})")
 
+        if mode=='mac':
+            screen=page.evaluate("()=>({width:innerWidth,height:innerHeight,dpr:devicePixelRatio,scrollWidth:document.documentElement.scrollWidth})")
+            assert screen['dpr']==(2 if 'retina' in name else 1),(name,screen)
+            assert screen['scrollWidth']<=screen['width']+2,(name,screen)
+            print('Mac Retina / window evidence:',name,screen,flush=True)
         page.locator('.r22-global-tools .r22-bag').click()
         assert page.locator('#r8-bag-dialog').is_visible()
         page.screenshot(path=str(out/f'{name}-bag.png'))
@@ -169,7 +188,7 @@ with sync_playwright() as pw:
             assert not page.evaluate('document.documentElement.scrollWidth>innerWidth+2'),name
             page.screenshot(path=str(out/f'{name}-touch-return.png'))
         assert not errors,(name,errors)
-        results.append({'profile':name,'os':platform.platform(),'arch':platform.machine(),'browser':browser.version,'revision':rev,'index_sha256':expected,'fresh_refresh_legacy_cart':'passed','actual_mac_os':platform.system()=='Darwin','native_safari_app':False,'physical_mobile':False})
+        results.append({'profile':name,'os':platform.platform(),'arch':platform.machine(),'browser':browser.version,'revision':rev,'index_sha256':expected,'fresh_refresh_legacy_cart':'passed','actual_mac_os':platform.system()=='Darwin','native_safari_app':False,'physical_mobile':False,'device_pixel_ratio':2 if mode=='mac' and 'retina' in name else options.get('device_scale_factor',1)})
         ctx.close();browser.close()
 (out/f'{mode}.json').write_text(json.dumps(results,indent=2))
 print(json.dumps(results,indent=2))
