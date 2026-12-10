@@ -641,3 +641,25 @@ reduced="   assert not errors,errors"
 assert q.count(reduced)==1
 q=q.replace(reduced,"   assert page.locator('#intro > .r11-leaf-shadow').evaluate(\"(e)=>getComputedStyle(e,'::before').animationName\")=='none'\n"+reduced)
 qa.write_text(q,encoding='utf-8')
+
+
+# Canonical release entry. Fix the previously failed lighting/device study's
+# actual root cause: the URL, release marker and QA expected version diverged.
+# Keep this independent from the visual effects and all approved media.
+assert sha(p)==m['index_sha256']
+old_revision=m['entry_revision']
+public_revision='281-r14-sync-'+sha(p)[:12]
+s=p.read_text(encoding='utf-8')
+assert s.count(old_revision)>=3
+s=s.replace(old_revision,public_revision)
+early="""<script id="aesoap-canonical-entry">(()=>{const u=new URL(location.href);window.aesoapLegacyEntry=['','#intro','#ac-home'].includes(u.hash);if(window.aesoapLegacyEntry)u.hash='ac-home';u.searchParams.set('release','__REV__');try{history.replaceState(history.state,'',u.pathname+u.search+u.hash)}catch(_){}document.documentElement.dataset.aesoapRelease='__REV__';})();</script>""".replace('__REV__',public_revision)
+s,n=re.subn(r'<script>window\.aesoapLegacyEntry=location\.hash===.*?</script>',lambda _:early,s,count=1,flags=re.S)
+assert n==1 and 'release=281-r1' not in s
+p.write_text(s,encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),entry_revision=public_revision,public_revision=public_revision)
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+assert old_revision in q
+q=q.replace(old_revision,public_revision)
+qa.write_text(q,encoding='utf-8')
