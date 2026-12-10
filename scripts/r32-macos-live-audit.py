@@ -12,7 +12,7 @@ for attempt in range(30):
   m=json.loads(get('release.json?mac_audit='+tag))
   h=get('index.html?mac_audit='+tag)
   assert hashlib.sha256(h).hexdigest()==m['index_sha256'],'HTML/manifest mismatch'
-  assert m.get('first_paint_revision')=='281-r32-candidate','R32 not live'
+  assert m.get('first_paint_revision') in ('281-r32-candidate','281-r34-current-photo-candidate'),'Required first-paint repair not live'
   assert m.get('library_layout_revision')=='r30-two-column-editorial-candidate','Library upgrade not live'
   assert m.get('classroom_order_revision')=='minji-brand-before-library','Classroom order not live'
   break
@@ -73,12 +73,22 @@ try:
  WebDriverWait(driver,30).until(lambda d:d.execute_script("return document.documentElement.dataset.aesoapBoot==='ready'"))
  v=driver.execute_script('return ('+checks+')()');verify(v)
  driver.save_screenshot(str(out/'native-safari-home.png'))
- driver.execute_script("document.querySelector('.r20-reading-study').scrollIntoView({block:'center',behavior:'instant'})")
- WebDriverWait(driver,20).until(lambda d:d.execute_script("const f=document.querySelector('.r20-reading-study');return f.classList.contains('r20-reading-active')&&getComputedStyle(f.querySelector('.r22-page')).animationPlayState==='running'"))
+ driver.execute_script("const f=document.querySelector('.r20-reading-study');const r=f.getBoundingClientRect();window.scrollTo(0,window.scrollY+r.top-(innerHeight-r.height)/2)")
+ native_state="""return (()=>{const f=document.querySelector('.r20-reading-study'),p=f?.querySelector('.r22-page'),r=f?.getBoundingClientRect();return {hidden:document.hidden,visibility:document.visibilityState,focus:document.hasFocus(),reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,pageActive:document.documentElement.dataset.aesoapPageActive,active:f?.classList.contains('r20-reading-active'),animation:p?getComputedStyle(p).animationPlayState:null,animationName:p?getComputedStyle(p).animationName:null,rect:r?{top:r.top,bottom:r.bottom,width:r.width,height:r.height}:null,viewport:[innerWidth,innerHeight],scrollY:window.scrollY}})()"""
+ try:
+  WebDriverWait(driver,20).until(lambda d:d.execute_script("const f=document.querySelector('.r20-reading-study');return f.classList.contains('r20-reading-active')&&getComputedStyle(f.querySelector('.r22-page')).animationPlayState==='running'"))
+ except Exception:
+  state=driver.execute_script(native_state)
+  print('Native Safari reading diagnostics:',json.dumps(state),flush=True)
+  (out/'native-reading-diagnostics.json').write_text(json.dumps(state,indent=2))
+  driver.save_screenshot(str(out/'native-safari-reading-failed.png'))
+  raise
+ report['native_reading_state']=driver.execute_script(native_state)
  driver.save_screenshot(str(out/'native-safari-library.png'))
  driver.get(url)
  WebDriverWait(driver,30).until(lambda d:d.execute_script("return document.documentElement.dataset.aesoapBoot==='ready'"))
  verify(driver.execute_script('return ('+checks+')()'))
+ assert hashlib.sha256(get('index.html?mac_audit='+str(time.time_ns()))).hexdigest()==m['index_sha256'],'Live release changed during native test'
  report['native_safari']={'status':'pass','capabilities':driver.capabilities}
 except Exception as e:
  report['native_safari']={'status':'not_verified','error':str(e)}
