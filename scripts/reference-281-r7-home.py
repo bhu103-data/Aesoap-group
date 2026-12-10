@@ -2167,3 +2167,54 @@ checks="""   header=page.locator('body > header')
 """
 q=q.replace(anchor,checks+anchor)
 qa.write_text(q,encoding='utf-8')
+
+
+
+# R35: screenshot-driven desktop polish. Replace stretched 108/114px
+# textile side wallpapers with a quiet architectural frame. Preserve actual
+# photography, all archive images and their native-size caps.
+assert m['library_layout_revision']=='r30-two-column-editorial-candidate' and m['header_composition_revision']=='281-r30-candidate' and sha(p)==m['index_sha256']
+desktop_editorial=r"""<style id="r35-desktop-editorial-refinement">
+@media(min-width:1050px){
+#web-story #art-catalogue{padding-inline:clamp(26px,3.4vw,66px)!important;background:#292e22!important}
+#web-story #art-catalogue .ac-edges{background-image:linear-gradient(90deg,#171b13 0%,#383b2b 2.2%,transparent 5.5%,transparent 94.5%,#383b2b 97.8%,#171b13 100%)!important;background-size:100% 100%!important;background-position:center!important;opacity:.55!important}
+#web-story #art-catalogue #ac-library{padding:clamp(48px,5vw,92px) clamp(34px,5vw,100px)!important;gap:18px clamp(36px,5vw,84px)!important;grid-template-columns:minmax(0,.72fr) minmax(0,1.28fr)!important}
+#web-story #art-catalogue #ac-library .ac-bandcopy h2{font-size:clamp(42px,3.8vw,73px)!important;letter-spacing:-.025em!important;line-height:1.07!important}
+#web-story #art-catalogue #ac-library .r20-reading-study svg{max-width:850px!important;max-height:none!important;align-self:center}
+#web-story #art-catalogue #ac-library .r20-reading-study figcaption{text-align:left;align-self:flex-start;font-size:16px!important}
+#web-story :is(#wl-4,#wl-5,#wl-7) .r21-panel-gallery .r21-panel{justify-content:flex-start!important;align-items:flex-start!important;gap:14px!important;padding:clamp(16px,2vw,28px)!important}
+#web-story :is(#wl-4,#wl-5,#wl-7) .r21-panel-gallery .r21-panel figure{margin:0!important}
+#web-story :is(#wl-4,#wl-5,#wl-7) .r21-panel-gallery .r21-panel figcaption{font-size:16px!important;line-height:1.55!important}
+#web-story :is(#wl-4,#wl-5,#wl-7) .r21-panel-gallery .r21-panel .group-narrative{font-size:16px!important;line-height:1.6!important;margin-top:0!important}
+#web-story :is(#wl-4,#wl-5,#wl-7) .r21-panel-gallery .r21-panel .library-zoom{max-width:100%;min-height:0;display:flex;align-items:center;justify-content:flex-start}
+}
+</style>"""
+s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
+p.write_text(s.replace('</body>',desktop_editorial+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),desktop_editorial_revision='281-r35-candidate',desktop_edge_status='native photographic content retained; stretched edge textiles replaced with restrained gradients')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
+assert q.count(anchor)==1
+checks="""   if w>=1050:
+    edges=page.locator('#art-catalogue .ac-edges')
+    assert edges.count()==1
+    assert 'url(' not in edges.evaluate('(e)=>getComputedStyle(e).backgroundImage')
+    library=page.locator('#ac-library')
+    library.scroll_into_view_if_needed()
+    geom=library.evaluate('''e=>{const r=e.getBoundingClientRect(),p=e.querySelector('.r20-reading-study svg').getBoundingClientRect(),c=e.querySelector('.ac-bandcopy').getBoundingClientRect();return {section:r.width,photo:p.width,photoLeft:p.left,copyRight:c.right}}''')
+    assert geom['section']>=w*.90 and geom['photo']>=w*.34 and geom['copyRight']<geom['photoLeft'],geom
+    page.screenshot(path=f'qa-r6-{w}-r35-library.png')
+    for cid in ['wl-4','wl-5','wl-7']:
+     gallery=page.locator('#'+cid+' .r21-panel-gallery')
+     gallery.scroll_into_view_if_needed()
+     for im in gallery.locator('.r21-panel img').all():
+      assert im.evaluate('(i)=>i.getBoundingClientRect().width<=i.naturalWidth+2')
+     assert not page.evaluate('document.documentElement.scrollWidth>innerWidth+2')
+     page.screenshot(path=f'qa-r6-{w}-r35-{cid}.png')
+    print('R35 desktop editorial geometry:',w,geom,flush=True)
+    hero.scroll_into_view_if_needed()
+"""
+q=q.replace(anchor,checks+anchor)
+qa.write_text(q,encoding='utf-8')
