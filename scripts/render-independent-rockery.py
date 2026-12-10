@@ -20,10 +20,22 @@ def shader(name,low,high,rough=.85,scale=6,bump=.18):
  b=n.new('ShaderNodeBump');b.inputs['Strength'].default_value=bump;b.inputs['Distance'].default_value=.12;links.new(tex.outputs['Fac'],b.inputs['Height']);links.new(b.outputs[0],bs.inputs['Normal'])
  return m
 stone=shader('weathered dark limestone',(.048,.045,.035),(.35,.29,.19),.85,8,.42)
+# Continuous procedural moss coverage avoids flat green triangles.
+n=stone.node_tree.nodes;lk=stone.node_tree.links
+bs=n.get('Principled BSDF');original=bs.inputs['Base Color'].links[0].from_socket
+mtex=n.new('ShaderNodeTexNoise');mtex.inputs['Scale'].default_value=11;mtex.inputs['Detail'].default_value=5
+coverage=n.new('ShaderNodeValToRGB');coverage.color_ramp.elements[0].position=.49;coverage.color_ramp.elements[1].position=.63
+lk.new(mtex.outputs['Fac'],coverage.inputs[0])
+mix=n.new('ShaderNodeMixRGB');mix.inputs[2].default_value=(.083,.102,.026,1)
+lk.new(coverage.outputs['Color'],mix.inputs[0]);lk.new(original,mix.inputs[1]);lk.new(mix.outputs[0],bs.inputs['Base Color'])
 moss=shader('olive moss',(.026,.041,.009),(.20,.26,.048),.96,17,.22)
 basin=shader('aged warm stone basin',(.08,.065,.046),(.29,.235,.15),.83,12,.28)
 water=shader('shallow amber reflecting water',(.025,.048,.035),(.15,.19,.12),.19,3,.05)
-waterline=shader('flowing water surface',(.13,.19,.15),(.58,.67,.56),.18,9,.03)
+waterline=shader('flowing water surface',(.055,.088,.075),(.23,.30,.24),.13,12,.055)
+wbs=waterline.node_tree.nodes.get('Principled BSDF')
+trans=wbs.inputs.get('Transmission Weight') or wbs.inputs.get('Transmission')
+if trans is not None:trans.default_value=.64
+wbs.inputs['IOR'].default_value=1.333
 
 def mat(obj,material):
  obj.data.materials.append(material)
@@ -40,8 +52,7 @@ def rock(name,loc,scale,seed):
  mat(o,stone);o.data.materials.append(moss)
  for poly in o.data.polygons:
   poly.use_smooth=True
-  c=poly.center
-  if poly.normal.z>.15 and noise.noise_vector(c*8+Vector((seed,2,7))).x>.04:poly.material_index=1
+
  return o
 
 def elliptical(name,location,radius,depth,scale,material):
@@ -75,7 +86,7 @@ def ribbon(name,path,width,material):
  sub=obj.modifiers.new('curved water surface','SUBSURF');sub.levels=2;sub.render_levels=2
  mat(obj,material)
  return obj
-ribbon('physically registered water ribbon',route,.10,waterline)
+ribbon('physically registered water ribbon',route,.065,waterline)
 # Slender modelled moss clumps, with no new texture downloads.
 for i in range(38):
  a=random.uniform(0,math.tau);rad=random.uniform(.03,.29)
