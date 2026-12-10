@@ -3247,3 +3247,59 @@ qa.write_text(q,encoding='utf-8')
 compile(q,str(qa),'exec')
 m.update(scroll_lifecycle_qa_revision='r52-page-owned-motion-recovery')
 r.write_text(json.dumps(m,indent=2)+'\n')
+
+
+# R56: maintain accurate anchor clearance during live resize/rotation,
+# and verify the assembled responsive layout well beyond three viewports.
+assert sha(p)==m['index_sha256']
+responsive=r"""<style id="r56-compact-resolution">
+@media(max-width:359px){
+body.delivery-v77.web-first:not(.vdeck-on)>header{padding-inline:8px!important;gap:3px!important}
+body.delivery-v77.web-first:not(.vdeck-on)>header>.r22-global-tools{gap:1px!important}
+body.delivery-v77.web-first:not(.vdeck-on)>header>.r22-global-tools>.r22-control{padding-inline:4px!important;font-size:10px!important;gap:3px!important;min-width:44px!important;min-height:44px!important}
+}
+</style><script id="r56-live-header-metrics">
+(()=>{const root=document.documentElement;function init(){const h=document.querySelector('body > header');if(!h||h.dataset.r56Metrics)return;h.dataset.r56Metrics='true';let raf=0;const measure=()=>{raf=0;const height=Math.ceil(h.getBoundingClientRect().height+12);if(height>12)root.style.setProperty('--r22-header-height',height+'px')};const queue=()=>{if(!raf)raf=requestAnimationFrame(measure)};if('ResizeObserver'in window)new ResizeObserver(queue).observe(h);addEventListener('resize',queue,{passive:true});addEventListener('orientationchange',queue,{passive:true});addEventListener('pageshow',queue);if(document.fonts?.ready)document.fonts.ready.then(queue);queue()}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init()})();
+</script>"""
+s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
+p.write_text(s.replace('</body>',responsive+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),responsive_resolution_revision='r56-expanded-resolution-and-live-anchor-metrics-candidate')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="  browser.close()"
+assert q.count(anchor)==1
+matrix="""  # A single live page also tests breakpoint changes without reload.
+  matrix_page=browser.new_page(viewport={'width':320,'height':568})
+  matrix_page.goto(base+'?layout-matrix=1#ac-home',wait_until='load')
+  matrix_page.wait_for_function("()=>document.documentElement.dataset.aesoapBoot==='ready'")
+  resolution_report=[]
+  for width,height in [(320,568),(375,667),(430,932),(844,390),(1024,768),(1280,720),(1366,768),(1920,1080),(2560,1440)]:
+   matrix_page.set_viewport_size({'width':width,'height':height})
+   matrix_page.wait_for_function("()=>{const h=document.querySelector('body > header');return Math.abs(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--r22-header-height'))-Math.ceil(h.getBoundingClientRect().height+12))<1}")
+   for cid in ['ac-home','site-opening','intro','compare','retail','parody','value','reviews','audience','ac-craft','ac-library',*['wl-'+str(n) for n in range(1,12)]]:
+    chapter=matrix_page.locator('#'+cid)
+    assert chapter.count()==1 and chapter.is_visible(),(width,height,cid)
+    chapter.evaluate("e=>e.scrollIntoView({block:'start',behavior:'instant'})")
+    matrix_page.wait_for_function("()=>document.documentElement.dataset.aesoapScrolling!=='true'",timeout=5000)
+    layout=chapter.evaluate('''e=>{const r=e.getBoundingClientRect(),h=document.querySelector('body > header'),b=h.getBoundingClientRect(),controls=[...h.querySelectorAll('.r22-control')].map(c=>{const x=c.getBoundingClientRect();return {l:x.left,r:x.right,t:x.top,b:x.bottom,w:x.width,h:x.height}});const images=[...e.querySelectorAll('img')].filter(i=>{const x=i.getBoundingClientRect(),s=getComputedStyle(i);return x.width>1&&x.height>1&&s.visibility!=='hidden'&&s.display!=='none'}).map(i=>{const s=getComputedStyle(i),w=i.clientWidth-parseFloat(s.paddingLeft)-parseFloat(s.paddingRight),h=i.clientHeight-parseFloat(s.paddingTop)-parseFloat(s.paddingBottom);return {src:(i.currentSrc||i.src).split('/').pop().slice(0,100),native:[i.naturalWidth,i.naturalHeight],box:[w,h],fit:s.objectFit,distortion:s.objectFit==='fill'&&i.naturalWidth&&i.naturalHeight&&w>0&&h>0?Math.abs(w/h/(i.naturalWidth/i.naturalHeight)-1):0}});return {width:innerWidth,overflow:document.documentElement.scrollWidth>innerWidth+2,section:[r.left,r.right,r.width],header:[b.top,b.bottom,b.height],controls,images}}''')
+    assert not layout['overflow'] and layout['section'][0]>=-2 and layout['section'][1]<=width+2,(width,height,cid,layout)
+    assert abs(layout['header'][0])<=2 and 44<=layout['header'][2]<=77,(width,height,cid,layout)
+    assert len(layout['controls'])==3 and all(c['w']>=43 and c['h']>=43 and c['l']>=-1 and c['r']<=width+1 and c['t']>=layout['header'][0]-1 and c['b']<=layout['header'][1]+1 for c in layout['controls']),(width,height,cid,layout)
+    resolution_report.append({'viewport':[width,height],'chapter':cid,**layout})
+    if cid in ['ac-home','intro','wl-4','wl-7','wl-11']:
+     matrix_page.screenshot(path=f'qa-r6-matrix-{width}x{height}-{cid}.png')
+   # Verify the existing product motion resumes and offscreen motion pauses.
+   matrix_page.locator('#intro .r47-photo-shadow').scroll_into_view_if_needed()
+   matrix_page.wait_for_function("()=>document.documentElement.dataset.aesoapScrolling!=='true'&&document.querySelector('#intro .r47-photo-shadow').dataset.active==='true'",timeout=5000)
+   assert matrix_page.locator('#intro .r47-photo-shadow>span').evaluate("e=>getComputedStyle(e).animationPlayState")=='running'
+   matrix_page.locator('#wl-11').scroll_into_view_if_needed()
+   matrix_page.wait_for_function("()=>document.querySelector('#intro .r47-photo-shadow').dataset.active==='false'")
+   assert matrix_page.locator('#intro .r47-photo-shadow>span').evaluate("e=>getComputedStyle(e).animationPlayState")=='paused'
+   print('R56 responsive live-resize matrix:',width,height,'22 chapters and motion lifecycle',flush=True)
+  Path('qa-r6-resolution-matrix.json').write_text(json.dumps(resolution_report,indent=2))
+  matrix_page.close()
+"""
+q=q.replace(anchor,matrix+anchor)
+compile(q,str(qa),'exec')
+qa.write_text(q,encoding='utf-8')
