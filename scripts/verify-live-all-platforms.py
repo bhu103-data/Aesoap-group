@@ -121,7 +121,7 @@ with sync_playwright() as pw:
             page.screenshot(path=str(out/f'{name}-{state}.png'),timeout=30000)
 
             # Validate the actual approved white gallery, not merely the HTML hash.
-            if m.get('campaign_presentation_revision')=='r51-penultimate-three-original-images-white-style':
+            if m.get('campaign_presentation_revision') in ('r51-penultimate-three-original-images-white-style','r54-aligned-native-proportion-media-mounts'):
                 campaign=page.locator('#wl-4')
                 gallery=campaign.locator('.r21-panel-gallery')
                 assert gallery.locator('.r21-panel').count()==3,(name,state,'missing campaign')
@@ -133,8 +133,21 @@ with sync_playwright() as pw:
                 cards=campaign_visual_parity['cards']
                 for c in cards:
                     assert c['background']=='rgb(255, 255, 255)' and c['caption']=='rgb(41, 40, 35)',(name,state,c)
-                    assert c['native'][0]>0 and c['native'][1]>0 and c['image'][1]>0 and c['image'][0]>=(c['bounds'][2]-c['bounds'][0])*.89,(name,state,c)
-                    assert c['fit']=='contain' and abs(c['image'][0]/c['image'][1]-c['native'][0]/c['native'][1])<.035 and len(c['text'])>25,(name,state,c)
+                    assert min(c['native'])>0 and min(c['image'])>0 and c['image'][0]<=c['bounds'][2]-c['bounds'][0]+1,(name,state,c)
+                    if w>=700: assert c['image'][0]>=(c['bounds'][2]-c['bounds'][0])*.89,(name,state,c)
+                    assert c['fit']=='contain' and len(c['text'])>25,(name,state,c)
+                    if w<700 or m.get('campaign_presentation_revision')=='r51-penultimate-three-original-images-white-style':
+                        assert abs((c['image'][0]/c['image'][1])/(c['native'][0]/c['native'][1])-1)<.035,(name,state,c)
+                    if m.get('campaign_source_revision')=='pdf-native-three-images-verified':
+                        natives={'campaign-shanghai.jpeg':([990,1265],'c477dcdd708d59cb894245c594958bd7de47e11dac99a20267f55e005539849b'),'campaign-sisterhood.jpeg':([2048,1150],'c492b5c05a23442a9b5a2fac4c1b9edf8f3dc68f3a0c6b26093bc29273506eb0'),'campaign-malaysia.jpeg':([411,735],'c673675a54ec593832eb223da400045f26be09a3672f58b5664585d406b7c3aa')}
+                        for legacy,canonical in zip(('e5c4bf2ca0d38e655dd8.jpg','3be01d9f591d4bb2ef14.jpg','be411f914dcb6084a72a.jpg'),tuple(natives)):
+                            natives[legacy]=natives[canonical]
+                        src=c['source'].split('/')[-1]
+                        assert src in natives and c['native']==natives[src][0],(name,state,c)
+                        assert sha(fetch('media/'+src,UA.get(name,UA['mac-safari'])))==natives[src][1],(name,state,src,'native source mismatch')
+                if w>=700 and m.get('campaign_presentation_revision')=='r54-aligned-native-proportion-media-mounts':
+                    mounts=gallery.locator('.r21-panel').evaluate_all("cards=>cards.map(c=>{const i=c.querySelector('img').getBoundingClientRect(),t=c.querySelector('figcaption').getBoundingClientRect();return [i.top,i.height,t.top]})")
+                    assert all(max(x[k] for x in mounts)-min(x[k] for x in mounts)<=3 for k in range(3)),(name,state,mounts)
                 if w>=700:
                     assert max(c['bounds'][1] for c in cards)-min(c['bounds'][1] for c in cards)<=2,(name,state,cards)
                 else:
