@@ -1,7 +1,7 @@
 name: Deploy verified Aesoap release
 on:
   push:
-    branches: [main, candidate/r13-rockery-integration]
+    branches: [main, candidate/r15-material-library-landscape]
     paths:
       - aesoap-release.json
       - 'aesoap-release-v*.part*'
@@ -28,7 +28,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build:
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/candidate/r13-rockery-integration'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/candidate/r15-material-library-landscape'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -273,6 +273,9 @@ jobs:
           name: r6-browser-evidence
           path: |
             qa-r6-*.png
+            qa-r10-*.png
+            qa-r11-*.png
+            qa-r15-*.png
             qa-r6.json
           if-no-files-found: ignore
           retention-days: 7
