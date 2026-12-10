@@ -981,7 +981,8 @@ const figure=document.createElement('figure');figure.className='r20-reading-stud
 figure.innerHTML='<svg viewBox="420 430 640 400" role="img" aria-label="A woman reading by a softly glowing candle"><defs><radialGradient id="r20-study-candle"><stop stop-color="#ffd18c" stop-opacity=".27"/><stop offset=".45" stop-color="#eeb970" stop-opacity=".10"/><stop offset="1" stop-color="#eeb970" stop-opacity="0"/></radialGradient></defs><image href="media/home-reading-plate-r7.webp" width="1672" height="941"/><ellipse class="r20-reading-glow" cx="474" cy="753" rx="46" ry="55" fill="url(#r20-study-candle)" aria-hidden="true"/></svg><figcaption>A quiet moment for herself.</figcaption>';
 library.append(figure);
 const mq=matchMedia('(prefers-reduced-motion: reduce)');let visible=false;
-const sync=()=>{const active=visible&&!document.hidden&&!mq.matches&&document.documentElement.dataset.aesoapPageActive!=='false';figure.classList.toggle('r20-reading-active',active);};
+const sync=()=>{const r=figure.getBoundingClientRect();const intersects=r.width>0&&r.height>0&&r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth;const active=intersects&&!document.hidden&&!mq.matches&&document.documentElement.dataset.aesoapPageActive!=='false';figure.classList.toggle('r20-reading-active',active);};
+let measureQueued=false;const measure=()=>{if(measureQueued)return;measureQueued=true;requestAnimationFrame(()=>{measureQueued=false;sync()})};window.addEventListener('scroll',measure,{passive:true});window.addEventListener('resize',measure,{passive:true});window.addEventListener('load',measure,{once:true});
 new MutationObserver(sync).observe(document.documentElement,{attributes:true,attributeFilter:['data-aesoap-page-active']});
 new MutationObserver(sync).observe(figure,{childList:true,subtree:true});
 window.addEventListener('pageshow',sync);
@@ -2234,5 +2235,124 @@ checks='''   intro=page.locator('#intro .ritual-craft-grid')
     intro.scroll_into_view_if_needed()
     intro.screenshot(path=f'qa-r6-{w}-native-intro-grid.png')
 '''
+q=q.replace(anchor,checks+anchor)
+qa.write_text(q,encoding='utf-8')
+
+
+# R38: actual reference-GIF hand and paper poses, registered to the approved
+# still photograph. This is a local image composite, not live-action footage.
+# Source: user-provided Aesoap Library: Golden Reading Ritual.gif, frames
+# 0/2/3/4/5, crop (103,270)-(257,374); no face, text, bottle or butterfly.
+# Affine registration from 30 matching source features; ~2.21x native scale.
+assert sha(p)==m['index_sha256']
+import math, struct, zlib, base64
+atlas=base64.b64decode(Path('assets/reference-reading-poses.webp.b64').read_text().strip(),validate=True)
+assert hashlib.sha256(atlas).hexdigest()=='79adb5827210f642705301841a8ad84d3ac91cb2f11ee5a024cb71c50a131d08', 'Reference pose atlas integrity'
+source=site/'media/r38-reference-reading-poses.webp';source.write_bytes(atlas)
+aw,ah,fw=770,104,154
+rgb=subprocess.check_output(['ffmpeg','-v','error','-i',str(source),'-frames:v','1','-f','rawvideo','-pix_fmt','rgb24','-'])
+assert len(rgb)==aw*ah*3
+def clamp01(v):return min(1,max(0,v))
+def pixel(frame,x,y):
+    k=(y*aw+frame*fw+x)*3
+    return rgb[k:k+3]
+# Feather only the registered sleeve, hand, book and moving page, keeping the
+# face and surrounding room pixel-identical. Motion mask rejects static pixels.
+polygon=[(108,310),(132,298),(167,292),(191,278),(235,278),(252,295),(254,334),(240,358),(206,368),(117,370),(108,348)]
+def feather(x,y):
+    x+=103;y+=270
+    inside=False;dist=1000
+    for i,(ax,ay) in enumerate(polygon):
+        bx,by=polygon[(i+1)%len(polygon)]
+        if (ay>y)!=(by>y) and x<(bx-ax)*(y-ay)/(by-ay)+ax:inside=not inside
+        dx,dy=bx-ax,by-ay
+        t=clamp01(((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy))
+        dist=min(dist,math.hypot(x-ax-t*dx,y-ay-t*dy))
+    return clamp01((dist if inside else -dist)/6+.5)*clamp01(min(x-103,257-x,y-270,374-y)/5)
+def png_chunk(kind,data):
+    return struct.pack('>I',len(data))+kind+data+struct.pack('>I',zlib.crc32(kind+data)&0xffffffff)
+pose_files={}
+for frame in range(1,5):
+    delta=[[max(abs(a-b) for a,b in zip(pixel(frame,x,y),pixel(0,x,y))) for x in range(fw)] for y in range(ah)]
+    spread=[[clamp01((max(delta[yy][xx] for yy in range(max(0,y-2),min(ah,y+3)) for xx in range(max(0,x-2),min(fw,x+3)))-9)/20) for x in range(fw)] for y in range(ah)]
+    rows=[];alpha_count=0
+    for y in range(ah):
+        row=bytearray([0])
+        for x in range(fw):
+            local=[spread[yy][xx] for yy in range(max(0,y-2),min(ah,y+3)) for xx in range(max(0,x-2),min(fw,x+3))]
+            a=round(255*feather(x,y)*sum(local)/len(local))
+            alpha_count+=a>80
+            color=[min(255,v+c) for v,c in zip(pixel(frame,x,y),(6,7,10))]
+            row.extend(color+[a])
+        rows.append(bytes(row))
+    assert alpha_count>250,(frame,alpha_count)
+    blob=b'\x89PNG\r\n\x1a\n'+png_chunk(b'IHDR',struct.pack('>IIBBBBB',fw,ah,8,6,0,0,0))+png_chunk(b'IDAT',zlib.compress(b''.join(rows),9))+png_chunk(b'IEND',b'')
+    name=f'r38-reference-hand-{frame}.png';(site/'media'/name).write_bytes(blob)
+    pose_files[name]=sha(site/'media'/name)
+assert len(set(pose_files.values()))==4
+reference_motion=r"""<style id="r38-reference-hand-motion">
+#web-story .r22-page[data-r38-source=reference]{animation-name:r38-reference-cycle!important;animation-timing-function:linear!important;transform:none!important;transform-origin:0 0!important}
+@keyframes r38-reference-cycle{0%,21%,35%,100%{opacity:0}22%,34%{opacity:1}}
+#web-story .r22-page .r38-pose{opacity:0;animation-duration:9s;animation-iteration-count:infinite;animation-timing-function:step-end;animation-play-state:inherit;pointer-events:none}
+#web-story .r38-pose[data-pose="1"]{animation-name:r38-pose1}
+#web-story .r38-pose[data-pose="2"]{animation-name:r38-pose2}
+#web-story .r38-pose[data-pose="3"]{animation-name:r38-pose3}
+#web-story .r38-pose[data-pose="4"]{animation-name:r38-pose4}
+@keyframes r38-pose1{0%,25.2%,100%{opacity:0}22%{opacity:1}}
+@keyframes r38-pose2{0%,28.4%,100%{opacity:0}25.2%{opacity:1}}
+@keyframes r38-pose3{0%,31.6%,100%{opacity:0}28.4%{opacity:1}}
+@keyframes r38-pose4{0%,34.8%,100%{opacity:0}31.6%{opacity:1}}
+@media(prefers-reduced-motion:reduce){#web-story .r22-page[data-r38-source=reference],#web-story .r38-pose{animation:none!important;opacity:0!important}}
+</style><script id="r38-reference-hand-js">
+(()=>{'use strict';const ns='http://www.w3.org/2000/svg';function init(){for(const group of document.querySelectorAll('.r22-page')){if(group.dataset.r38Source==='reference')continue;const layer=document.createElementNS(ns,'g');layer.setAttribute('transform','matrix(2.20935226 -0.00479371 0.00479371 2.20935226 613.45 554.35)');for(let i=1;i<=4;i++){const pose=document.createElementNS(ns,'image');pose.setAttribute('href','media/r38-reference-hand-'+i+'.png');pose.setAttribute('x','0');pose.setAttribute('y','0');pose.setAttribute('width','154');pose.setAttribute('height','104');pose.setAttribute('class','r38-pose');pose.setAttribute('data-pose',String(i));pose.setAttribute('aria-hidden','true');layer.append(pose)}group.replaceChildren(layer);group.dataset.r38Source='reference';}}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();window.addEventListener('load',init,{once:true});})();
+</script>"""
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1
+p.write_text(s.replace('</body>',reference_motion+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),reading_reference_revision='r38-reference-hand-pose-composite',reading_hand_motion_status='reference GIF hand/book frames composited locally; limited native source resolution, not live-action footage',reading_reference_source_sha256=sha(source),reading_reference_pose_files=pose_files)
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
+assert q.count(anchor)==1
+checks="""   for sel,label in [('#art-catalogue .ac-hero','home'),('.r20-reading-study','library')]:
+    area=page.locator(sel)
+    area.scroll_into_view_if_needed()
+    group=area.locator('.r22-page[data-r38-source=reference]')
+    assert group.count()==1 and group.locator('.r38-pose').count()==4
+    assert group.locator('path').count()==0,'Synthetic paper shape must be replaced'
+    for pose in group.locator('.r38-pose').all():
+     assert pose.evaluate('''async e=>{const i=new Image();i.src=e.getAttribute('href');await i.decode();return i.naturalWidth===154&&i.naturalHeight===104}''')
+    page.wait_for_function("(sel)=>getComputedStyle(document.querySelector(sel+' .r22-page')).animationPlayState==='running'",arg=sel)
+    area.evaluate("e=>{e.__r38Frozen=e.getAnimations({subtree:true}).map(a=>[a,a.playState]);for(const [a] of e.__r38Frozen)a.pause()}")
+    def reference_phase(ms):
+     group.evaluate("(g,t)=>{for(const a of g.getAnimations({subtree:true})){a.pause();a.currentTime=t}}",ms)
+    reference_phase(0)
+    assert group.evaluate("e=>Number(getComputedStyle(e).opacity)")==0
+    box=group.locator('.r38-pose').first.bounding_box()
+    vp=page.viewport_size
+    crop=None
+    if box:
+     x=max(0,box['x']);y=max(0,box['y']);cw=min(vp['width'],box['x']+box['width'])-x;ch=min(vp['height'],box['y']+box['height'])-y
+     if cw>30 and ch>30:crop={'x':x,'y':y,'width':cw,'height':ch}
+    if crop:page.screenshot(path=f'qa-r6-{w}-r38-{label}-rest.png',clip=crop)
+    for phase,active_pose in [(2100,'1'),(2400,'2'),(2700,'3'),(3000,'4')]:
+     reference_phase(phase)
+     active=group.locator('.r38-pose').evaluate_all("(nodes)=>nodes.filter(n=>Number(getComputedStyle(n).opacity)>.8).map(n=>n.dataset.pose)")
+     assert active==[active_pose],(w,label,phase,active)
+     if crop:page.screenshot(path=f'qa-r6-{w}-r38-{label}-pose{active_pose}.png',clip=crop)
+    if crop:
+     pa=f'qa-r6-{w}-r38-{label}-rest.png';pb=f'qa-r6-{w}-r38-{label}-pose3.png'
+     values=[subprocess.check_output(['ffmpeg','-v','error','-i',name,'-f','rawvideo','-pix_fmt','rgb24','-']) for name in (pa,pb)]
+     assert len(values[0])==len(values[1])
+     diff=sum(abs(a-b) for a,b in zip(*values))/len(values[0])
+     assert diff>1.0,(w,label,diff)
+     print('R38 actual rendered hand and page region:',w,label,diff,flush=True)
+    reference_phase(0)
+    area.evaluate("e=>{for(const [a,state] of e.__r38Frozen)if(state==='running')a.play();delete e.__r38Frozen}")
+   hero.scroll_into_view_if_needed()
+   page.wait_for_function("()=>!document.querySelector('.r20-reading-study').classList.contains('r20-reading-active')")
+   assert page.locator('.r20-reading-study .r38-pose').first.evaluate("e=>getComputedStyle(e).animationPlayState")=='paused'
+"""
 q=q.replace(anchor,checks+anchor)
 qa.write_text(q,encoding='utf-8')
