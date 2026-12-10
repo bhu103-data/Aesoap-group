@@ -3441,7 +3441,7 @@ assert sha(p)==m['index_sha256']
 campaign_detail=r"""<style id="r58-campaign-detail-style">
 #web-story :is(#wl-4,#wl-7) .r21-panel .r58-photo-detail{align-self:flex-start;display:inline-flex;align-items:center;justify-content:center;min-height:44px;max-width:100%;margin:0;border:0;border-bottom:1px solid #b7ad9e;padding:5px 2px;background:transparent;color:#423d34;font:500 13px/1.4 system-ui,sans-serif;cursor:zoom-in;text-align:left}
 #web-story :is(#wl-4,#wl-7) .r58-photo-detail:focus-visible,#r58-campaign-detail button:focus-visible{outline:2px solid #665947;outline-offset:3px}
-#r58-campaign-detail{box-sizing:border-box;width:min(92vw,1080px);max-width:92vw;max-height:90vh;max-height:90dvh;overflow:auto;margin:auto;padding:clamp(14px,2.5vw,26px);background:#faf9f6;color:#292823;border:1px solid #c8c1b5;border-radius:2px}
+#r58-campaign-detail{box-sizing:border-box;width:min(92vw,clamp(320px,calc(var(--r58-source-width,320px) + 56px),1080px));max-width:92vw;max-height:90vh;max-height:90dvh;overflow:auto;margin:auto;padding:clamp(14px,2.5vw,26px);background:#faf9f6;color:#292823;border:1px solid #c8c1b5;border-radius:2px}
 #r58-campaign-detail::backdrop{background:rgba(41,40,35,.62)}
 #r58-campaign-detail .r58-detail-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px}
 #r58-campaign-detail h2{font:500 clamp(18px,3vw,25px)/1.3 Georgia,serif;margin:0;color:#292823;overflow-wrap:anywhere}
@@ -3458,7 +3458,7 @@ function init(){
  document.body.append(dialog);
  const photo=dialog.querySelector('img'),close=dialog.querySelector('button'),caption=dialog.querySelector('p');
  let last=null;
- function show(im,button,figure){last=button;photo.src=im.currentSrc||im.src;photo.alt=im.alt||'Campaign image';caption.textContent=figure.querySelector('figcaption')?.textContent.trim()||im.alt||'';if(!dialog.open)dialog.showModal();close.focus()}
+ function show(im,button,figure){last=button;dialog.style.setProperty('--r58-source-width',(im.naturalWidth||320)+'px');photo.src=im.currentSrc||im.src;photo.alt=im.alt||'Campaign image';caption.textContent=figure.querySelector('figcaption')?.textContent.trim()||im.alt||'';if(!dialog.open)dialog.showModal();close.focus()}
  close.addEventListener('click',()=>dialog.close());
  dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()}});
  dialog.addEventListener('close',()=>{photo.removeAttribute('src');photo.alt='';caption.textContent='';last?.focus();last=null});
@@ -3476,7 +3476,7 @@ s=p.read_text(encoding='utf-8')
 assert s.count('</body>')==1 and 'r58-campaign-detail-style' not in s
 p.write_text(s.replace('</body>',campaign_detail+'</body>'),encoding='utf-8')
 assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
-m.update(index_sha256=sha(p),campaign_detail_revision='r58-original-image-dialog')
+m.update(index_sha256=sha(p),campaign_detail_revision='r63-source-sized-original-image-dialog')
 r.write_text(json.dumps(m,indent=2)+'\n')
 q=qa.read_text(encoding='utf-8')
 anchor="   data['chapters']=chapters"
@@ -3497,6 +3497,11 @@ checks="""   # Exercise all six original-image controls at every configured widt
      image=detail_dialog.locator('img')
      assert image.evaluate("i=>i.decode().then(()=>i.currentSrc||i.src)")==expected
      assert image.evaluate("i=>i.naturalWidth>0&&i.naturalHeight>0&&getComputedStyle(i).objectFit==='contain'")
+     geometry=detail_dialog.evaluate('''d=>{const i=d.querySelector('img'),r=i.getBoundingClientRect(),b=d.getBoundingClientRect();return {native:[i.naturalWidth,i.naturalHeight],image:[r.width,r.height],dialog:b.width,viewport:innerWidth}}''')
+     assert geometry['dialog']<=min(geometry['viewport']*.92,max(320,min(1080,geometry['native'][0]+56)))+2,geometry
+     assert geometry['image'][0]<=geometry['native'][0]+1 and geometry['image'][1]<=geometry['native'][1]+1,geometry
+     assert abs((geometry['image'][0]/geometry['image'][1])/(geometry['native'][0]/geometry['native'][1])-1)<.025,geometry
+     print('R63 source-sized image detail:',w,geometry,flush=True)
      assert detail_dialog.locator('button').evaluate("e=>document.activeElement===e")
      assert detail_dialog.evaluate("e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=innerHeight+1}")
      if not detail_results: page.screenshot(path=f'qa-r6-{w}-r58-campaign-detail.png')
