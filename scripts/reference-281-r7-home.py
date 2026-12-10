@@ -815,3 +815,49 @@ evidence="""   for chapter in chapters:
 """
 q=q.replace(anchor,evidence+anchor)
 qa.write_text(q,encoding='utf-8')
+
+
+
+# Keep documented historical campaign images and small concept thumbnails at
+# their actual source resolution. Do not invent replacement campaign evidence.
+assert sha(p)==m['index_sha256']
+evidence_assets={
+ 'e5c4bf2ca0d38e655dd8.jpg':(154,185),
+ '3be01d9f591d4bb2ef14.jpg':(284,167),
+ 'be411f914dcb6084a72a.jpg':(146,209),
+ 'v24-care.jpg':(207,194),
+ 'v24-read.jpg':(211,194),
+ 'v24-share.jpg':(213,194)
+}
+assert all((site/'media'/name).is_file() for name in evidence_assets)
+rules=[]
+for name,(w,h) in evidence_assets.items():
+ rules.append('#web-story :is(#wl-4,#wl-7) img[src$="/'+name+'"],#web-story :is(#wl-4,#wl-7) img[src$="'+name+'"]{display:block!important;box-sizing:border-box;position:relative!important;inset:auto!important;width:min(100%,'+str(w)+'px)!important;max-width:100%!important;height:auto!important;max-height:'+str(h)+'px!important;aspect-ratio:'+str(w)+'/'+str(h)+';object-fit:contain!important;object-position:center!important;margin-inline:auto!important;filter:none!important;transform:none!important}')
+resolution_css='<style id="reference-source-resolution">'+''.join(rules)+'</style>'
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1
+p.write_text(s.replace('</body>',resolution_css+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),source_resolution_revision='native-evidence-thumbnails-candidate')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks="""   source_checks=[]
+   for cid in ['wl-4','wl-7']:
+    chapter=page.locator('#'+cid)
+    chapter.scroll_into_view_if_needed()
+    imgs=chapter.locator('img')
+    assert imgs.count()==3
+    for i in imgs.all():
+     i.evaluate("(e)=>e.loading='eager'")
+     i.evaluate("(e)=>e.decode()")
+     dims=i.evaluate("(e)=>{const r=e.getBoundingClientRect();return {src:e.currentSrc||e.src,nw:e.naturalWidth,nh:e.naturalHeight,w:r.width,h:r.height,fit:getComputedStyle(e).objectFit}}")
+     assert dims['w']>0 and dims['h']>0 and dims['w']<=dims['nw']+1 and dims['h']<=dims['nh']+1 and dims['fit']=='contain',dims
+     source_checks.append(dims)
+    assert chapter.evaluate("(e)=>e.scrollWidth<=e.clientWidth+2")
+    page.screenshot(path=f'qa-native-{w}-{cid}.png')
+   data['native_evidence_checks']=source_checks
+"""
+q=q.replace(anchor,checks+anchor)
+qa.write_text(q,encoding='utf-8')
