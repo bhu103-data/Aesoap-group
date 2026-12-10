@@ -3433,3 +3433,33 @@ gate=gate.replace("!i.checkVisibility?.({checkOpacity:true,checkVisibilityCSS:tr
 q=q.replace(anchor,gate+anchor)
 compile(q,str(qa),'exec')
 qa.write_text(q,encoding='utf-8')
+
+
+
+# Keep the first paint and mobile browser chrome aligned with the user's
+# warm-white palette. Keep the verified preview photograph and boot lifecycle.
+assert sha(p)==m['index_sha256']
+s=p.read_text(encoding='utf-8')
+theme_pattern=r'(<meta\b(?=[^>]*\bname=["\x27]theme-color["\x27])[^>]*\bcontent=["\x27])#[0-9a-fA-F]{3,8}(["\x27][^>]*>)'
+s,n=re.subn(theme_pattern,r'\g<1>#faf9f6\g<2>',s,flags=re.I)
+assert n==1,n
+critical=re.search(r'(<style id="r32-critical-first-paint">)(.*?)(</style>)',s,re.S)
+assert critical
+css=critical.group(2).replace('background:#211b12','background:#faf9f6').replace('color-scheme:dark','color-scheme:light').replace('color:#f6e9d1','color:#292823').replace('border:1px solid #958367','border:1px solid #c8c1b5')
+assert 'url("media/home-reading-plate-r7.webp")' in css and 'color-scheme:dark' not in css
+s=s[:critical.start(2)]+css+s[critical.end(2):]
+p.write_text(s,encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),first_paint_palette_revision='warm-white-browser-chrome-and-boot')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks="""   assert page.locator('meta[name="theme-color"]').get_attribute('content')=='#faf9f6'
+   critical_style=page.locator('#r32-critical-first-paint').text_content()
+   assert 'color-scheme:light' in critical_style and 'color-scheme:dark' not in critical_style
+   assert 'media/home-reading-plate-r7.webp' in critical_style
+"""
+q=q.replace(anchor,checks+anchor)
+compile(q,str(qa),'exec')
+qa.write_text(q,encoding='utf-8')
