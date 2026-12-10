@@ -19,6 +19,7 @@ on:
       - 'prototypes/dynamic-homepage.html'
       - 'scripts/reference-281-r6-caption-access.py'
       - '.github/workflows/pages.yml'
+      - '.github/workflows/r72-intro-native-verify.yml'
   workflow_dispatch:
 permissions:
   contents: read
