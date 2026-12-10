@@ -3433,3 +3433,33 @@ gate=gate.replace("!i.checkVisibility?.({checkOpacity:true,checkVisibilityCSS:tr
 q=q.replace(anchor,gate+anchor)
 compile(q,str(qa),'exec')
 qa.write_text(q,encoding='utf-8')
+
+
+# R57: preserve original photo proportions when the user actually opens
+# a product or material detail dialog. The global visible-photo inventory
+# alone cannot inspect closed dialogs.
+assert sha(p)==m['index_sha256']
+modal_fit=r"""<style id="r57-modal-photo-integrity">
+#r12-product-dialog#r12-product-dialog img,
+#aesoap-material-dialog#aesoap-material-dialog img,
+#r8-bag-dialog#r8-bag-dialog img{object-fit:contain!important;object-position:center!important;max-width:100%!important;transform:none!important;scale:none!important;filter:none!important}
+</style>"""
+s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
+p.write_text(s.replace('</body>',modal_fit+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),modal_photo_revision='r57-open-dialog-source-ratio')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+# Extend existing real user interaction paths rather than opening a fake
+# hidden panel. Check decoded images while their dialogs are visible.
+checks=[
+("    assert detail.locator('img').evaluate(\"(i)=>i.naturalWidth>0\")","detail"),
+("   assert not geometry['overflow'] and min(geometry['image'])>0,geometry","modal")
+]
+for needle,var in checks:
+ assert q.count(needle)==1,(needle,q.count(needle))
+ indent=needle[:len(needle)-len(needle.lstrip())]
+ gate=indent+var+".locator('img').evaluate(\"i=>i.decode()\")\n"+indent+"photo="+var+".locator('img').evaluate(\"i=>{const s=getComputedStyle(i),r=i.getBoundingClientRect(),p=i.closest('dialog').getBoundingClientRect();return {native:[i.naturalWidth,i.naturalHeight],fit:s.objectFit,transform:s.transform,box:[r.x,r.y,r.width,r.height],panel:[p.left,p.right],vw:innerWidth}}\")\n"+indent+"assert min(photo['native'])>0 and photo['fit']=='contain' and photo['transform']=='none' and min(photo['box'][2:])>0 and photo['box'][0]>=max(0,photo['panel'][0])-2 and photo['box'][0]+photo['box'][2]<=min(photo['vw'],photo['panel'][1])+2,photo\n"+indent+"print('R57 visible dialog source photo integrity:',w,json.dumps(photo),flush=True)\n"
+ q=q.replace(needle,needle+'\n'+gate.rstrip('\n'))
+compile(q,str(qa),'exec')
+qa.write_text(q,encoding='utf-8')
