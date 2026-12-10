@@ -3,8 +3,8 @@ Never count a UA string or Playwright WebKit alone as native Safari."""
 import hashlib,json,os,platform,re,sys,time
 from pathlib import Path
 from urllib.request import Request,urlopen
-from urllib.parse import urljoin
-BASE='https://bhu103-data.github.io/Aesoap-group/'
+from urllib.parse import urljoin,urlsplit
+BASE=os.environ.get('AESOAP_TEST_BASE','https://bhu103-data.github.io/Aesoap-group/')
 def fetch(path,ua):
     req=Request(urljoin(BASE,path),headers={'User-Agent':ua,'Accept-Encoding':'identity','Cache-Control':'no-cache','Pragma':'no-cache'})
     with urlopen(req,timeout=30) as r:return r.read()
@@ -57,7 +57,7 @@ from playwright.sync_api import sync_playwright
 results=[]
 with sync_playwright() as pw:
     if mode=='mac':
-        profiles=[('mac-webkit-1440',pw.webkit,{},1440,900),('mac-webkit-1280',pw.webkit,{},1280,800),('mac-chrome',pw.chromium,{'channel':'chrome'},1440,900)]
+        profiles=[('mac-webkit-1440',pw.webkit,{},1440,900),('mac-webkit-1280',pw.webkit,{},1280,800),('mac-webkit-1512',pw.webkit,{},1512,982),('mac-webkit-1728',pw.webkit,{},1728,1117),('mac-chrome',pw.chromium,{'channel':'chrome'},1440,900)]
     elif mode=='windows':
         profiles=[('windows-chrome',pw.chromium,{'channel':'chrome'},1440,900)]
     else:
@@ -65,6 +65,7 @@ with sync_playwright() as pw:
     for name,engine,launch,w,h in profiles:
         browser=engine.launch(**launch)
         options={'viewport':{'width':w,'height':h}}
+        if name.startswith('mac-'):options['device_scale_factor']=2
         if name.startswith('ipad-'):options.update(is_mobile=True,has_touch=True,device_scale_factor=2,user_agent=UA['ipad'])
         if name.startswith('iphone-'):options.update(is_mobile=True,has_touch=True,device_scale_factor=3,user_agent=UA['iphone'])
         if name=='android-chromium':options.update(is_mobile=True,has_touch=True,user_agent=UA['android'])
@@ -121,7 +122,7 @@ with sync_playwright() as pw:
             page.screenshot(path=str(out/f'{name}-{state}.png'),timeout=30000)
 
             # Validate the actual approved white gallery, not merely the HTML hash.
-            if m.get('campaign_presentation_revision')=='r51-penultimate-three-original-images-white-style':
+            if m.get('campaign_presentation_revision') in ('r51-penultimate-three-original-images-white-style','r54-aligned-native-proportion-media-mounts'):
                 campaign=page.locator('#wl-4')
                 gallery=campaign.locator('.r21-panel-gallery')
                 assert gallery.locator('.r21-panel').count()==3,(name,state,'missing campaign')
@@ -133,8 +134,19 @@ with sync_playwright() as pw:
                 cards=campaign_visual_parity['cards']
                 for c in cards:
                     assert c['background']=='rgb(255, 255, 255)' and c['caption']=='rgb(41, 40, 35)',(name,state,c)
-                    assert c['native'][0]>0 and c['native'][1]>0 and c['image'][1]>0 and c['image'][0]>=(c['bounds'][2]-c['bounds'][0])*.89,(name,state,c)
-                    assert c['fit']=='contain' and abs(c['image'][0]/c['image'][1]-c['native'][0]/c['native'][1])<.035 and len(c['text'])>25,(name,state,c)
+                    assert min(c['native'])>0 and min(c['image'])>0 and c['image'][0]<=c['bounds'][2]-c['bounds'][0]+2,(name,state,c)
+                    if w>=700: assert c['image'][0]>=(c['bounds'][2]-c['bounds'][0])*.89,(name,state,c)
+                    assert c['fit']=='contain' and len(c['text'])>25,(name,state,c)
+                    if w<700 or m.get('campaign_presentation_revision')=='r51-penultimate-three-original-images-white-style':
+                        assert abs((c['image'][0]/c['image'][1])/(c['native'][0]/c['native'][1])-1)<.035,(name,state,c)
+                    if m.get('campaign_source_revision')=='pdf-native-three-images-verified':
+                        known={'campaign-shanghai.jpeg':([990,1265],'c477dcdd708d59cb894245c594958bd7de47e11dac99a20267f55e005539849b'),'campaign-sisterhood.jpeg':([2048,1150],'c492b5c05a23442a9b5a2fac4c1b9edf8f3dc68f3a0c6b26093bc29273506eb0'),'campaign-malaysia.jpeg':([411,735],'c673675a54ec593832eb223da400045f26be09a3672f58b5664585d406b7c3aa')}
+                        known.update({old:known[new] for old,new in [('e5c4bf2ca0d38e655dd8.jpg','campaign-shanghai.jpeg'),('3be01d9f591d4bb2ef14.jpg','campaign-sisterhood.jpeg'),('be411f914dcb6084a72a.jpg','campaign-malaysia.jpeg')]})
+                        asset=urlsplit(c['source']).path.split('/')[-1]
+                        assert asset in known and c['native']==known[asset][0],(name,state,c)
+                        media=page.request.get(urljoin(BASE,c['source']),headers={'Cache-Control':'no-cache'})
+                        assert media.ok and sha(media.body())==known[asset][1],(name,state,asset,'native bytes mismatch')
+                        print('Exact Campaign original on OS browser:',name,state,asset,c['native'],flush=True)
                 if w>=700:
                     assert max(c['bounds'][1] for c in cards)-min(c['bounds'][1] for c in cards)<=2,(name,state,cards)
                 else:
@@ -169,7 +181,7 @@ with sync_playwright() as pw:
             assert not page.evaluate('document.documentElement.scrollWidth>innerWidth+2'),name
             page.screenshot(path=str(out/f'{name}-touch-return.png'))
         assert not errors,(name,errors)
-        results.append({'profile':name,'os':platform.platform(),'arch':platform.machine(),'browser':browser.version,'revision':rev,'index_sha256':expected,'fresh_refresh_legacy_cart':'passed','actual_mac_os':platform.system()=='Darwin','native_safari_app':False,'physical_mobile':False})
+        results.append({'profile':name,'os':platform.platform(),'arch':platform.machine(),'browser':browser.version,'revision':rev,'index_sha256':expected,'fresh_refresh_legacy_cart':'passed','device_scale_factor':page.evaluate('devicePixelRatio'),'actual_mac_os':platform.system()=='Darwin','native_safari_app':False,'physical_mobile':False})
         ctx.close();browser.close()
 (out/f'{mode}.json').write_text(json.dumps(results,indent=2))
 print(json.dumps(results,indent=2))
