@@ -2763,6 +2763,6 @@ for index,line in enumerate(lines):
     stripped=line.lstrip()
     if stripped.startswith('assert ') and 'getComputedStyle' in stripped and "animationPlayState" in stripped and stripped.endswith("=='running'"):
         indent=line[:len(line)-len(stripped)]
-        lines[index]=indent+'page.wait_for_function("()=>document.documentElement.dataset.aesoapScrolling!==\\'true\\'",timeout=3000)\n'+line
+        lines[index]=indent+'page.wait_for_function("()=>document.documentElement.dataset.aesoapScrolling!==String(true)",timeout=3000)\n'+line
 q='\n'.join(lines)+'\n'
 qa.write_text(q,encoding='utf-8')
