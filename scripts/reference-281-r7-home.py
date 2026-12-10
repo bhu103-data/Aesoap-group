@@ -3435,3 +3435,84 @@ gate=gate.replace("!i.checkVisibility?.({checkOpacity:true,checkVisibilityCSS:tr
 q=q.replace(anchor,gate+anchor)
 compile(q,str(qa),'exec')
 qa.write_text(q,encoding='utf-8')
+
+
+
+# Candidate: original Campaign artwork detail, with an actual interaction gate.
+assert sha(p)==m['index_sha256']
+campaign_detail=r"""<style id="campaign-original-detail">
+#web-story :is(#wl-4,#wl-7) .r21-panel-gallery .campaign-detail-trigger{display:inline-flex!important;align-items:center;justify-content:center;align-self:flex-start;min-height:44px;max-width:100%;padding:7px 12px;border:1px solid #c8c1b5;background:#faf9f6;color:#292823;font:400 13px/1.4 system-ui,sans-serif;cursor:pointer}
+#web-story .campaign-detail-trigger:focus-visible,#campaign-original-dialog button:focus-visible{outline:2px solid #665947;outline-offset:3px}
+#campaign-original-dialog{box-sizing:border-box;width:min(920px,calc(100% - 24px));max-height:calc(100% - 24px);margin:auto;overflow:auto;padding:clamp(14px,3vw,28px);border:1px solid #c8c1b5;background:#faf9f6;color:#292823}
+#campaign-original-dialog::backdrop{background:#24231ed9}
+#campaign-original-dialog header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+#campaign-original-dialog h2{font:400 clamp(18px,3vw,28px)/1.2 Georgia,serif;margin:0}
+#campaign-original-dialog button{min-width:44px;min-height:44px;background:#fff;color:#292823;border:1px solid #c8c1b5;cursor:pointer}
+#campaign-original-dialog img{display:block;width:auto;height:auto;max-width:100%;max-height:60vh;object-fit:contain;margin:0 auto;transform:none}
+#campaign-original-dialog p{font:400 14px/1.5 system-ui,sans-serif;overflow-wrap:anywhere;margin:12px 0 0}
+</style><script id="campaign-original-detail-js">
+(()=>{'use strict';
+function init(){
+ if(document.getElementById('campaign-original-dialog'))return;
+ const cards=[...document.querySelectorAll('#wl-4 .r21-panel-gallery .r21-panel,#wl-7 .r21-panel-gallery .r21-panel')];
+ if(cards.length!==6)return;
+ const dialog=document.createElement('dialog');dialog.id='campaign-original-dialog';dialog.setAttribute('aria-labelledby','campaign-original-title');
+ dialog.innerHTML='<header><h2 id="campaign-original-title">Original artwork</h2><button type="button" autofocus aria-label="Close artwork">Close</button></header><img alt=""><p class="campaign-resolution"></p><p class="campaign-caption"></p>';
+ document.body.append(dialog);
+ const photo=dialog.querySelector('img'),close=dialog.querySelector('button');let previous=null;
+ close.addEventListener('click',()=>dialog.close());
+ dialog.addEventListener('close',()=>{photo.removeAttribute('src');if(previous?.isConnected)previous.focus({preventScroll:true})});
+ for(const card of cards){
+  const original=card.querySelector('img');if(!original)continue;
+  const button=document.createElement('button');button.type='button';button.className='campaign-detail-trigger';button.setAttribute('aria-haspopup','dialog');button.textContent='View original artwork';
+  card.append(button);
+  button.addEventListener('click',()=>{
+   previous=button;photo.alt=original.alt||'Original campaign artwork';photo.src=original.currentSrc||original.src;
+   dialog.querySelector('.campaign-caption').textContent=card.querySelector('figcaption')?.textContent.trim()||'';
+   dialog.querySelector('.campaign-resolution').textContent=original.naturalWidth&&original.naturalHeight?'Original resolution: '+original.naturalWidth+' × '+original.naturalHeight+' px.':'Original artwork';
+   if(!dialog.open)dialog.showModal();close.focus();
+  });
+ }
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();window.addEventListener('load',init,{once:true});
+})();
+</script>"""
+s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
+p.write_text(s.replace('</body>',campaign_detail+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),campaign_detail_revision='r57-original-artwork-candidate')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks="""   campaign_dialog=page.locator('#campaign-original-dialog')
+   detail_records=[]
+   for cid in ['wl-4','wl-7']:
+    cards=page.locator('#'+cid+' .r21-panel-gallery .r21-panel')
+    assert cards.count()==3,(w,cid)
+    for number,card in enumerate(cards.all()):
+     source=card.locator('img').evaluate('i=>i.currentSrc||i.src')
+     trigger=card.locator('.campaign-detail-trigger')
+     assert trigger.count()==1
+     trigger.scroll_into_view_if_needed()
+     trigger.focus()
+     page.keyboard.press('Enter')
+     assert campaign_dialog.is_visible(),(w,cid,number)
+     shown=campaign_dialog.locator('img')
+     shown.evaluate('i=>i.decode()')
+     actual=shown.evaluate('i=>({src:i.currentSrc||i.src,native:[i.naturalWidth,i.naturalHeight],width:i.getBoundingClientRect().width,height:i.getBoundingClientRect().height})')
+     assert actual['src']==source and actual['native'][0]>0,actual
+     assert actual['width']<=actual['native'][0]+1 and abs(actual['width']/actual['height']/(actual['native'][0]/actual['native'][1])-1)<.025,actual
+     assert campaign_dialog.evaluate('e=>e.scrollWidth<=e.clientWidth+2')
+     if number==0: page.screenshot(path=f'qa-r6-{w}-{cid}-original-detail.png')
+     if number%2: campaign_dialog.get_by_role('button',name='Close artwork').click()
+     else: page.keyboard.press('Escape')
+     assert not campaign_dialog.is_visible()
+     assert trigger.evaluate('e=>document.activeElement===e'),(w,cid,number)
+     detail_records.append({'chapter':cid,'image':actual,'keyboard_open':True,'focus_restored':True})
+   data['campaign_original_detail']=detail_records
+   print('Campaign original detail interaction:',w,len(detail_records),flush=True)
+"""
+q=q.replace(anchor,checks+anchor)
+compile(q,str(qa),'exec')
+qa.write_text(q,encoding='utf-8')
