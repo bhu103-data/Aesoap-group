@@ -1310,7 +1310,7 @@ detail_polish=r"""<style id="r13-product-detail-polish">
 #r12-product-dialog .r12-done{width:100%;min-height:48px;letter-spacing:.015em}
 #r12-product-dialog .r12-done:hover{background:#343d29}
 #r12-product-dialog .r12-note{color:#534938;line-height:1.65}
-#r12-product-dialog :is(.r12-close,.r12-done):focus-visible{outline:2px solid #765331;outline-offset:3px}
+#r12-product-dialog :is(.r12-close,.r12-done,.r22-detail-add):focus-visible{outline:2px solid #765331;outline-offset:3px}
 html:has(#r12-product-dialog[open]){overflow:hidden}
 @media(max-width:640px){
  #r12-product-dialog{width:calc(100% - 24px);max-height:calc(100% - 24px);max-height:calc(100dvh - 24px)}
@@ -1360,7 +1360,12 @@ gate="""   # Inspect the actual product detail at every existing viewport.
    assert page.locator('html').evaluate('(e)=>getComputedStyle(e).overflowY')=='hidden'
    page.screenshot(path=f'qa-r6-{w}-r13-product-detail-polish.png')
    page.keyboard.press('Tab')
+   assert modal.locator('.r22-detail-add').evaluate('(e)=>document.activeElement===e')
+   assert modal.locator('.r22-detail-add').evaluate('(e)=>e.getBoundingClientRect().height>=44')
+   page.keyboard.press('Tab')
    assert modal.locator('.r12-done').evaluate('(e)=>document.activeElement===e')
+   page.keyboard.press('Shift+Tab')
+   assert modal.locator('.r22-detail-add').evaluate('(e)=>document.activeElement===e')
    page.keyboard.press('Escape')
    assert not modal.is_visible() and trigger.evaluate('(e)=>document.activeElement===e')
    print('R13 product detail geometry:',w,geometry,flush=True)
