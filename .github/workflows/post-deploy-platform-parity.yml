@@ -4,11 +4,6 @@ on:
     workflows: ['Deploy verified Aesoap release']
     branches: [main]
     types: [completed]
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/post-deploy-platform-parity.yml'
-      - 'scripts/verify-live-all-platforms.py'
   workflow_dispatch:
 permissions:
   contents: read
@@ -76,7 +71,7 @@ jobs:
           - runner: ubuntu-24.04
             mode: mobile
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 15
+    timeout-minutes: 35
     env:
       EXPECTED_INDEX_SHA: ${{ needs.snapshot.outputs.sha }}
     steps:
@@ -197,17 +192,20 @@ jobs:
           evidence={'browser':d.capabilities,'expected_index_sha256':expected,'checks':[],'physical_user_mac':False}
           try:
               d.set_page_load_timeout(60)
+              d.set_script_timeout(30)
               for width,height in [(1440,900),(1280,800),(1024,768)]:
                   d.set_window_size(width,height)
                   for section in ('wl-4','wl-7'):
                       d.get(base+'#'+section)
                       WebDriverWait(d,40).until(lambda b:b.execute_script("return document.documentElement.dataset.aesoapBoot==='ready'"))
-                      d.execute_script("document.getElementById(arguments[0]).scrollIntoView({block:'start'})",section)
+                      digest=d.execute_async_script("const done=arguments[arguments.length-1];fetch(location.pathname,{cache:'no-store'}).then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}).then(b=>crypto.subtle.digest('SHA-256',b)).then(b=>done(Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join(''))).catch(e=>done(String(e)))")
+                      assert digest==expected,('Safari in-browser document fetch hash',digest,expected)
+                      d.execute_script("document.querySelectorAll('#'+arguments[0]+' .r21-panel-gallery img').forEach(i=>i.loading='eager');document.getElementById(arguments[0]).scrollIntoView({block:'start'})",section)
                       WebDriverWait(d,30).until(lambda b:b.execute_script("return [...document.querySelectorAll('#'+arguments[0]+' .r21-panel-gallery img')].length===3 && [...document.querySelectorAll('#'+arguments[0]+' .r21-panel-gallery img')].every(i=>i.complete&&i.naturalWidth>0)",section))
                       info=d.execute_script("return {width:innerWidth,dpr:devicePixelRatio,overflow:document.documentElement.scrollWidth>innerWidth+2,images:[...document.querySelectorAll('#'+arguments[0]+' .r21-panel-gallery img')].map(i=>({src:i.currentSrc||i.src,width:i.naturalWidth,height:i.naturalHeight,fit:getComputedStyle(i).objectFit}))}",section)
                       assert not info['overflow'] and all(i['fit']=='contain' for i in info['images']),info
                       d.save_screenshot(f'safari-evidence/{width}-{section}.png')
-                      evidence['checks'].append({'requested_width':width,'section':section,**info})
+                      evidence['checks'].append({'requested_width':width,'section':section,'in_browser_fetch_sha256':digest,**info})
               assert manifest()['index_sha256']==expected,'Release changed during Safari capture'
               evidence['passed']=True
           finally:
@@ -250,8 +248,8 @@ jobs:
           manifest=read('public-release-snapshot/manifest.json')
           assert manifest['index_sha256']==expected
           profiles={
-              'macos-15':('mac',{'mac-webkit-1440','mac-webkit-1280','mac-chrome'}),
-              'macos-15-intel':('mac',{'mac-webkit-1440','mac-webkit-1280','mac-chrome'}),
+              'macos-15':('mac',{'mac-webkit-1440','mac-webkit-1280','mac-webkit-retina-1512','mac-webkit-retina-1728','mac-webkit-2048','mac-webkit-2560','mac-webkit-3440','mac-chrome-retina'}),
+              'macos-15-intel':('mac',{'mac-webkit-1440','mac-webkit-1280','mac-webkit-retina-1512','mac-webkit-retina-1728','mac-webkit-2048','mac-webkit-2560','mac-webkit-3440','mac-chrome-retina'}),
               'windows-latest':('windows',{'windows-chrome'}),
               'ubuntu-24.04':('mobile',{'ipad-webkit','ipad-landscape-webkit','iphone-se-webkit','iphone-webkit','iphone-large-webkit','iphone-landscape-webkit','android-chromium'})
           }
@@ -260,11 +258,11 @@ jobs:
               folder=Path('browser-evidence-'+runner)
               records=read(folder/(mode+'.json'))
               actual={r['profile'] for r in records}
-              assert required<=actual and len(actual)==len(records),(runner,required,actual)
+              assert required==actual and len(actual)==len(records),(runner,required,actual)
               for r in records:
                   assert r['index_sha256']==expected and r['fresh_refresh_legacy_cart']=='passed',(runner,r)
                   if mode=='mac':
-                      assert r['actual_mac_os'],(runner,r)
+                      assert r['actual_mac_os'] and r['device_pixel_ratio']==(2 if 'retina' in r['profile'] else 1),(runner,r)
                       arch=r['arch'].lower()
                       assert arch in ({'arm64','aarch64'} if runner=='macos-15' else {'x86_64','amd64'}),(runner,arch)
                   for state in ('fresh','refresh','legacy'):
@@ -281,7 +279,7 @@ jobs:
           assert len(list((root/'native-ios-safari-simulator-evidence').glob('ios-safari-*.png')))>=5
           safari=read('native-safari-evidence/results.json')
           assert safari['expected_index_sha256']==expected and safari['passed'] and len(safari['checks'])==6
-          assert all(not v['overflow'] and len(v['images'])==3 and all(i['fit']=='contain' for i in v['images']) for v in safari['checks'])
+          assert all(v.get('in_browser_fetch_sha256')==expected and not v['overflow'] and len(v['images'])==3 and all(i['fit']=='contain' for i in v['images']) for v in safari['checks'])
           summary={'index_sha256':expected,'browser_profiles':all_results,'native_safari':safari,'ios_simulator':ios,'physical_user_devices_verified':False,'visual_review_still_required':True}
           Path('sync-result.json').write_text(json.dumps(summary,indent=2))
           print('Matched browser profiles:',len(all_results),'plus hosted native Safari and iOS simulator evidence')
