@@ -1,0 +1,78 @@
+name: R33 live three-device refresh audit
+on:
+  push:
+    branches: ['candidate/r33-live-refresh-audit']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Install browser engine
+        run: |
+          python -m pip install playwright==1.56.0
+          python -m playwright install --with-deps chromium webkit
+      - name: Verify the actual published website
+        run: |
+          python - <<'PY'
+          import json, hashlib, urllib.request, time
+          from pathlib import Path
+          from playwright.sync_api import sync_playwright
+          base='https://bhu103-data.github.io/Aesoap-group/'
+          req=urllib.request.Request(base+'release.json?live-audit='+str(time.time_ns()),headers={'Cache-Control':'no-cache'})
+          with urllib.request.urlopen(req,timeout=30) as res:
+              manifest=json.load(res)
+              print('LIVE RELEASE MANIFEST',json.dumps(manifest),flush=True)
+          rev=manifest['entry_revision']
+          expected=manifest['index_sha256']
+          req=urllib.request.Request(base+'?live-audit='+str(time.time_ns()),headers={'Cache-Control':'no-cache'})
+          with urllib.request.urlopen(req,timeout=30) as res:
+              actual=hashlib.sha256(res.read()).hexdigest()
+          assert actual==expected,{'expected':expected,'actual':actual}
+          results=[]
+          with sync_playwright() as pw:
+              for engine, browser in [('chromium',pw.chromium.launch()),('webkit',pw.webkit.launch())]:
+                  for width,height in [(1440,900),(768,1024),(390,844)]:
+                      options={'viewport':{'width':width,'height':height}}
+                      if width==390:
+                          options.update(is_mobile=True,has_touch=True)
+                      ctx=browser.new_context(**options)
+                      page=ctx.new_page()
+                      errors=[]
+                      page.on('pageerror',lambda e:errors.append(str(e)))
+                      for kind in ('cold','reload','legacy'):
+                          if kind=='reload':
+                              page.reload(wait_until='domcontentloaded',timeout=30000)
+                          else:
+                              url=base+('?release=281-r1&utm_source=live-audit#intro' if kind=='legacy' else '?live-audit='+str(time.time_ns())+'#ac-home')
+                              page.goto(url,wait_until='domcontentloaded',timeout=30000)
+                          page.wait_for_function("()=>!!window.__aesoapDecorativeAudit&&document.querySelector('.r7-frame .ac-concept-scene')?.naturalWidth>=1600",timeout=30000)
+                          if manifest.get('first_paint_revision'):
+                              page.wait_for_function("()=>document.documentElement.dataset.aesoapBoot==='ready'",timeout=20000)
+                          info=page.evaluate("""()=>({revision:document.querySelector('meta[name=aesoap-home-revision]').content,boot:document.documentElement.dataset.aesoapBoot||null,controls:window.__aesoapDecorativeAudit.remaining(),panels:document.querySelectorAll('.r21-panel-gallery').length,photo:document.querySelector('.r7-frame .ac-concept-scene').naturalWidth,captionCount:document.querySelectorAll('template[id^=wl-original]').length,overflow:document.documentElement.scrollWidth>innerWidth+2,href:location.href})""")
+                          print(engine,width,kind,json.dumps(info),flush=True)
+                          assert info['revision']==rev and info['controls']==[] and info['panels']==3 and info['captionCount']==11 and not info['overflow'],info
+                          if kind=='legacy':
+                              assert 'utm_source=live-audit' in info['href'] and '#ac-home' in info['href']
+                          if manifest.get('first_paint_revision'):
+                              assert info['boot']=='ready'
+                          page.screenshot(path=f'live-{engine}-{width}-{kind}.png')
+                          results.append({'engine':engine,'width':width,'visit':kind,**info})
+                      assert not errors,errors
+                      ctx.close()
+                  browser.close()
+          Path('live-results.json').write_text(json.dumps(results,indent=2))
+          assert len(results)==18
+          print('LIVE AUDIT PASSED',rev,flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: live-refresh-evidence
+          path: |
+            live-*.png
+            live-results.json
+          if-no-files-found: ignore
+          retention-days: 7
