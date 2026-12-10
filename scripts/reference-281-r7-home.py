@@ -2855,13 +2855,13 @@ campaign_scale=r"""<style id="r50-campaign-presentation-scale">
 #web-story #wl-4 .r21-panel-gallery .r21-panel img{display:block!important;width:100%!important;max-width:100%!important;height:auto!important;max-height:none!important;min-height:0!important;aspect-ratio:auto!important;object-fit:contain!important;object-position:center!important;margin:0!important;padding:0!important;filter:none!important;transform:none!important}
 #web-story #wl-4 .r21-panel-gallery .r21-panel figcaption{color:#292823!important;padding-top:10px!important;margin-top:0!important;line-height:1.45!important}
 #web-story #wl-4 .r21-panel-gallery .r21-panel :is(figcaption,figcaption *,h3,h4,p,ul,li){color:#292823!important;text-shadow:none!important;opacity:1!important;border-top-color:#c8c1b5!important}
-@media(max-width:699px){#web-story #wl-4 .r21-panel-gallery{grid-template-columns:minmax(0,1fr)!important;gap:14px!important}#web-story #wl-4 .r21-panel-gallery .r21-panel{padding:10px!important}}
+@media(max-width:699px), (hover:none) and (pointer:coarse) and (max-height:500px){#web-story #wl-4 .r21-panel-gallery{grid-template-columns:minmax(0,1fr)!important;gap:14px!important}#web-story #wl-4 .r21-panel-gallery .r21-panel{padding:10px!important}}
 </style>"""
 s=p.read_text(encoding='utf-8')
 assert s.count('</body>')==1
 p.write_text(s.replace('</body>',campaign_scale+'</body>'),encoding='utf-8')
 assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
-m.update(index_sha256=sha(p),campaign_presentation_revision='r51-penultimate-three-original-images-white-style')
+m.update(index_sha256=sha(p),campaign_presentation_revision='r51-penultimate-three-original-images-white-style',campaign_layout_revision='landscape-phone-single-column')
 r.write_text(json.dumps(m,indent=2)+'\n')
 q=qa.read_text(encoding='utf-8')
 anchor="   data['chapters']=chapters"
@@ -2882,7 +2882,7 @@ checks="""   exhibition=page.locator('#wl-4 .r21-panel-gallery')
     assert card.evaluate("e=>e.scrollWidth<=e.clientWidth+2"),geometry
     print('R51 white original campaign exhibit:',w,geometry,flush=True)
    grid=exhibition.evaluate('''e=>[...e.querySelectorAll('.r21-panel')].map(c=>{const r=c.getBoundingClientRect();return [r.left,r.top,r.right,r.bottom]})''')
-   if w>=700:
+   if not page.evaluate("()=>matchMedia('(max-width:699px), (hover:none) and (pointer:coarse) and (max-height:500px)').matches"):
     assert len(set(round(r[1]) for r in grid))==1 and grid[0][2]<=grid[1][0]+1 and grid[1][2]<=grid[2][0]+1,grid
    else:
     assert grid[0][3]<=grid[1][1]+1 and grid[1][3]<=grid[2][1]+1,grid
