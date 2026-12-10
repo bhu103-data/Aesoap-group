@@ -1423,7 +1423,8 @@ checks="""   # Check distinct editorial layouts and original image detail on all
      im=card.locator('img')
      im.evaluate("(i)=>i.decode()")
      record=im.evaluate("(i)=>({natural:i.naturalWidth,display:i.getBoundingClientRect().width})")
-     assert record['natural']>0 and 0<record['display']<=record['natural']+2,record
+     assert record['natural']>0 and record['display']>0,record
+     if cid!='wl-4': assert record['display']<=record['natural']+2,record
      measurements.append(record)
      assert card.evaluate('(e)=>e.scrollWidth<=e.clientWidth+2'),cid
     assert gallery.evaluate('(e)=>e.scrollWidth<=e.clientWidth+2'),cid
@@ -2242,28 +2243,40 @@ qa.write_text(q,encoding='utf-8')
 # R39: animated flame silhouette, anchored wick, independently phased
 # reflected light. Do not move the candle vessel or the photographic plate.
 assert sha(p)==m['index_sha256']
+# R47: use the existing photographed flames and translucent candle-glass
+# texture, not a second vector flame painted over the original. Small
+# source-registered lossless crops with soft masks modulate exposure.
+candle_patches={}
+for wick,rect in enumerate([(230,255,100,110),(410,675,128,144),(1438,565,192,190)]):
+ x,y,w,h=rect
+ name=f'r47-candle-source-{wick}.webp'
+ subprocess.run(['ffmpeg','-hide_banner','-loglevel','error','-y','-i',str(asset),'-vf',f'crop={w}:{h}:{x}:{y}:exact=1','-frames:v','1','-c:v','libwebp','-lossless','1',str(site/'media'/name)],check=True)
+ candle_patches[name]=sha(site/'media'/name)
 living=r"""<style id="r39-living-candle">
-#web-story .r39-light-receiver{mix-blend-mode:screen;pointer-events:none;animation:r39-receiver 2.73s linear infinite;animation-play-state:paused;opacity:.30}
-#web-story .r39-flame{transform-box:fill-box;transform-origin:50% 100%;animation:r39-flame-flicker 1.37s linear infinite;animation-play-state:paused;pointer-events:none}
+#web-story .r39-light-receiver{mix-blend-mode:normal;pointer-events:none;animation:r39-receiver 2.73s ease-in-out infinite;animation-play-state:paused;opacity:.30}
+#web-story .r39-flame{transform:none!important;animation:r39-flame-flicker 1.37s ease-in-out infinite;animation-play-state:paused;pointer-events:none}
 #web-story #art-catalogue .ac-hero[data-r7-active=true]:not([data-r8-paused=true]) :is(.r39-flame,.r39-light-receiver),#web-story .r20-reading-study.r20-reading-active :is(.r39-flame,.r39-light-receiver){animation-play-state:running}
-@keyframes r39-flame-flicker{0%,100%{transform:scale(.96,1.03) skewX(-3deg);opacity:.83}9%{transform:scale(.90,1.19) skewX(6deg);opacity:1}21%{transform:scale(1.05,.85) skewX(-8deg);opacity:.70}33%{transform:scale(.94,1.12) skewX(3deg);opacity:.95}39%{transform:scale(.92,1.16) skewX(2deg);opacity:.98}46%{transform:scale(1.09,.93) skewX(-5deg);opacity:.77}57%{transform:scale(.89,1.23) skewX(8deg);opacity:1}73%{transform:scale(1.02,.89) skewX(-4deg);opacity:.75}87%{transform:scale(.98,1.09) skewX(2deg);opacity:.93}}
-/* R42: each wick and receiver share the same irregular intensity waveform. */
+@keyframes r39-flame-flicker{0%,100%{filter:brightness(1.03);opacity:.83}9%{filter:brightness(1.14);opacity:1}21%{filter:brightness(.92);opacity:.70}33%{filter:brightness(1.10);opacity:.95}39%{filter:brightness(1.13);opacity:.98}46%{filter:brightness(.98);opacity:.77}57%{filter:brightness(1.16);opacity:1}73%{filter:brightness(.94);opacity:.75}87%{filter:brightness(1.07);opacity:.93}}
 #web-story #art-catalogue .r8-scene .local-candle>ellipse:last-child{visibility:hidden}
-@keyframes r39-receiver{0%,100%{opacity:.21}9%{opacity:.69}21%{opacity:.19}33%{opacity:.64}39%{opacity:.75}46%{opacity:.30}57%{opacity:.73}73%{opacity:.23}87%{opacity:.58}}
-@media(prefers-reduced-motion:reduce){#web-story .r39-flame,#web-story .r39-light-receiver{animation:none!important;transform:none!important;opacity:.36!important}}
+@keyframes r39-receiver{0%,100%{filter:brightness(1.02);opacity:.21}9%{filter:brightness(1.12);opacity:.69}21%{filter:brightness(.94);opacity:.19}33%{filter:brightness(1.09);opacity:.64}39%{filter:brightness(1.14);opacity:.75}46%{filter:brightness(.98);opacity:.30}57%{filter:brightness(1.13);opacity:.73}73%{filter:brightness(.95);opacity:.23}87%{filter:brightness(1.08);opacity:.58}}
+@media(prefers-reduced-motion:reduce){#web-story .r39-flame,#web-story .r39-light-receiver{animation:none!important;filter:none!important;opacity:0!important}}
 </style><script id="r39-living-candle-js">
 (()=>{'use strict';const NS='http://www.w3.org/2000/svg';const el=(tag,a)=>{const n=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(a))n.setAttribute(k,v);return n};
 function init(){const home=document.querySelector('#art-catalogue .r8-scene'),library=document.querySelector('.r20-reading-study svg');if(!home||!library)return;
-for(const [svg,name,points] of [[home,'home',[[280,305,3,7,31,40,1.37],[474,747,4,9,58,48,1.69],[1534,659,5,14,88,74,1.13]]],[library,'study',[[474,747,4,9,58,48,1.69]]]]){if(svg.querySelector('.r39-flame'))continue;
-const defs=el('defs',{}),gid='r39-flame-'+name,rid='r39-receiver-'+name,grad=el('linearGradient',{id:gid,x1:'0%',y1:'100%',x2:'0%',y2:'0%'}),recv=el('radialGradient',{id:rid});for(const [o,c,a] of [['0%','#f3a44c','.25'],['26%','#ffca70','.85'],['65%','#fff2c6','.98'],['100%','#ffe2a4','.65']])grad.append(el('stop',{offset:o,'stop-color':c,'stop-opacity':a}));for(const [o,c,a] of [['0%','#ffcc7d','.52'],['45%','#f6b860','.23'],['100%','#e8a451','0']])recv.append(el('stop',{offset:o,'stop-color':c,'stop-opacity':a}));defs.append(grad,recv);svg.prepend(defs);
-const layer=el('g',{'aria-hidden':'true',class:'r39-light-layer'});points.forEach(([x,y,rx,ry,glowX,glowY,duration],i)=>{const glow=el('ellipse',{class:'r39-light-receiver',cx:x,cy:y+ry*1.6,rx:glowX,ry:glowY,fill:'url(#'+rid+')'});glow.style.animationDuration=duration+'s';glow.style.animationDelay=(-i*.37)+'s';glow.dataset.r42Wick=String(i);
-const flame=el('path',{class:'r39-flame',d:'M '+(x-rx*.65)+' '+y+' Q '+(x-rx*1.25)+' '+(y-ry*.7)+' '+x+' '+(y-ry*2)+' Q '+(x+rx*1.3)+' '+(y-ry*.65)+' '+(x+rx*.68)+' '+y+' Q '+x+' '+(y+ry*.15)+' '+(x-rx*.65)+' '+y+' Z',fill:'url(#'+gid+')','data-wick-x':x,'data-wick-y':y});flame.style.animationDuration=duration+'s';flame.style.animationDelay=(-i*.37)+'s';flame.dataset.r42Wick=String(i);layer.append(glow,flame);});svg.append(layer);
+const specs=[[0,280,305,12,22,31,40,1.37,230,255,100,110],[1,474,747,16,26,58,48,1.69,410,675,128,144],[2,1534,659,18,44,88,74,1.13,1438,565,192,190]];
+for(const [svg,name,points] of [[home,'home',specs],[library,'study',[specs[1]]]]){if(svg.querySelector('.r39-flame'))continue;
+const defs=el('defs',{}),gradient=el('radialGradient',{id:'r47-feather-'+name});for(const [o,a] of [['0%','1'],['44%','1'],['75%','.36'],['100%','0']])gradient.append(el('stop',{offset:o,'stop-color':'white','stop-opacity':a}));defs.append(gradient);svg.prepend(defs);
+const layer=el('g',{'aria-hidden':'true',class:'r39-light-layer','data-r47-source':'photographic'});
+points.forEach(([source,x,y,rx,ry,gx,gy,duration,px,py,pw,ph],i)=>{
+function patch(kind,cx,cy,mx,my){const id='r47-'+name+'-'+i+'-'+kind,mask=el('mask',{id,maskUnits:'userSpaceOnUse',x:px,y:py,width:pw,height:ph,'mask-type':'alpha'});mask.append(el('ellipse',{cx,cy,rx:mx,ry:my,fill:'url(#r47-feather-'+name+')'}));defs.append(mask);const image=el('image',{class:kind,href:'media/r47-candle-source-'+source+'.webp',x:px,y:py,width:pw,height:ph,mask:'url(#'+id+')','data-wick-x':x,'data-wick-y':y});image.style.animationDuration=duration+'s';image.style.animationDelay=(-i*.37)+'s';image.dataset.r42Wick=String(i);layer.append(image);}
+patch('r39-light-receiver',x,y+12,gx,gy);patch('r39-flame',x,y-9,rx,ry);
+});svg.append(layer);
 }}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();})();
 </script>"""
 s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
 p.write_text(s.replace('</body>',living+'</body>'),encoding='utf-8')
 assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
-m.update(index_sha256=sha(p),candle_motion_revision='281-r42-coupled-flame-receiver-candidate')
+m.update(index_sha256=sha(p),candle_motion_revision='r47-native-candle-optics',candle_source_patches=candle_patches)
 r.write_text(json.dumps(m,indent=2)+'\n')
 q=qa.read_text(encoding='utf-8')
 anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
@@ -2279,8 +2292,12 @@ gate="""   # The flame shape and localized reflected light must visibly change,
     coupling=area.evaluate('''root=>[...root.querySelectorAll('.r39-flame')].map(f=>{const g=root.querySelector('.r39-light-receiver[data-r42-wick="'+f.dataset.r42Wick+'"]'),a=f.getAnimations()[0],b=g.getAnimations()[0],ta=a.effect.getTiming(),tb=b.effect.getTiming(),old=[a.currentTime,b.currentTime],states=[a.playState,b.playState],samples=[];a.pause();b.pause();for(const t of [.09,.21,.39,.57]){a.currentTime=Number(ta.delay)+Number(ta.duration)*(1+t);b.currentTime=Number(tb.delay)+Number(tb.duration)*(1+t);samples.push([Number(getComputedStyle(f).opacity),Number(getComputedStyle(g).opacity)])}a.currentTime=old[0];b.currentTime=old[1];if(states[0]==='running')a.play();if(states[1]==='running')b.play();return {sameClock:ta.duration===tb.duration&&ta.delay===tb.delay,samples}})''')
     assert all(x['sameClock'] and all(x['samples'][i][0]>x['samples'][1][0] and x['samples'][i][1]>x['samples'][1][1] for i in [0,2,3]) for x in coupling),coupling
     print('R42 synchronized flame and local receiver:',w,label,coupling,flush=True)
-    sample=flame.evaluate('''e=>{const a=e.getAnimations()[0];a.pause();const duration=Number(a.effect.getTiming().duration),delay=Number(a.effect.getTiming().delay);a.currentTime=duration+delay;const x=[getComputedStyle(e).transform,Number(getComputedStyle(e).opacity)];a.currentTime=duration+delay+duration*.21;const y=[getComputedStyle(e).transform,Number(getComputedStyle(e).opacity)];a.play();return [x,y]}''')
+    sample=flame.evaluate('''e=>{const a=e.getAnimations()[0];a.pause();const duration=Number(a.effect.getTiming().duration),delay=Number(a.effect.getTiming().delay);a.currentTime=duration+delay;const x=[getComputedStyle(e).filter,Number(getComputedStyle(e).opacity)];a.currentTime=duration+delay+duration*.21;const y=[getComputedStyle(e).filter,Number(getComputedStyle(e).opacity)];a.play();return [x,y]}''')
     assert sample[0][0]!=sample[1][0] and abs(sample[0][1]-sample[1][1])>.10,sample
+    for patch in area.locator('.r39-light-layer image').all():
+     assert patch.evaluate('''async e=>{const i=new Image();i.src=e.getAttribute("href");await i.decode();return i.naturalWidth===Number(e.getAttribute("width"))&&i.naturalHeight===Number(e.getAttribute("height"))&&e.hasAttribute("mask")}''')
+    assert area.locator('.r39-light-layer path').count()==0
+
     # Freeze unrelated motion and measure actual pixels in the receiver ROI.
     area.evaluate("e=>{e.__r39Frozen=e.getAnimations({subtree:true}).map(a=>[a,a.playState]);for(const [a] of e.__r39Frozen)a.pause()}")
     rect=receiver.bounding_box();vp=page.viewport_size
@@ -2385,7 +2402,7 @@ s=p.read_text(encoding='utf-8')
 assert s.count('</body>')==1
 p.write_text(s.replace('</body>',reference_motion+'</body>'),encoding='utf-8')
 assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
-m.update(index_sha256=sha(p),reading_reference_revision='r38-reference-hand-pose-visible-six-second-cycle',reading_hand_motion_status='reference GIF hand/book frames composited locally; limited native source resolution, not live-action footage',reading_reference_source_sha256=sha(source),reading_reference_pose_files=pose_files)
+m.update(index_sha256=sha(p),reading_reference_revision='r48-original-reference-poses-no-ghost-interpolation',reading_hand_motion_status='reference GIF hand/book frames composited locally; limited native source resolution, not live-action footage',reading_reference_source_sha256=sha(source),reading_reference_pose_files=pose_files)
 r.write_text(json.dumps(m,indent=2)+'\n')
 q=qa.read_text(encoding='utf-8')
 anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
@@ -2821,6 +2838,207 @@ m.update(native_product_scene_revision='r40-distinct-introduction-not-hidden-ope
 r.write_text(json.dumps(m,indent=2)+'\n')
 
 
+# Campaign exhibition: user-approved penultimate mockup, three large original
+# campaign illustrations across the desktop, with every original caption and
+# bullet retained. Intentional display enlargement, not claimed super-resolution.
+assert sha(p)==m['index_sha256']
+campaign_scale=r"""<style id="r50-campaign-presentation-scale">
+#web-story #wl-4.r25-library-panel{background:#faf9f6!important;color:#292823!important;padding-inline:clamp(14px,2.8vw,44px)!important}
+#web-story #wl-4 .visual-scene{display:block!important;width:100%!important;max-width:none!important;min-width:0!important;margin-inline:auto!important;background:transparent!important;color:#292823!important}
+#web-story #wl-4 .visual-scene .visual-heading{color:#292823!important;max-width:none!important;margin-bottom:8px!important}
+#web-story #wl-4 .visual-scene :is(h1,h2,h3,h4,p,li,.visual-heading,.visual-copy){color:#292823!important;text-shadow:none!important;opacity:1!important}
+#web-story #wl-4.r25-library-panel::before,#web-story #wl-4.r25-library-panel::after,#web-story #wl-4 .visual-scene::before,#web-story #wl-4 .visual-scene::after{background-image:none!important;animation:none!important}
+#web-story #wl-4 .r21-panel-gallery{background:transparent!important}
+#web-story #wl-4 .r21-panel-gallery{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:clamp(8px,1.25vw,18px)!important;width:100%!important;max-width:none!important;margin-top:clamp(12px,2vw,26px)!important;align-items:stretch!important}
+#web-story #wl-4 .r21-panel-gallery .r21-panel{grid-column:auto!important;align-items:stretch!important;justify-content:flex-start!important;gap:10px!important;padding:clamp(7px,1vw,14px)!important;background:#fff!important;border:1px solid #c8c1b5!important;color:#292823!important}
+#web-story #wl-4 .r21-panel-gallery .r21-panel :is(a,button,div,span):has(>img){width:100%!important;max-width:none!important;min-width:0!important;height:auto!important;max-height:none!important;min-height:0!important;aspect-ratio:auto!important;box-sizing:border-box;display:block!important;padding:0!important;overflow:visible!important}
+#web-story #wl-4 .r21-panel-gallery .r21-panel img{display:block!important;width:100%!important;max-width:100%!important;height:auto!important;max-height:none!important;min-height:0!important;aspect-ratio:auto!important;object-fit:contain!important;object-position:center!important;margin:0!important;padding:0!important;filter:none!important;transform:none!important}
+#web-story #wl-4 .r21-panel-gallery .r21-panel figcaption{color:#292823!important;padding-top:10px!important;margin-top:0!important;line-height:1.45!important}
+#web-story #wl-4 .r21-panel-gallery .r21-panel :is(figcaption,figcaption *,h3,h4,p,ul,li){color:#292823!important;text-shadow:none!important;opacity:1!important;border-top-color:#c8c1b5!important}
+@media(max-width:699px){#web-story #wl-4 .r21-panel-gallery{grid-template-columns:minmax(0,1fr)!important;gap:14px!important}#web-story #wl-4 .r21-panel-gallery .r21-panel{padding:10px!important}}
+</style>"""
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1
+p.write_text(s.replace('</body>',campaign_scale+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),campaign_presentation_revision='r51-penultimate-three-original-images-white-style')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks="""   exhibition=page.locator('#wl-4 .r21-panel-gallery')
+   assert exhibition.locator('.r21-panel').count()==3
+   assert page.locator('#wl-4').evaluate("e=>getComputedStyle(e).backgroundColor")=='rgb(250, 249, 246)'
+   assert page.locator('#wl-4 .visual-heading').evaluate("e=>getComputedStyle(e).color")=='rgb(41, 40, 35)'
+   for card in exhibition.locator('.r21-panel').all():
+    assert card.evaluate("e=>getComputedStyle(e).backgroundColor")=='rgb(255, 255, 255)'
+    assert card.locator('figcaption').evaluate("e=>getComputedStyle(e).color")=='rgb(41, 40, 35)'
+    im=card.locator('img')
+    im.evaluate("(i)=>{i.loading='eager';return i.decode()}")
+    geometry=card.evaluate('''c=>{const i=c.querySelector('img'),r=i.getBoundingClientRect(),b=c.getBoundingClientRect();return {image:[r.width,r.height],card:b.width,native:[i.naturalWidth,i.naturalHeight],fit:getComputedStyle(i).objectFit,source:i.getAttribute('src'),caption:c.textContent.trim()}}''')
+    assert geometry['native'][0]>0 and geometry['image'][0]>=geometry['card']*.89,geometry
+    assert abs(geometry['image'][0]/geometry['image'][1]-geometry['native'][0]/geometry['native'][1])<.035,geometry
+    assert geometry['fit']=='contain' and len(geometry['caption'])>25,geometry
+    assert card.evaluate("e=>e.scrollWidth<=e.clientWidth+2"),geometry
+    print('R51 white original campaign exhibit:',w,geometry,flush=True)
+   grid=exhibition.evaluate('''e=>[...e.querySelectorAll('.r21-panel')].map(c=>{const r=c.getBoundingClientRect();return [r.left,r.top,r.right,r.bottom]})''')
+   if w>=700:
+    assert len(set(round(r[1]) for r in grid))==1 and grid[0][2]<=grid[1][0]+1 and grid[1][2]<=grid[2][0]+1,grid
+   else:
+    assert grid[0][3]<=grid[1][1]+1 and grid[1][3]<=grid[2][1]+1,grid
+   assert not page.evaluate('document.documentElement.scrollWidth>innerWidth+2')
+   page.locator('#wl-4').evaluate("e=>e.scrollIntoView({block:'start',behavior:'instant'})")
+   page.screenshot(path=f'qa-r6-{w}-r51-white-campaign-presentation.png')
+"""
+q=q.replace(anchor,checks+anchor)
+qa.write_text(q,encoding='utf-8')
+
+
+# R47: restore the full original photographic composition rather than a
+# cropped stage surrounded by stretched, low-resolution textile borders.
+# The fixed photo coordinate system keeps all original motion layers aligned.
+assert sha(p)==m['index_sha256']
+frame_realism=r"""<style id="r47-photographic-frame">
+@media(min-width:1050px){
+#web-story #art-catalogue{padding-left:clamp(20px,2.6vw,48px)!important;padding-right:clamp(20px,2.6vw,48px)!important;background:#292e22!important}
+#web-story #art-catalogue .ac-edges{background-image:linear-gradient(90deg,#1b1f16,#292e22 4%,#292e22 96%,#1b1f16)!important;background-size:100% 100%!important;background-position:center!important;opacity:1!important}
+#web-story #art-catalogue .ac-hero{min-height:0!important;height:auto!important;aspect-ratio:1672/941!important}
+#web-story #art-catalogue .ac-hero .ac-scene{inset:0!important;overflow:hidden!important}
+#web-story #art-catalogue .ac-hero .r7-frame{position:absolute!important;left:50%!important;top:50%!important;width:100%!important;height:auto!important;aspect-ratio:1672/941!important;transform:translate(-50%,-50%)!important}
+#web-story #art-catalogue .ac-hero .r7-frame .ac-concept-scene{object-fit:contain!important}
+#web-story #art-catalogue .ac-hero .ac-copy{padding-top:clamp(32px,6.2vw,102px)!important;padding-bottom:50px!important}
+#web-story #art-catalogue .ac-hero:before{background:linear-gradient(90deg,#17130d82 0%,#17130d38 22%,transparent 42%),linear-gradient(0deg,#18150f45,transparent 15%)!important}
+}
+</style>"""
+s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
+p.write_text(s.replace('</body>',frame_realism+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),photographic_frame_revision='r47-uncropped-original-photography-candidate',photographic_frame_status='preserve original aspect ratio and fixed photo coordinates; desktop decorative textiles replaced by neutral architectural edges')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
+assert q.count(anchor)==1
+gate="""   if w>=1050:
+    hero.scroll_into_view_if_needed()
+    full=hero.evaluate('''e=>{const scene=e.querySelector('.ac-scene').getBoundingClientRect(),f=e.querySelector('.r7-frame').getBoundingClientRect(),i=e.querySelector('.ac-concept-scene'),p=i.getBoundingClientRect(),map=(x,y)=>({x:f.left+f.width*x/1672,y:f.top+f.height*y/941}),within=(x,y)=>{const a=map(x,y);return a.x>=scene.left+1&&a.x<=scene.right-1&&a.y>=scene.top+1&&a.y<=scene.bottom-1};return {frame:[f.left,f.top,f.right,f.bottom],scene:[scene.left,scene.top,scene.right,scene.bottom],aspect:p.width/p.height,fit:getComputedStyle(i).objectFit,source:[i.naturalWidth,i.naturalHeight],reader:within(720,590),bottle:within(1230,580),book:within(860,670),rightCandle:within(1610,775),leftCandle:within(475,759),edges:getComputedStyle(document.querySelector('#art-catalogue .ac-edges')).backgroundImage}}''')
+    assert full['source']==[1672,941] and abs(full['aspect']-1672/941)<.015 and full['fit']=='contain',full
+    assert all(full[k] for k in ['reader','bottle','book','rightCandle','leftCandle']),full
+    assert all(abs(a-b)<=3 for a,b in zip(full['frame'],full['scene'])),full
+    assert 'url(' not in full['edges'],full
+    page.screenshot(path=f'qa-r6-{w}-r47-complete-photographic-frame.png')
+    print('R47 original photography crop and candle clearance:',w,full,flush=True)
+"""
+q=q.replace(anchor,gate+anchor)
+qa.write_text(q,encoding='utf-8')
+
+
+
+# Restore the original light editorial palette for the user's screenshot:
+# Voices in Every Neighborhood (wl-7), not the entire site or navigation.
+assert sha(p)==m['index_sha256']
+voices_light=r"""<style id="voices-original-light">
+#web-story #wl-7.r25-library-panel{background:#faf9f6!important;color:#292823!important;isolation:isolate}
+#web-story #wl-7.r25-library-panel::before,#web-story #wl-7.r25-library-panel::after{background-image:none!important;animation:none!important}
+#web-story #wl-7.r25-library-panel :is(.visual-scene,.atelier-campaign,.atelier-tiles,.atelier-copy,.visual-copy){background:transparent!important;color:#292823!important}
+#web-story #wl-7.r25-library-panel :is(.visual-scene,.atelier-campaign)::before,#web-story #wl-7.r25-library-panel :is(.visual-scene,.atelier-campaign)::after{background-image:none!important;animation:none!important}
+#web-story #wl-7.r25-library-panel :is(h1,h2,h3,h4,p,li,.visual-heading,.atelier-title,.group-narrative,.atelier-words){color:#292823!important;opacity:1!important;text-shadow:none!important}
+#web-story #wl-7 .r21-panel-gallery .r21-panel,#web-story #wl-7 .r21-panel-gallery .r41-book-panel{background:#fff!important;color:#292823!important;border-color:#c8c1b5!important;box-shadow:none!important}
+#web-story #wl-7 .r21-panel-gallery .r21-panel :is(figcaption,figcaption *,a,.atelier-tile-title,.group-narrative){color:#292823!important;opacity:1!important;text-shadow:none!important;border-top-color:#c8c1b5!important}
+#web-story #wl-7 .r21-panel-gallery .r21-panel .atelier-tile-image,#web-story #wl-7 .r41-book-panel .atelier-tile-image{background:#f7f5f0!important;border-color:#d4cec3!important}
+#web-story #wl-7 .r21-panel-gallery .r21-panel a:focus-visible{outline:2px solid #665947!important;outline-offset:3px}
+</style>"""
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1 and 'voices-original-light' not in s
+p.write_text(s.replace('</body>',voices_light+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),voices_palette_revision='original-warm-white-all-viewports')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks="""   voices=page.locator('#wl-7')
+   voices.evaluate("e=>e.scrollIntoView({block:'start',behavior:'instant'})")
+   assert voices.evaluate("e=>getComputedStyle(e).backgroundColor")=='rgb(250, 249, 246)'
+   assert voices.evaluate("e=>getComputedStyle(e.querySelector('h1,h2,h3')).color")=='rgb(41, 40, 35)'
+   assert voices.locator('.r21-panel-gallery .r21-panel').count()==3
+   assert voices.locator('.r41-book-panel img').evaluate("i=>i.getAttribute('src').endsWith('v200-library-panorama.webp')")
+   for card in voices.locator('.r21-panel-gallery .r21-panel').all():
+    assert card.evaluate("e=>getComputedStyle(e).backgroundColor")=='rgb(255, 255, 255)'
+    assert card.locator('figcaption').evaluate("e=>getComputedStyle(e).color")=='rgb(41, 40, 35)'
+   assert not page.evaluate('document.documentElement.scrollWidth>innerWidth+2')
+   page.screenshot(path=f'qa-r6-{w}-voices-original-light.png')
+"""
+q=q.replace(anchor,checks+anchor)
+compile(q,str(qa),'exec')
+qa.write_text(q,encoding='utf-8')
+
+
+# R47: the previous screenshot pairs revealed no meaningful pixel motion
+# on small screens. Put the existing photographic shadow on the actual
+# native product image, not the empty chapter corner. Never animate text.
+assert sha(p)==m['index_sha256']
+product_light=r"""<style id="r47-product-photographic-light">
+#web-story #intro .atelier-product .atelier-visual.r47-light-receiver{position:relative!important;isolation:isolate;overflow:hidden}
+#web-story #intro .r47-photo-shadow{position:absolute;pointer-events:none;z-index:4;overflow:hidden;opacity:.33;mix-blend-mode:multiply;mask-image:radial-gradient(ellipse at 83% 12%,#000 0%,#000c 25%,#0005 55%,transparent 82%);-webkit-mask-image:radial-gradient(ellipse at 83% 12%,#000 0%,#000c 25%,#0005 55%,transparent 82%)}
+#web-story #intro .r47-photo-shadow>span{position:absolute;inset:-14%;background:url('media/v240-dapple-shadow.webp') center/cover no-repeat;animation:r47-photo-breeze 13.7s ease-in-out infinite alternate;animation-play-state:paused;transform-origin:83% 12%}
+#web-story #intro .r47-photo-shadow[data-active=true]>span{animation-play-state:running}
+@keyframes r47-photo-breeze{0%{transform:translate(-5%,-1%) rotate(-1.1deg);opacity:.66}31%{transform:translate(-1%,.5%) rotate(-.35deg);opacity:.82}62%{transform:translate(3.8%,-.7%) rotate(1.2deg);opacity:.95}100%{transform:translate(1.5%,1.2%) rotate(.2deg);opacity:.73}}
+@media(prefers-reduced-motion:reduce){#web-story #intro .r47-photo-shadow>span{animation:none!important;transform:none!important;opacity:.76}}
+</style><script id="r47-product-photographic-light-script">
+(()=>{const boot=()=>{
+const box=document.querySelector('#intro .atelier-product .atelier-visual'),img=box?.querySelector(':scope > img');if(!box||!img||box.querySelector('.r47-photo-shadow'))return;
+box.classList.add('r47-light-receiver');const shadow=document.createElement('span');shadow.className='r47-photo-shadow';shadow.setAttribute('aria-hidden','true');shadow.dataset.active='false';shadow.append(document.createElement('span'));box.append(shadow);
+const media=matchMedia('(prefers-reduced-motion: reduce)');let visible=false;
+const layout=()=>{const b=box.getBoundingClientRect(),r=img.getBoundingClientRect();if(!img.naturalWidth||!r.width||!r.height)return;const ratio=Math.min(r.width/img.naturalWidth,r.height/img.naturalHeight),w=img.naturalWidth*ratio,h=img.naturalHeight*ratio;Object.assign(shadow.style,{left:(r.left-b.left+(r.width-w)/2-box.clientLeft)+'px',top:(r.top-b.top+(r.height-h)/2-box.clientTop)+'px',width:w+'px',height:h+'px'})};
+const sync=()=>{shadow.dataset.active=String(visible&&!document.hidden&&!media.matches&&document.documentElement.dataset.aesoapPageActive!=='false')};
+if('IntersectionObserver'in window)new IntersectionObserver(es=>{visible=es[0].isIntersecting;sync()},{threshold:0.08}).observe(box);else{visible=true;sync()}
+if('ResizeObserver'in window){const ro=new ResizeObserver(layout);ro.observe(box);ro.observe(img)}else addEventListener('resize',layout,{passive:true});
+img.addEventListener('load',layout);document.addEventListener('visibilitychange',sync);media.addEventListener?media.addEventListener('change',sync):media.addListener(sync);addEventListener('pageshow',sync);addEventListener('pagehide',()=>shadow.dataset.active='false');layout();sync()
+};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot()})();
+</script>"""
+s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
+p.write_text(s.replace('</body>',product_light+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),optical_motion_revision='r47-native-photo-light-receiver-candidate')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
+assert q.count(anchor)==1
+gate="""   receiver=page.locator('#intro .atelier-product .atelier-visual')
+   receiver.scroll_into_view_if_needed()
+   shadow=receiver.locator('.r47-photo-shadow')
+   page.wait_for_function("()=>{const e=document.querySelector('#intro .r47-photo-shadow');return e?.dataset.active==='true'&&e.getBoundingClientRect().width>60}")
+   assert shadow.is_visible()
+   layer=shadow.locator(':scope > span')
+   bounds=shadow.bounding_box();vp=page.viewport_size
+   x=max(0,bounds['x']);y=max(0,bounds['y'])
+   clip={'x':x,'y':y,'width':min(vp['width'],bounds['x']+bounds['width'])-x,'height':min(vp['height'],bounds['y']+bounds['height'])-y}
+   assert clip['width']>60 and clip['height']>60,clip
+   receiver.evaluate("e=>{e.__r47Paused=e.getAnimations({subtree:true}).map(a=>[a,a.playState]);for(const [a] of e.__r47Paused)a.pause()}")
+   images=[]
+   for k,t in enumerate([0,8500]):
+    layer.evaluate("(e,t)=>{const a=e.getAnimations()[0];a.currentTime=t}",t)
+    name=f'qa-r6-{w}-r47-photo-light-{k}.png'
+    page.screenshot(path=name,clip=clip)
+    images.append(name)
+   import subprocess
+   rgb=[subprocess.check_output(['ffmpeg','-v','error','-i',n,'-f','rawvideo','-pix_fmt','rgb24','-']) for n in images]
+   assert len(rgb[0])==len(rgb[1]) and len(rgb[0])>10000
+   count=sum(max(abs(a-b) for a,b in zip(rgb[0][i:i+3],rgb[1][i:i+3]))>=3 for i in range(0,len(rgb[0]),3))
+   fraction=count/(len(rgb[0])/3)
+   delta=sum(abs(a-b) for a,b in zip(*rgb))/len(rgb[0])
+   assert fraction>=.01 and delta>=.12,(w,fraction,delta)
+   assert delta<12,(w,delta,'Unnaturally large global change')
+   print('R47 actual product photograph pixel movement:',w,fraction,delta,flush=True)
+   receiver.evaluate("e=>{for(const [a,s] of e.__r47Paused)if(s==='running')a.play();delete e.__r47Paused}")
+   hero.scroll_into_view_if_needed()
+   page.wait_for_function("()=>document.querySelector('#intro .r47-photo-shadow').dataset.active==='false'")
+   assert layer.evaluate("(e)=>getComputedStyle(e).animationPlayState")=='paused'
+"""
+q=q.replace(anchor,gate+anchor)
+qa.write_text(q,encoding='utf-8')
+
+
 # R40 smooth-browsing gate: sample actual painted scroll-frame intervals
 # during short traversals of three representative sections with effects
 # enabled. Conservative CI floor, not a promise of device-specific 60fps.
@@ -2855,6 +3073,7 @@ html[data-aesoap-scrolling=true] #web-story #art-catalogue .ac-photo-shadow::bef
 html[data-aesoap-scrolling=true] #web-story #art-catalogue .ac-photo-shadow::after,
 html[data-aesoap-scrolling=true] #web-story .r11-leaf-shadow::before,
 html[data-aesoap-scrolling=true] #web-story .r20-reading-study *,
+html[data-aesoap-scrolling=true] #web-story #intro .r47-photo-shadow>span,
 html[data-aesoap-scrolling=true] #web-story #site-opening .v150-stage,
 html[data-aesoap-scrolling=true] #web-story #site-opening .v150-stage *{animation-play-state:paused!important}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}}
