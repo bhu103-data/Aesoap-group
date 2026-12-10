@@ -58,6 +58,13 @@ try:
    page.goto(base+'?release=281-r6#intro',wait_until='load')
    page.wait_for_selector('#art-catalogue .ac-photo-shadow',state='attached')
    page.wait_for_timeout(1500)
+   page.wait_for_function("()=>{const i=document.querySelector('.r7-frame .ac-concept-scene');return i&&i.complete&&i.naturalWidth>=1600&&i.naturalHeight>=900}")
+   hero=page.locator('#art-catalogue .ac-hero')
+   hero.scroll_into_view_if_needed()
+   assert hero.locator('h1').first.inner_text()=='A Library for Women'
+   assert hero.locator('.ac-cta').first.is_visible()
+   assert hero.locator('.r7-optics').count()==1
+   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')
    data=page.evaluate("""()=>{const r=document.getElementById('art-catalogue'),i=r.querySelector('.ac-concept-scene');return {title:r.querySelector('#ac-library h2').textContent,products:r.querySelectorAll('.ac-exhibition .ac-product').length,duplicates:document.querySelectorAll('#compare .vd-products').length,canvas:r.querySelectorAll('.ac-relight-canvas').length,photo:i.naturalWidth>0&&getComputedStyle(i).visibility==='visible',overflow:document.documentElement.scrollWidth>innerWidth+2,broken:[...document.images].filter(i=>i.complete&&!i.naturalWidth&&i.src&&i.getBoundingClientRect().width>0).length,templates:document.querySelectorAll('template[id^=wl-original]').length}}""")
    assert data['title']=='A Library for Women' and data['products']==5 and data['duplicates']==0 and data['canvas']==0 and data['photo'] and not data['overflow'] and not data['broken'] and data['templates']==11,data
    page.locator('#ac-compare button[data-ac-mode=unit]').click()
@@ -99,6 +106,7 @@ try:
    page.emulate_media(reduced_motion='reduce')
    page.wait_for_timeout(200)
    assert page.locator('.ac-photo-shadow').evaluate("(e)=>getComputedStyle(e).display==='none'")
+   assert hero.locator('.r7-optics').evaluate("(e)=>getComputedStyle(e).display==='none'")
    assert not errors,errors
    out.append({'width':w,**data,'movie_duration':48.55,'errors':errors})
    page.close()

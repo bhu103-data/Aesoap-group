@@ -14,6 +14,8 @@ on:
       - 'scripts/reference-281-r6.py'
       - 'styles/reference-281-r6-editorial.html'
       - 'scripts/reference-281-r6-qa.py'
+      - 'scripts/reference-281-r7-home.py'
+      - 'prototypes/dynamic-homepage.html'
       - 'scripts/reference-281-r6-caption-access.py'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
@@ -249,6 +251,11 @@ jobs:
         run: |
           if python3 -c "import json; assert json.load(open('site/release.json')).get('visual_revision') == '281-r6'"; then
             python3 scripts/reference-281-r6-caption-access.py
+          fi
+      - name: Build R7 homepage from approved-direction original photographic plate
+        run: |
+          if python3 -c "import json; assert json.load(open('site/release.json')).get('visual_revision') == '281-r6'"; then
+            python3 scripts/reference-281-r7-home.py
           fi
       - name: Gate R6 on actual browser checks before publishing
         timeout-minutes: 8
