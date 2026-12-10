@@ -3037,3 +3037,73 @@ gate="""   receiver=page.locator('#intro .atelier-product .atelier-visual')
 """
 q=q.replace(anchor,gate+anchor)
 qa.write_text(q,encoding='utf-8')
+
+
+
+# Global original warm-white art direction. Paint UI surfaces only; do not
+# grade, recolor, remove or replace original photographs, SVG optics or video.
+assert sha(p)==m['index_sha256']
+warm_white=r"""<style id="original-warm-white-sitewide">
+html:has(body.delivery-v77.web-first:not(.vdeck-on)),body.delivery-v77.web-first:not(.vdeck-on){background:#faf9f6!important;color:#292823!important}
+#web-story{--r9-paper:#faf9f6;--r9-ink:#292823;--r9-line:#c8c1b5;background:#faf9f6!important;color:#292823!important}
+html body.delivery-v77.web-first:not(.vdeck-on)>header,html body.delivery-v77.web-first:not(.vdeck-on)>header.r22-pin{background:#faf9f6!important;color:#292823!important;border-bottom-color:#d4cec3!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html body.delivery-v77.web-first:not(.vdeck-on)>header :is(a,button,span,.logo,.brand){color:#292823!important;text-shadow:none!important}
+html body.delivery-v77.web-first:not(.vdeck-on)>header .r22-control:is(:hover,:focus-visible){background:#eeeae2!important;border-color:#c8c1b5!important}
+#web-story #art-catalogue,#web-story #art-catalogue .ac-edges{background:#faf9f6!important;color:#292823!important}
+#web-story :is(#site-opening,#intro,#compare,#retail,#parody,#value,#reviews,#audience),#web-story section.r25-library-panel,#web-story #art-catalogue :is(#ac-craft,#ac-compare,#ac-library,#ac-finale){background:#faf9f6!important;color:#292823!important}
+#web-story :is(#wl-1,#wl-2,#wl-3,#wl-4,#wl-5,#wl-6,#wl-7,#wl-8,#wl-9,#wl-10,#wl-11).r25-library-panel{background:#faf9f6!important;color:#292823!important}
+#web-story section.r25-library-panel::before,#web-story section.r25-library-panel::after,#web-story #art-catalogue #ac-library::before,#web-story #art-catalogue #ac-library::after{background:none!important;animation:none!important}
+#web-story :is(#intro,#compare,#retail,#parody,#value,#reviews,#audience,.r25-library-panel) :is(.visual-scene,.atelier-campaign,.atelier-tiles,.atelier-copy,.visual-copy,.vd-main,.vd-copy,.atelier-product){background:transparent!important;color:#292823!important}
+#web-story #compare.compare-consolidated .vd-main.compare{background:#faf9f6!important;color:#292823!important}
+#web-story :is(#wl-4,#wl-5,#wl-7).r25-library-panel :is(.visual-scene,.atelier-campaign)::before,#web-story :is(#wl-4,#wl-5,#wl-7).r25-library-panel :is(.visual-scene,.atelier-campaign)::after{background:none!important;animation:none!important}
+#web-story :is(#intro,#compare,#retail,#parody,#value,#reviews,#audience,.r25-library-panel) :is(h1,h2,h3,h4,p,li,figcaption,.visual-heading,.atelier-title,.group-narrative,.atelier-words){color:#292823!important;text-shadow:none!important}
+#web-story #art-catalogue :is(#ac-craft,#ac-compare,#ac-library,#ac-finale) :is(h1,h2,h3,h4,p,li,figcaption,.ac-kicker,.ac-price){color:#292823!important;text-shadow:none!important}
+#web-story #art-catalogue #ac-library .ac-editorial p:not(.ac-kicker),#web-story #art-catalogue #ac-library .r20-reading-study figcaption{color:#292823!important}
+#web-story #art-catalogue #ac-library .ac-editorial,#web-story #art-catalogue #ac-library .r20-reading-study{background:transparent!important;color:#292823!important}
+#web-story #site-opening .atelier-hero{background:#faf9f6!important}
+@media(max-width:1049px){#web-story #site-opening .atelier-hero>.atelier-copy{background:#faf9f6!important;color:#292823!important}#web-story #site-opening .atelier-hero>.atelier-copy :is(h1,h2,p,.atelier-title,.atelier-words){color:#292823!important;text-shadow:none!important}}
+#web-story #art-catalogue :is(.ac-credit,.ac-bandcopy){background:transparent!important;color:#292823!important}
+#web-story .r21-panel-gallery .r21-panel,#web-story :is(#wl-4,#wl-5,#wl-7) .r21-panel-gallery .r21-panel,#web-story #wl-7 .r21-panel-gallery .r41-book-panel{background:#fff!important;color:#292823!important;border-color:#c8c1b5!important;box-shadow:none!important}
+#web-story .r21-panel-gallery .r21-panel :is(figcaption,figcaption *,a,.atelier-tile-title,.group-narrative){color:#292823!important;border-top-color:#c8c1b5!important;text-shadow:none!important}
+#web-story #wl-7 .r41-book-panel .atelier-tile-image,#web-story .r21-panel-gallery .r21-panel .atelier-tile-image{background:#f7f5f0!important;border-color:#d4cec3!important}
+#web-story #art-catalogue #ac-craft .ac-gallery a,#web-story #art-catalogue #ac-craft .ac-gallery a:has(img[src$="v180-texture-concept.webp"]){background:#fff!important;color:#292823!important;border-color:#c8c1b5!important}
+#web-story #art-catalogue #ac-craft .ac-gallery a>span:not(.ac-cinema-light),#web-story #art-catalogue #ac-craft .ac-gallery a>span:not(.ac-cinema-light) small{background:transparent!important;color:#292823!important;border-color:#c8c1b5!important}
+#web-story #art-catalogue #ac-compare .ac-plinth,#web-story #art-catalogue #ac-compare .ac-feature .ac-plinth{background:#fff!important;color:#292823!important;border-top-color:#a99c87!important}
+#web-story #art-catalogue #ac-compare .ac-plinth :is(h3,h4,p,span,small,strong){color:#292823!important}
+#web-story #art-catalogue #ac-craft .ac-gallery img,#web-story #intro img[src$="native-product-ritual.webp"],#web-story .r25-library-panel .atelier-visual img{background:#f7f5f0!important}
+#web-story #wl-11.r25-library-panel .atelier-visual{background:#f7f5f0!important}
+#web-story #parody .v279-controls{background:#faf9f6!important;color:#292823!important;border-color:#c8c1b5!important}
+#web-story #parody .v279-controls button{background:#fff!important;color:#292823!important;border-color:#c8c1b5!important}
+body.delivery-v77.web-first:not(.vdeck-on) :is(footer,#r8-bag-dialog,#r12-product-dialog,#r22-account-dialog,#aesoap-material-dialog){background:#faf9f6!important;color:#292823!important;border-color:#c8c1b5!important}
+body.delivery-v77.web-first:not(.vdeck-on) footer :is(a,p,h1,h2,h3,h4,small,span){color:#292823!important;text-shadow:none!important}
+#r12-product-dialog .r12-photo,#r12-product-dialog .r12-close{background:#f7f5f0!important;color:#292823!important}
+#web-story #art-catalogue :is(#ac-craft,#ac-compare,#ac-library,#ac-finale) a:not(.r22-final-shop),#web-story .r25-library-panel a{color:#292823!important}
+#web-story :is(.r21-panel-gallery,.ac-gallery) a:focus-visible{outline:2px solid #665947!important;outline-offset:3px}
+</style>"""
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1 and 'original-warm-white-sitewide' not in s
+p.write_text(s.replace('</body>',warm_white+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),sitewide_palette_revision='warm-white-editorial-surfaces-all-viewports')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+# Update the one former dark product-plinth color expectation to the new
+# explicitly requested palette. Keep all other layout and media checks.
+old="   assert exhibition.locator('.ac-feature .ac-plinth').evaluate(\"(e)=>getComputedStyle(e).backgroundColor\")=='rgb(61, 72, 48)'"
+assert q.count(old)==1
+q=q.replace(old,old.replace('rgb(61, 72, 48)','rgb(255, 255, 255)'))
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks="""   palette=page.evaluate("()=>{const ids=['site-opening','intro','compare','retail','parody','value','reviews','audience','ac-craft','ac-compare','ac-library','ac-finale',...Array.from({length:11},(_,i)=>'wl-'+(i+1))];return ids.map(id=>{const e=document.getElementById(id);return {id,bg:e&&getComputedStyle(e).backgroundColor}})}")
+   assert all(x['bg']=='rgb(250, 249, 246)' for x in palette),palette
+   assert page.locator('body > header').evaluate("e=>getComputedStyle(e).backgroundColor")=='rgb(250, 249, 246)'
+   for cid in ['intro','ac-library','wl-4','wl-7','wl-11']:
+    target=page.locator('#'+cid)
+    target.evaluate("e=>e.scrollIntoView({block:'start',behavior:'instant'})")
+    page.screenshot(path=f'qa-r6-{w}-warm-white-{cid}.png')
+   data['warm_white_surfaces']=palette
+   assert not page.evaluate('document.documentElement.scrollWidth>innerWidth+2')
+"""
+q=q.replace(anchor,checks+anchor)
+compile(q,str(qa),'exec')
+qa.write_text(q,encoding='utf-8')
