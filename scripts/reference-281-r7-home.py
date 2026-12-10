@@ -443,7 +443,7 @@ legacy="location.pathname+'?release=281-r1#ac-home'"
 # The first legacy script may use an escaped literal in the Python source,
 # but its emitted HTML contains this exact expression.
 assert s.count(legacy)==2, 'Expected exactly two legacy entry redirects'
-revision='281-r16-entry-candidate'
+revision='281-r17-entry-candidate'
 replacement="(()=>{const u=new URL(location.href);u.searchParams.set('release','"+revision+"');u.hash='ac-home';return u.pathname+u.search+u.hash})()"
 s=s.replace(legacy,replacement)
 # Mark the assembled revision without adding another user-visible heading.
@@ -528,7 +528,7 @@ qa.write_text(q,encoding='utf-8')
 
 # Living botanical scene: correct actual on-screen insect size, animate
 # independent optical layers and add local foliage shadows to every chapter.
-assert m['entry_revision']=='281-r16-entry-candidate' and m['product_detail_revision']=='281-r12-candidate' and sha(p)==m['index_sha256']
+assert m['entry_revision']=='281-r17-entry-candidate' and m['product_detail_revision']=='281-r12-candidate' and sha(p)==m['index_sha256']
 assert (site/'media/v240-dapple-shadow.webp').is_file()
 living = r"""<style id="r11-living-scenes">
 #art-catalogue .r8-scene{--living-butterfly-scale:1.0}
@@ -543,7 +543,7 @@ living = r"""<style id="r11-living-scenes">
 20%{transform:translate(1335px,109px) rotate(-8deg) scale(var(--living-butterfly-scale));animation-timing-function:ease-in-out}
 30%{transform:translate(1392px,133px) rotate(14deg) scale(var(--living-butterfly-scale));animation-timing-function:ease-in-out}
 42%{transform:translate(1460px,135px) rotate(7deg) scale(var(--living-butterfly-scale));animation-timing-function:ease-out}
-50%,68%{transform:translate(1490px,142px) rotate(-12deg) scale(var(--living-butterfly-scale));animation-timing-function:ease-in}
+50%,68%{transform:translate(1467px,169px) rotate(-12deg) scale(var(--living-butterfly-scale));animation-timing-function:ease-in}
 78%{transform:translate(1432px,110px) rotate(-20deg) scale(var(--living-butterfly-scale));animation-timing-function:ease-in-out}
 90%{transform:translate(1475px,105px) rotate(12deg) scale(var(--living-butterfly-scale))}}
 @keyframes r11-wingbeat{from{transform:scaleX(.46) rotate(-5deg)}to{transform:scaleX(1) rotate(5deg)}}
@@ -592,7 +592,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
 p.write_text(s.replace('</body>',living+'</body>'),encoding='utf-8')
 assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
-m.update(index_sha256=sha(p),living_revision='281-r19-candidate')
+m.update(index_sha256=sha(p),living_revision='281-r20-flower-contact-candidate')
 r.write_text(json.dumps(m,indent=2)+'\n')
 q=qa.read_text(encoding='utf-8')
 # Existing R8 animation-name test must follow the new independent water animation.
@@ -817,6 +817,51 @@ q=q.replace(anchor,evidence+anchor)
 qa.write_text(q,encoding='utf-8')
 
 
+# Reject the fake rockery built from a crop of the countertop. The original
+# photograph contains a shallow green mound in a bowl, not verified waterfall
+# geometry. Restore the intact photographic foreground until a separate,
+# correctly lit and composited rockery asset has passed visual review.
+assert m['library_material_revision']=='281-r15-candidate' and m['product_revision']=='281-r16-material-integrated-candidate' and sha(p)==m['index_sha256']
+correction = """<style id="rockery-visual-correction">
+#art-catalogue .r7-frame .r11-landscape,#art-catalogue .r8-scene .r11-stream{display:none!important}
+</style>"""
+s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
+p.write_text(s.replace('</body>',correction+'</body>'),encoding='utf-8')
+# Retain the complete released film and extract real frames of the disputed
+# matcha cutaway. Do not infer current footage from obsolete V47/V48 scripts.
+film=site/m['film']
+assert sha(film)==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+for i,t in enumerate([12.35,13.35,14.35,14.85,15.10,15.60,16.10,16.60,16.85,17.35]):
+ subprocess.run(['ffmpeg','-hide_banner','-loglevel','error','-y','-ss',str(t),'-i',str(film),'-frames:v','1','-vf','scale=960:-2',f'qa-r6-matcha-{i:02d}-{t:.2f}.png'],check=True)
+m.update(index_sha256=sha(p),rockery_visual_status='rejected-overlay-hidden-pending-real-asset',matcha_visual_status='actual-film-frames-extracted-pending-review')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+# Existing tests were validating the rejected polygon's visibility and
+# computed water movement rather than a physically correct landscape.
+# Replace only those assertions; retain insect, media, chapter, and dialog QA.
+old="   assert rock.count()==1 and rock.is_visible()\n   dims=rock.evaluate(\"(e)=>({w:e.getBoundingClientRect().width,h:e.getBoundingClientRect().height})\")\n   assert dims['w']>=w*.10 and dims['h']>=w*.045,dims"
+assert q.count(old)==1
+q=q.replace(old,"   assert rock.count()==1 and not rock.is_visible()\n   assert hero.locator('.r8-scene .r11-stream').evaluate('(e)=>getComputedStyle(e).display')=='none'\n   assert hero.locator('.r7-frame .ac-concept-scene').is_visible()")
+old="   assert hero.locator('.r11-landscape').evaluate('(e)=>getComputedStyle(e).display')!='none'"
+assert q.count(old)==1
+q=q.replace(old,"   assert hero.locator('.r11-landscape').evaluate('(e)=>getComputedStyle(e).display')=='none'")
+# Hidden stream is intentionally not scored as natural water motion. Keep
+# movement assertion for the independent insect, verify real light instead.
+old="""   water=hero.locator('.r8-scene .water')
+   a=water.evaluate("(e)=>getComputedStyle(e).strokeDashoffset")
+   page.wait_for_timeout(350)
+   b=water.evaluate("(e)=>getComputedStyle(e).strokeDashoffset")
+   assert a!=b,(a,b)"""
+assert q.count(old)==1
+q=q.replace(old,"""   light=hero.locator('#daylight-beams')
+   a=light.evaluate("(e)=>getComputedStyle(e).opacity")
+   page.wait_for_timeout(350)
+   b=light.evaluate("(e)=>getComputedStyle(e).opacity")
+   assert a!=b,(a,b)""")
+q=q.replace('qa-r11-{w}-','qa-r6-{w}-r11-').replace('qa-r10-{w}-','qa-r6-{w}-r10-')
+qa.write_text(q,encoding='utf-8')
+
+
 # R17 regression: use the same SVG scene coordinate system as the plate.
 # The foreground flight is restricted to the upper botanical area rather
 # than traversing the pump or label. Preserve all earlier motion tests.
@@ -827,7 +872,7 @@ assert q.count(anchor)==1
 checks="""   insect=hero.locator('#r9-insect')
    samples=insect.evaluate("(e)=>{const a=e.getAnimations()[0];const old=a.currentTime;a.pause();const out=[];for(let t=0;t<18000;t+=300){a.currentTime=t;const m=new DOMMatrix(getComputedStyle(e).transform);out.push([m.e,m.f]);}a.currentTime=old;a.play();return out}")
    assert len(samples)==60
-   assert all(1315<=x<=1515 and 90<=y<=150 for x,y in samples),samples
+   assert all(1315<=x<=1515 and 90<=y<=175 for x,y in samples),samples
    scene=hero.locator('.r8-scene')
    scene.evaluate("(s)=>{for(const a of s.getAnimations({subtree:true})){a.pause();a.currentTime=1800}}")
    page.screenshot(path=f'qa-r6-{w}-r17-flight-clearance.png')
@@ -837,6 +882,8 @@ checks="""   insect=hero.locator('#r9-insect')
 """
 q=q.replace(anchor,checks+anchor)
 qa.write_text(q,encoding='utf-8')
+
+
 
 
 # Mobile art direction: preserve one continuous photographic plane, enlarge the
@@ -854,7 +901,7 @@ s=p.read_text(encoding='utf-8')
 assert s.count('</body>')==1
 p.write_text(s.replace('</body>',mobile+'</body>'),encoding='utf-8')
 assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
-m.update(index_sha256=sha(p),mobile_composition_revision='281-r19-candidate')
+m.update(index_sha256=sha(p),mobile_composition_revision='281-r20-candidate')
 r.write_text(json.dumps(m,indent=2)+'\n')
 q=qa.read_text(encoding='utf-8')
 anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
@@ -871,10 +918,41 @@ checks="""   if w<600:
     geom=scene.evaluate("(e)=>{const a=e.getBoundingClientRect(),b=e.querySelector('.r7-frame').getBoundingClientRect(),c=e.querySelector('.r11-rockery').getBoundingClientRect();return {sceneH:a.height,sceneW:a.width,frameW:b.width,rockL:c.left,rockR:c.right,sceneL:a.left,sceneR:a.right}}")
     assert geom['sceneH']>=geom['sceneW']*.72,geom
     assert geom['frameW']>=geom['sceneW']*1.3,geom
-    assert geom['rockL']>=geom['sceneL'] and geom['rockR']<=geom['sceneR'],geom
+    assert hero.locator('.r11-landscape').evaluate('(e)=>getComputedStyle(e).display')=='none'
     assert not page.evaluate("document.documentElement.scrollWidth>innerWidth+2")
     page.screenshot(path=f'qa-r6-{w}-r19-mobile-composition.png')
    hero.scroll_into_view_if_needed()
+"""
+q=q.replace(anchor,checks+anchor)
+qa.write_text(q,encoding='utf-8')
+
+
+
+# Flower contact is calibrated to the actual 1672x941 photograph, specifically
+# the bloom at (1467,169). Restore a small original photographic petal above
+# the resting insect, not an invented vector flower or full-scene overlay.
+assert sha(p)==m['index_sha256']
+contact="""<style id="r20-flower-contact">
+#art-catalogue .r8-scene .r20-petal{pointer-events:none;animation:r11-rest-visible 18s linear infinite}
+</style><script id="r20-flower-contact-js">
+(()=>{'use strict';function init(){const scene=document.querySelector('#art-catalogue .r8-scene'),insect=scene?.querySelector('#r9-insect');if(!insect||scene.querySelector('.r20-petal'))return;
+const photo=document.querySelector('#art-catalogue .r7-frame .ac-concept-scene'),src=photo?.getAttribute('src');if(!src)return;
+const ns='http://www.w3.org/2000/svg';const clip=document.createElementNS(ns,'clipPath');clip.id='r20-petal-mask';clip.setAttribute('clipPathUnits','userSpaceOnUse');const path=document.createElementNS(ns,'path');path.setAttribute('d','M1462 168 Q1457 161 1459 155 Q1463 151 1467 163 Q1470 151 1475 151 Q1479 156 1472 166 Q1488 163 1490 168 Q1486 174 1474 173 Q1480 182 1475 188 Q1470 185 1467 175 Q1457 182 1453 176 Q1452 173 1462 168 Z');clip.append(path);scene.querySelector('defs').append(clip);
+const petal=document.createElementNS(ns,'image');petal.setAttribute('class','r20-petal');petal.setAttribute('href',src);petal.setAttribute('x','0');petal.setAttribute('y','0');petal.setAttribute('width','1672');petal.setAttribute('height','941');petal.setAttribute('clip-path','url(#r20-petal-mask)');insect.after(petal);
+}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();})();
+</script>"""
+s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
+p.write_text(s.replace('</body>',contact+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),flower_contact_revision='281-r20-candidate')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   page.screenshot(path=f'qa-r6-{w}-r17-rest-clearance.png')"
+assert q.count(anchor)==1
+checks="""   petal=hero.locator('.r20-petal')
+   assert petal.count()==1 and petal.get_attribute('clip-path')=='url(#r20-petal-mask)'
+   assert petal.evaluate("(e)=>Number(getComputedStyle(e).opacity)")>.9
+   assert hero.locator('#r9-insect .r9-rest').evaluate("(e)=>Number(getComputedStyle(e).opacity)")>.9
 """
 q=q.replace(anchor,checks+anchor)
 qa.write_text(q,encoding='utf-8')
