@@ -2988,18 +2988,20 @@ product_light=r"""<style id="r47-product-photographic-light">
 (()=>{const boot=()=>{
 const box=document.querySelector('#intro .atelier-product .atelier-visual'),img=box?.querySelector(':scope > img');if(!box||!img||box.querySelector('.r47-photo-shadow'))return;
 box.classList.add('r47-light-receiver');const shadow=document.createElement('span');shadow.className='r47-photo-shadow';shadow.setAttribute('aria-hidden','true');shadow.dataset.active='false';shadow.append(document.createElement('span'));box.append(shadow);
-const media=matchMedia('(prefers-reduced-motion: reduce)');let visible=false;
+const media=matchMedia('(prefers-reduced-motion: reduce)');let visible=false,pageActive=true;
 const layout=()=>{const b=box.getBoundingClientRect(),r=img.getBoundingClientRect();if(!img.naturalWidth||!r.width||!r.height)return;const ratio=Math.min(r.width/img.naturalWidth,r.height/img.naturalHeight),w=img.naturalWidth*ratio,h=img.naturalHeight*ratio;Object.assign(shadow.style,{left:(r.left-b.left+(r.width-w)/2-box.clientLeft)+'px',top:(r.top-b.top+(r.height-h)/2-box.clientTop)+'px',width:w+'px',height:h+'px'})};
-const sync=()=>{shadow.dataset.active=String(visible&&!document.hidden&&!media.matches&&document.documentElement.dataset.aesoapPageActive!=='false')};
-if('IntersectionObserver'in window)new IntersectionObserver(es=>{visible=es[0].isIntersecting;sync()},{threshold:0.08}).observe(box);else{visible=true;sync()}
+const sync=()=>{shadow.dataset.active=String(pageActive&&visible&&!document.hidden&&!media.matches&&document.documentElement.dataset.aesoapPageActive!=='false')};
+const measure=()=>{const r=box.getBoundingClientRect(),w=Math.max(0,Math.min(innerWidth,r.right)-Math.max(0,r.left)),h=Math.max(0,Math.min(innerHeight,r.bottom)-Math.max(0,r.top));visible=r.width*r.height>0&&w*h/(r.width*r.height)>=.08;sync()};
+if('IntersectionObserver'in window)new IntersectionObserver(es=>{visible=es[0].isIntersecting&&es[0].intersectionRatio>=.08;sync()},{threshold:[0,.08]}).observe(box);else{addEventListener('scroll',measure,{passive:true});addEventListener('resize',measure,{passive:true});measure()}
+new MutationObserver(sync).observe(document.documentElement,{attributes:true,attributeFilter:['data-aesoap-page-active']});
 if('ResizeObserver'in window){const ro=new ResizeObserver(layout);ro.observe(box);ro.observe(img)}else addEventListener('resize',layout,{passive:true});
-img.addEventListener('load',layout);document.addEventListener('visibilitychange',sync);media.addEventListener?media.addEventListener('change',sync):media.addListener(sync);addEventListener('pageshow',sync);addEventListener('pagehide',()=>shadow.dataset.active='false');layout();sync()
+img.addEventListener('load',layout);document.addEventListener('visibilitychange',sync);media.addEventListener?media.addEventListener('change',sync):media.addListener(sync);addEventListener('pageshow',()=>{pageActive=true;measure()});addEventListener('pagehide',()=>{pageActive=false;sync()});layout();sync()
 };if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot()})();
 </script>"""
 s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
 p.write_text(s.replace('</body>',product_light+'</body>'),encoding='utf-8')
 assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
-m.update(index_sha256=sha(p),optical_motion_revision='r47-native-photo-light-receiver-candidate')
+m.update(index_sha256=sha(p),optical_motion_revision='r52-native-photo-light-lifecycle-candidate')
 r.write_text(json.dumps(m,indent=2)+'\n')
 q=qa.read_text(encoding='utf-8')
 anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
@@ -3031,6 +3033,17 @@ gate="""   receiver=page.locator('#intro .atelier-product .atelier-visual')
    assert delta<12,(w,delta,'Unnaturally large global change')
    print('R47 actual product photograph pixel movement:',w,fraction,delta,flush=True)
    receiver.evaluate("e=>{for(const [a,s] of e.__r47Paused)if(s==='running')a.play();delete e.__r47Paused}")
+   # R52: product motion follows root suspension, page lifecycle, and restores only while visible.
+   page.evaluate("()=>{document.documentElement.dataset.aesoapPageActive='false'}")
+   page.wait_for_function("()=>document.querySelector('#intro .r47-photo-shadow').dataset.active==='false'")
+   assert layer.evaluate("e=>getComputedStyle(e).animationPlayState")=='paused'
+   page.evaluate("()=>{document.documentElement.dataset.aesoapPageActive='true'}")
+   page.wait_for_function("()=>document.querySelector('#intro .r47-photo-shadow').dataset.active==='true'")
+   page.evaluate("()=>dispatchEvent(new Event('pagehide'))")
+   page.wait_for_function("()=>document.querySelector('#intro .r47-photo-shadow').dataset.active==='false'")
+   assert layer.evaluate("e=>getComputedStyle(e).animationPlayState")=='paused'
+   page.evaluate("()=>dispatchEvent(new Event('pageshow'))")
+   page.wait_for_function("()=>document.querySelector('#intro .r47-photo-shadow').dataset.active==='true'")
    hero.scroll_into_view_if_needed()
    page.wait_for_function("()=>document.querySelector('#intro .r47-photo-shadow').dataset.active==='false'")
    assert layer.evaluate("(e)=>getComputedStyle(e).animationPlayState")=='paused'
