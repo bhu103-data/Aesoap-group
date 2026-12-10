@@ -2917,8 +2917,10 @@ for line in lines:
   recoveries+=1
  out.append(line)
  if ('.scroll_into_view_if_needed()' in line or ('scrollIntoView(' in line and '.evaluate(' in line)) and line.strip().endswith(')'):
-  out.append(indent+'page.evaluate("()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))")\n')
-  out.append(indent+'page.wait_for_function("()=>document.documentElement.dataset.aesoapScrolling!==\\x27true\\x27",timeout=5000)\n')
+  # Cold-entry checks use a different Page after the primary page closes.
+  receiver='fresh' if re.search(r'\bfresh\.',line) else 'page'
+  out.append(indent+receiver+'.evaluate("()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))")\n')
+  out.append(indent+receiver+'.wait_for_function("()=>document.documentElement.dataset.aesoapScrolling!==\\x27true\\x27",timeout=5000)\n')
   settles+=1
 assert settles>=10 and recoveries>=4,(settles,recoveries)
 q=''.join(out)
