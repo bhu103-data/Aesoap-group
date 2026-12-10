@@ -3507,3 +3507,46 @@ checks="""   hero=page.locator('#art-catalogue .ac-hero')
 q=q.replace(anchor,checks+anchor)
 compile(q,str(qa),'exec')
 qa.write_text(q,encoding='utf-8')
+
+
+# R65: actual production WebKit screenshot placed "Our story" alone on
+# the next line at 390px. Preserve all five navigation targets and give
+# them equal-width columns with a 44px minimum touch height.
+assert sha(p)==m['index_sha256']
+rail_css=r"""<style id="r65-mobile-rail-parity">
+@media(max-width:599px){
+#web-story #art-catalogue .ac-hero .ac-rail{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:3px!important;padding:4px 4% 14px!important;align-items:stretch!important}
+#web-story #art-catalogue .ac-hero .ac-rail a{display:flex!important;box-sizing:border-box!important;align-items:center!important;justify-content:center!important;text-align:center!important;min-width:0!important;min-height:44px!important;padding:4px 2px!important;font:400 clamp(11px,3.1vw,13px)/1.3 Georgia,serif!important;white-space:normal!important;overflow-wrap:normal!important;letter-spacing:normal!important}
+}
+</style>"""
+s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
+p.write_text(s.replace('</body>',rail_css+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),mobile_rail_revision='r65-five-link-grid-cross-browser-candidate')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="  browser.close()"
+assert q.count(anchor)==1
+rail_gate="""  # Compare the actual five-link rail under both rendering engines.
+  wk=pw.webkit.launch()
+  for engine,instance in [('chromium',browser),('webkit',wk)]:
+   for width,height in [(320,568),(390,844),(430,932)]:
+    rp=instance.new_page(viewport={'width':width,'height':height})
+    rp.goto(base+'?rail-parity=1#ac-home',wait_until='load')
+    rp.wait_for_function("()=>document.documentElement.dataset.aesoapBoot==='ready'")
+    rail=rp.locator('#art-catalogue .ac-hero .ac-rail')
+    rail.scroll_into_view_if_needed()
+    rp.evaluate("()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))")
+    rp.wait_for_function("()=>document.documentElement.dataset.aesoapScrolling!=='true'")
+    rec=rail.evaluate('''e=>{const b=e.getBoundingClientRect(),links=[...e.querySelectorAll('a')].map(a=>{const r=a.getBoundingClientRect(),range=document.createRange();range.selectNodeContents(a);const t=range.getBoundingClientRect();return {label:a.textContent.trim(),href:a.getAttribute('href'),left:r.left,right:r.right,top:r.top,bottom:r.bottom,height:r.height,textLeft:t.left,textRight:t.right}});return {left:b.left,right:b.right,display:getComputedStyle(e).display,links,overflow:document.documentElement.scrollWidth>innerWidth+2}}''')
+    assert rec['display']=='grid' and len(rec['links'])==5 and not rec['overflow'],(engine,width,rec)
+    assert len(set(x['href'] for x in rec['links']))==5 and all(x['label'] and x['height']>=43 and x['left']>=rec['left']-1 and x['right']<=rec['right']+1 and x['textLeft']>=x['left']-2 and x['textRight']<=x['right']+2 for x in rec['links']),(engine,width,rec)
+    assert max(x['top'] for x in rec['links'])-min(x['top'] for x in rec['links'])<=2,(engine,width,rec)
+    rp.screenshot(path=f'qa-r6-r65-{engine}-{width}-rail.png')
+    print('R65 actual five-link same-row rail:',engine,width,json.dumps(rec),flush=True)
+    rp.close()
+  wk.close()
+"""
+q=q.replace(anchor,rail_gate+anchor)
+compile(q,str(qa),'exec')
+qa.write_text(q,encoding='utf-8')
