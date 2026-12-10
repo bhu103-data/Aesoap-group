@@ -3356,3 +3356,38 @@ checks="""   # Check actual computed colors and image fitting, not just CSS pres
 q=q.replace(anchor,checks+anchor)
 compile(q,str(qa),'exec')
 qa.write_text(q,encoding='utf-8')
+
+
+# R57: actual desktop screenshot showed the pale legacy audience heading
+# on a warm-white surface. Fix the higher-specificity old color without
+# touching text intentionally overlaid on the cinematic photography.
+assert sha(p)==m['index_sha256']
+heading_contrast="""<style id="r57-editorial-heading-contrast">
+#web-story :is(#wl-4,#wl-5,#wl-7).r25-library-panel .visual-scene .visual-heading,
+#web-story :is(#wl-4,#wl-5,#wl-7).r25-library-panel .visual-heading{color:#292823!important;opacity:1!important;text-shadow:none!important}
+#web-story #wl-5.r25-library-panel .visual-copy :is(h1,h2,h3,h4,p,li,.visual-kicker,.visual-keywords){color:#292823!important;text-shadow:none!important}
+</style>"""
+s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
+p.write_text(s.replace('</body>',heading_contrast+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),editorial_heading_contrast_revision='r57-warm-white-audience-heading')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks="""   heading_report=[]
+   for cid in ['wl-4','wl-5','wl-7']:
+    title=page.locator('#'+cid+' .visual-heading').first
+    if not title.count():
+     title=page.locator('#'+cid+' :is(h1,h2,h3)').first
+    assert title.is_visible()
+    actual=title.evaluate(\"e=>({color:getComputedStyle(e).color,opacity:getComputedStyle(e).opacity,text:e.textContent.trim()})\")
+    assert actual['color']=='rgb(41, 40, 35)' and float(actual['opacity'])>=.95,(w,cid,actual)
+    heading_report.append(actual)
+    page.locator('#'+cid).evaluate(\"e=>e.scrollIntoView({block:'start',behavior:'instant'})\")
+    page.screenshot(path=f'qa-r6-{w}-r57-heading-{cid}.png')
+   data['editorial_heading_contrast']=heading_report
+"""
+q=q.replace(anchor,checks+anchor)
+compile(q,str(qa),'exec')
+qa.write_text(q,encoding='utf-8')
