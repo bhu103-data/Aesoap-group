@@ -2099,3 +2099,29 @@ probe="""  # Deliberately stream legacy HTML first and hold back the upgrade scr
 """
 q=q.replace(anchor,probe+anchor)
 qa.write_text(q,encoding='utf-8')
+
+
+
+# R33: desktop window art direction for MacBook-sized browser viewports.
+# Responsive geometry rather than browser sniffing; preserve the full source
+# photograph, reading/book area, product label, captions and shared cart.
+assert sha(p)==m['index_sha256']
+mac_layout=r"""<style id="r33-desktop-window">
+@media(min-width:1050px) and (max-height:820px){
+#web-story #art-catalogue .ac-hero .ac-copy{padding-top:clamp(32px,6vh,60px)!important;padding-bottom:76px!important;width:min(34%,520px)!important}
+#web-story #art-catalogue .ac-hero .ac-copy h1{font-size:clamp(39px,4.05vw,65px)!important;line-height:1.06!important}
+#web-story #art-catalogue .ac-hero .ac-deck{font-size:clamp(16px,1.35vw,22px)!important;margin-bottom:15px!important}
+#web-story #art-catalogue .ac-hero .r8-actions{gap:6px!important}
+#web-story #art-catalogue #ac-library{padding-block:clamp(36px,6vh,58px)!important;row-gap:18px!important}
+#web-story #art-catalogue #ac-library .ac-bandcopy h2{font-size:clamp(36px,3.7vw,60px)!important}
+}
+@media(min-width:1050px) and (min-resolution:2dppx){
+#web-story #art-catalogue .r7-frame .ac-concept-scene{image-rendering:auto}
+#web-story #art-catalogue .r20-reading-study svg{shape-rendering:geometricPrecision}
+}
+</style>"""
+s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
+p.write_text(s.replace('</body>',mac_layout+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),desktop_window_revision='281-r33-macos-retina-candidate')
+r.write_text(json.dumps(m,indent=2)+'\n')
