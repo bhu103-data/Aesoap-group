@@ -3382,6 +3382,8 @@ ratio_style=r"""<style id="r53-sitewide-image-proportions">
 #web-story :is(.atelier-visual,.atelier-tile-image,.visual-gallery,.r21-panel-gallery,.ac-exhibition,.ac-gallery,.ac-editorial) img:not(.r9-photo):not(.v150-set):not(.v150-bottle),
 body :is(#r12-product-dialog,#aesoap-material-dialog,#r8-bag-dialog) img{object-fit:contain!important;object-position:center!important}
 #web-story img[data-r53-fit=contain],body img[data-r53-fit=contain]{object-fit:contain!important;object-position:center!important}
+/* R57 production failure #255: retain the complete original Library image. */
+#web-story #wl-1.r25-library-panel .atelier-visual img[src$="v24-library.jpg"]{object-fit:contain!important;object-position:center!important;transform:none!important;scale:none!important}
 /* Measured R53 regression: legacy Campaign selectors override contain. */
 #web-story #wl-7 .r21-panel-gallery .r21-panel img:is([src$="v24-care.jpg"],[src$="v24-share.jpg"]){display:block!important;object-fit:contain!important;object-position:center!important;width:auto!important;height:auto!important;max-width:100%!important;max-height:none!important;min-height:0!important;aspect-ratio:auto!important;transform:none!important;scale:none!important}
 #web-story #wl-7 .r21-panel-gallery .r21-panel .atelier-tile-image:has(img:is([src$="v24-care.jpg"],[src$="v24-share.jpg"])){height:auto!important;min-height:0!important;max-height:none!important;aspect-ratio:auto!important;display:flex!important;align-items:center!important;justify-content:center!important;overflow:visible!important}
@@ -3391,7 +3393,7 @@ body :is(#r12-product-dialog,#aesoap-material-dialog,#r8-bag-dialog) img{object-
 </style><script id="r53-image-proportion-guard">
 (()=>{'use strict';const root=document.querySelector('#web-story');if(!root)return;
 const inspect=i=>{if(!(i instanceof HTMLImageElement)||!i.naturalWidth||!i.naturalHeight)return;
-const s=getComputedStyle(i);if(s.objectFit==='fill'){i.dataset.r53Fit='contain';i.style.setProperty('object-fit','contain','important')}};
+const s=getComputedStyle(i),libraryPhoto=i.matches('#web-story #wl-1 .atelier-visual img[src$="v24-library.jpg"]');if(s.objectFit==='fill'||libraryPhoto){i.dataset.r53Fit='contain';i.style.setProperty('object-fit','contain','important');if(libraryPhoto)i.style.setProperty('object-position','center','important')}};
 const scan=n=>{if(n instanceof HTMLImageElement)inspect(n);if(n.querySelectorAll)n.querySelectorAll('img').forEach(inspect)};
 const boot=()=>{scan(document.body);document.addEventListener('load',e=>{if(e.target instanceof HTMLImageElement)inspect(e.target)},true);new MutationObserver(records=>{for(const r of records)for(const n of r.addedNodes)if(n.nodeType===1)scan(n)}).observe(document.body,{childList:true,subtree:true})};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
