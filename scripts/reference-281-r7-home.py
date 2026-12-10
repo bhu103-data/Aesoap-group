@@ -3440,3 +3440,36 @@ gate=gate.replace("!i.checkVisibility?.({checkOpacity:true,checkVisibilityCSS:tr
 q=q.replace(anchor,gate+anchor)
 compile(q,str(qa),'exec')
 qa.write_text(q,encoding='utf-8')
+
+
+# R59: R58 desktop scroll p95 66.6ms exceeded the unchanged 50ms gate.
+# During active desktop scrolling only, suppress extra masked photographic
+# candle/hand patches, not the original photo or the complete media. Keep
+# timelines paused rather than destroying the SVG animation objects.
+assert sha(p)==m['index_sha256']
+scroll_native_plate=r"""<style id="r59-scroll-native-plate">
+@media(min-width:1050px){
+html[data-aesoap-scrolling=true] #web-story #art-catalogue .r8-scene :is(.r39-light-layer,.r22-page){visibility:hidden!important;pointer-events:none!important}
+html[data-aesoap-scrolling=true] #web-story #art-catalogue .r8-scene :is(.r39-flame,.r39-light-receiver,.r38-pose){filter:none!important;visibility:hidden!important;animation-play-state:paused!important}
+}
+</style>"""
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1
+p.write_text(s.replace('</body>',scroll_native_plate+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),scroll_patch_revision='r59-native-photographic-plate-during-scroll')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+old="headerBackground:getComputedStyle(document.querySelector('body > header')).backgroundColor,photo:"
+new="headerBackground:getComputedStyle(document.querySelector('body > header')).backgroundColor,patches:[...document.querySelectorAll('#art-catalogue .r8-scene .r39-light-layer,#art-catalogue .r8-scene .r22-page')].map(e=>getComputedStyle(e).visibility),plateVisible:getComputedStyle(document.querySelector('.r7-frame .ac-concept-scene')).visibility,photo:"
+assert q.count(old)==1
+q=q.replace(old,new)
+anchor="     assert page.locator('#window-light').evaluate"
+assert q.count(anchor)==1
+checks="""     assert len(state['patches'])>=2 and all(x=='hidden' for x in state['patches']) and state['plateVisible']=='visible',state
+     restored=page.locator('#art-catalogue .r8-scene .r39-light-layer,#art-catalogue .r8-scene .r22-page').evaluate_all("ns=>ns.map(e=>getComputedStyle(e).visibility)")
+     assert len(restored)>=2 and all(x=='visible' for x in restored),restored
+"""
+q=q.replace(anchor,checks+anchor)
+compile(q,str(qa),'exec')
+qa.write_text(q,encoding='utf-8')
