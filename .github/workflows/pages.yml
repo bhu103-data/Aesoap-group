@@ -235,8 +235,10 @@ jobs:
           film=site/m['film']
           assert sha(film)==m['film_sha256']
           assert sha(site/manifest['caption'])==manifest['caption_sha256']
+          assert sha(Path('scripts/reference-281-r6.py'))=='030580cbe4646ef76f8ac65b1a07e4c90c7d20467706dc8cdd4633ecb08d7dd1'
+          assert sha(Path('styles/reference-281-r6-editorial.html'))=='0269f702553b635d09173d195b961b065ccfb6a101096f2e12bb148770b34bc0'
           subprocess.run([sys.executable,'scripts/reference-281-r6.py',str(p)],check=True)
-          assert sha(p)=='8f36f3789f28540701b3f12067b2879c99c5f75ae8f7b4a4b5bfb8d0b27e02af'
+          assert sha(p)=='326e5ba680f908500755309f4899e2027881c6b0b5acc647cf1c7a8795817d79', sha(p)
           assert sha(film)==m['film_sha256']
           assert sha(site/manifest['caption'])==manifest['caption_sha256']
           m.update(visual_revision='281-r6',index_sha256=sha(p))
