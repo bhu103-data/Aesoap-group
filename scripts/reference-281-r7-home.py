@@ -2852,3 +2852,69 @@ gate="""   assert hero.locator('.r8-scene .r11-stream').evaluate('(e)=>getComput
 """
 q=q.replace(anchor,gate+anchor)
 qa.write_text(q,encoding='utf-8')
+
+
+# R47: the previous screenshot pairs revealed no meaningful pixel motion
+# on small screens. Put the existing photographic shadow on the actual
+# native product image, not the empty chapter corner. Never animate text.
+assert sha(p)==m['index_sha256']
+product_light=r"""<style id="r47-product-photographic-light">
+#web-story #intro .atelier-product .atelier-visual.r47-light-receiver{position:relative!important;isolation:isolate;overflow:hidden}
+#web-story #intro .r47-photo-shadow{position:absolute;pointer-events:none;z-index:4;overflow:hidden;opacity:.33;mix-blend-mode:multiply;mask-image:radial-gradient(ellipse at 83% 12%,#000 0%,#000c 25%,#0005 55%,transparent 82%);-webkit-mask-image:radial-gradient(ellipse at 83% 12%,#000 0%,#000c 25%,#0005 55%,transparent 82%)}
+#web-story #intro .r47-photo-shadow>span{position:absolute;inset:-14%;background:url('media/v240-dapple-shadow.webp') center/cover no-repeat;animation:r47-photo-breeze 13.7s ease-in-out infinite alternate;animation-play-state:paused;transform-origin:83% 12%}
+#web-story #intro .r47-photo-shadow[data-active=true]>span{animation-play-state:running}
+@keyframes r47-photo-breeze{0%{transform:translate(-5%,-1%) rotate(-1.1deg);opacity:.66}31%{transform:translate(-1%,.5%) rotate(-.35deg);opacity:.82}62%{transform:translate(3.8%,-.7%) rotate(1.2deg);opacity:.95}100%{transform:translate(1.5%,1.2%) rotate(.2deg);opacity:.73}}
+@media(prefers-reduced-motion:reduce){#web-story #intro .r47-photo-shadow>span{animation:none!important;transform:none!important;opacity:.76}}
+</style><script id="r47-product-photographic-light-script">
+(()=>{const boot=()=>{
+const box=document.querySelector('#intro .atelier-product .atelier-visual'),img=box?.querySelector(':scope > img');if(!box||!img||box.querySelector('.r47-photo-shadow'))return;
+box.classList.add('r47-light-receiver');const shadow=document.createElement('span');shadow.className='r47-photo-shadow';shadow.setAttribute('aria-hidden','true');shadow.dataset.active='false';shadow.append(document.createElement('span'));box.append(shadow);
+const media=matchMedia('(prefers-reduced-motion: reduce)');let visible=false;
+const layout=()=>{const b=box.getBoundingClientRect(),r=img.getBoundingClientRect();if(!img.naturalWidth||!r.width||!r.height)return;const ratio=Math.min(r.width/img.naturalWidth,r.height/img.naturalHeight),w=img.naturalWidth*ratio,h=img.naturalHeight*ratio;Object.assign(shadow.style,{left:(r.left-b.left+(r.width-w)/2-box.clientLeft)+'px',top:(r.top-b.top+(r.height-h)/2-box.clientTop)+'px',width:w+'px',height:h+'px'})};
+const sync=()=>{shadow.dataset.active=String(visible&&!document.hidden&&!media.matches&&document.documentElement.dataset.aesoapPageActive!=='false')};
+if('IntersectionObserver'in window)new IntersectionObserver(es=>{visible=es[0].isIntersecting;sync()},{threshold:0.08}).observe(box);else{visible=true;sync()}
+if('ResizeObserver'in window){const ro=new ResizeObserver(layout);ro.observe(box);ro.observe(img)}else addEventListener('resize',layout,{passive:true});
+img.addEventListener('load',layout);document.addEventListener('visibilitychange',sync);media.addEventListener?media.addEventListener('change',sync):media.addListener(sync);addEventListener('pageshow',sync);addEventListener('pagehide',()=>shadow.dataset.active='false');layout();sync()
+};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot()})();
+</script>"""
+s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
+p.write_text(s.replace('</body>',product_light+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),optical_motion_revision='r47-native-photo-light-receiver-candidate')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
+assert q.count(anchor)==1
+gate="""   receiver=page.locator('#intro .atelier-product .atelier-visual')
+   receiver.scroll_into_view_if_needed()
+   shadow=receiver.locator('.r47-photo-shadow')
+   page.wait_for_function("()=>{const e=document.querySelector('#intro .r47-photo-shadow');return e?.dataset.active==='true'&&e.getBoundingClientRect().width>60}")
+   assert shadow.is_visible()
+   layer=shadow.locator(':scope > span')
+   bounds=shadow.bounding_box();vp=page.viewport_size
+   x=max(0,bounds['x']);y=max(0,bounds['y'])
+   clip={'x':x,'y':y,'width':min(vp['width'],bounds['x']+bounds['width'])-x,'height':min(vp['height'],bounds['y']+bounds['height'])-y}
+   assert clip['width']>60 and clip['height']>60,clip
+   receiver.evaluate("e=>{e.__r47Paused=e.getAnimations({subtree:true}).map(a=>[a,a.playState]);for(const [a] of e.__r47Paused)a.pause()}")
+   images=[]
+   for k,t in enumerate([0,8500]):
+    layer.evaluate("(e,t)=>{const a=e.getAnimations()[0];a.currentTime=t}",t)
+    name=f'qa-r6-{w}-r47-photo-light-{k}.png'
+    page.screenshot(path=name,clip=clip)
+    images.append(name)
+   import subprocess
+   rgb=[subprocess.check_output(['ffmpeg','-v','error','-i',n,'-f','rawvideo','-pix_fmt','rgb24','-']) for n in images]
+   assert len(rgb[0])==len(rgb[1]) and len(rgb[0])>10000
+   count=sum(max(abs(a-b) for a,b in zip(rgb[0][i:i+3],rgb[1][i:i+3]))>=3 for i in range(0,len(rgb[0]),3))
+   fraction=count/(len(rgb[0])/3)
+   delta=sum(abs(a-b) for a,b in zip(*rgb))/len(rgb[0])
+   assert fraction>=.01 and delta>=.12,(w,fraction,delta)
+   assert delta<12,(w,delta,'Unnaturally large global change')
+   print('R47 actual product photograph pixel movement:',w,fraction,delta,flush=True)
+   receiver.evaluate("e=>{for(const [a,s] of e.__r47Paused)if(s==='running')a.play();delete e.__r47Paused}")
+   hero.scroll_into_view_if_needed()
+   page.wait_for_function("()=>document.querySelector('#intro .r47-photo-shadow').dataset.active==='false'")
+   assert layer.evaluate("(e)=>getComputedStyle(e).animationPlayState")=='paused'
+"""
+q=q.replace(anchor,gate+anchor)
+qa.write_text(q,encoding='utf-8')
