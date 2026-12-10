@@ -57,7 +57,7 @@ from playwright.sync_api import sync_playwright
 results=[]
 with sync_playwright() as pw:
     if mode=='mac':
-        profiles=[('mac-webkit-1440',pw.webkit,{},1440,900),('mac-webkit-1280',pw.webkit,{},1280,800),('mac-chrome',pw.chromium,{'channel':'chrome'},1440,900)]
+        profiles=[('mac-webkit-1440-retina',pw.webkit,{},1440,900),('mac-webkit-1280-retina',pw.webkit,{},1280,800),('mac-webkit-1100-compact',pw.webkit,{},1100,650),('mac-chrome-1440-retina',pw.chromium,{'channel':'chrome'},1440,900),('mac-chrome-1100-compact',pw.chromium,{'channel':'chrome'},1100,650)]
     elif mode=='windows':
         profiles=[('windows-chrome',pw.chromium,{'channel':'chrome'},1440,900)]
     else:
@@ -65,6 +65,7 @@ with sync_playwright() as pw:
     for name,engine,launch,w,h in profiles:
         browser=engine.launch(**launch)
         options={'viewport':{'width':w,'height':h}}
+        if mode=='mac':options.update(device_scale_factor=2)
         if name.startswith('ipad-'):options.update(is_mobile=True,has_touch=True,device_scale_factor=2,user_agent=UA['ipad'])
         if name.startswith('iphone-'):options.update(is_mobile=True,has_touch=True,device_scale_factor=3,user_agent=UA['iphone'])
         if name=='android-chromium':options.update(is_mobile=True,has_touch=True,user_agent=UA['android'])
@@ -153,6 +154,26 @@ with sync_playwright() as pw:
                 page.screenshot(path=str(out/f'{name}-{state}-voices-white.png'),timeout=30000)
             page.evaluate("()=>window.scrollTo({top:0,behavior:'instant'})")
 
+        if mode=='mac':
+            assert page.evaluate('devicePixelRatio')==2
+            # Trackpad-like scrolling on the actual macOS browsers, then
+            # verify the single sticky header and native photo proportions.
+            for cid in ['intro','ac-library','wl-3','wl-4','wl-7','wl-11']:
+                node=page.locator('#'+cid)
+                node.evaluate("e=>e.scrollIntoView({block:'start',behavior:'instant'})")
+                page.wait_for_timeout(200)
+                state=page.evaluate("""id=>{const h=document.querySelector('body>header'),r=h.getBoundingClientRect(),e=document.getElementById(id),b=e.getBoundingClientRect();return {header:[r.top,r.bottom,r.height],chapter:[b.top,b.bottom],width:innerWidth,height:innerHeight,background:getComputedStyle(h).backgroundColor,dpr:devicePixelRatio,overflow:document.documentElement.scrollWidth>innerWidth+2}}""",cid)
+                assert not state['overflow'] and -1<=state['header'][0]<=1 and 44<=state['header'][2]<=77,(name,cid,state)
+                assert state['chapter'][1]>state['header'][1],(name,cid,state)
+                print('Mac Retina chapter geometry:',name,cid,state,flush=True)
+                page.screenshot(path=str(out/f'{name}-{cid}-retina.png'))
+            page.evaluate("()=>window.scrollTo({top:0,behavior:'instant'})")
+            page.mouse.move(w//2,h//2)
+            for delta in [320,320,320,-320,-320,-320]:
+                page.mouse.wheel(0,delta)
+                page.wait_for_timeout(120)
+                assert not page.evaluate('document.documentElement.scrollWidth>innerWidth+2'),name
+            page.evaluate("()=>window.scrollTo({top:0,behavior:'instant'})")
         page.locator('.r22-global-tools .r22-bag').click()
         assert page.locator('#r8-bag-dialog').is_visible()
         page.screenshot(path=str(out/f'{name}-bag.png'))
