@@ -57,12 +57,12 @@ with sync_playwright() as pw:
     elif mode=='windows':
         profiles=[('windows-chrome',pw.chromium,{'channel':'chrome'},1440,900)]
     else:
-        profiles=[('ipad-webkit',pw.webkit,{},768,1024),('iphone-webkit',pw.webkit,{},390,844),('android-chromium',pw.chromium,{},412,915)]
+        profiles=[('ipad-webkit',pw.webkit,{},768,1024),('ipad-landscape-webkit',pw.webkit,{},1024,768),('iphone-se-webkit',pw.webkit,{},375,667),('iphone-webkit',pw.webkit,{},390,844),('iphone-large-webkit',pw.webkit,{},430,932),('iphone-landscape-webkit',pw.webkit,{},844,390),('android-chromium',pw.chromium,{},412,915)]
     for name,engine,launch,w,h in profiles:
         browser=engine.launch(**launch)
         options={'viewport':{'width':w,'height':h}}
-        if name=='ipad-webkit':options.update(is_mobile=True,has_touch=True,device_scale_factor=2,user_agent=UA['ipad'])
-        if name=='iphone-webkit':options.update(is_mobile=True,has_touch=True,device_scale_factor=3,user_agent=UA['iphone'])
+        if name.startswith('ipad-'):options.update(is_mobile=True,has_touch=True,device_scale_factor=2,user_agent=UA['ipad'])
+        if name.startswith('iphone-'):options.update(is_mobile=True,has_touch=True,device_scale_factor=3,user_agent=UA['iphone'])
         if name=='android-chromium':options.update(is_mobile=True,has_touch=True,user_agent=UA['android'])
         ctx=browser.new_context(**options)
         page=ctx.new_page();errors=[]
@@ -92,6 +92,16 @@ with sync_playwright() as pw:
         page.screenshot(path=str(out/f'{name}-bag.png'))
         page.locator('#r8-bag-dialog .r8-close').click()
         assert not page.locator('#r8-bag-dialog').is_visible()
+        if name.startswith(('iphone-','ipad-')):
+            # Touch-capable WebKit, portrait and landscape. Test real hit targets
+            # and viewport after opening/closing the shopping dialog.
+            page.locator('.r22-global-tools .r22-bag').tap()
+            assert page.locator('#r8-bag-dialog').is_visible(),name
+            assert page.locator('#r8-bag-dialog').evaluate("""e=>{const r=e.getBoundingClientRect();return r.left>=-1&&r.right<=innerWidth+1&&r.top>=-1&&r.bottom<=innerHeight+1}"""),(name,'dialog outside viewport')
+            page.locator('#r8-bag-dialog .r8-close').tap()
+            assert not page.locator('#r8-bag-dialog').is_visible(),name
+            assert not page.evaluate('document.documentElement.scrollWidth>innerWidth+2'),name
+            page.screenshot(path=str(out/f'{name}-touch-return.png'))
         assert not errors,(name,errors)
         results.append({'profile':name,'os':platform.platform(),'arch':platform.machine(),'browser':browser.version,'revision':rev,'index_sha256':expected,'fresh_refresh_legacy_cart':'passed','actual_mac_os':platform.system()=='Darwin','native_safari_app':False,'physical_mobile':False})
         ctx.close();browser.close()
