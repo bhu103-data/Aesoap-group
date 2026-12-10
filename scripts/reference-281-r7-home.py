@@ -2144,7 +2144,7 @@ checks='''   product=page.locator('img[src$="native-product-ritual.webp"]')
    assert product.evaluate("(i)=>getComputedStyle(i).objectFit")=='contain'
    assert product.evaluate("(i)=>getComputedStyle(i).filter")=='none'
    product.evaluate("(i)=>i.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'})")
-   page.wait_for_function("()=>{const i=document.querySelector('img[src$=native-product-ritual.webp]'),r=i.getBoundingClientRect();return r.width>80&&r.height>80&&r.top<innerHeight&&r.bottom>0&&r.left>=-2&&r.right<=innerWidth+2}")
+   page.wait_for_function("()=>{const i=Array.from(document.images).find(i=>i.getAttribute('src')?.endsWith('native-product-ritual.webp')),r=i?.getBoundingClientRect();return !!r&&r.width>80&&r.height>80&&r.top<innerHeight&&r.bottom>0&&r.left>=-2&&r.right<=innerWidth+2}")
    # Capture the actually painted viewport, avoiding the locator's endless
    # stability wait on the animated ancestor. Do not change site animation.
    page.screenshot(path=f'qa-r6-{w}-native-responsive-product.png')
