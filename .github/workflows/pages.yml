@@ -8,6 +8,7 @@ on:
       - 'scripts/responsive-281-r1.py'
       - 'styles/reference-281-r2.css'
       - 'styles/reference-281-r3.html'
+      - 'scripts/reference-281-r4.py'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 permissions:
@@ -147,6 +148,32 @@ jobs:
               effective.update(visual_revision='281-r3', index_sha256=sha(p))
               f.write_text(json.dumps(effective, indent=2) + '\n')
               print('Verified V281-R3: reference layout, independent material details, unchanged media.')
+          else:
+              print('Revision-specific repair skipped for release', m['release'])
+          PY
+      - name: Apply V281-R4 coherent optical effects and responsive navigation
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, subprocess, sys
+          from pathlib import Path
+          m = json.loads(Path('aesoap-release.json').read_text())
+          if m['release'] == 281:
+              site = Path('site')
+              p = site / 'index.html'
+              sha = lambda path: hashlib.sha256(path.read_bytes()).hexdigest()
+              patch = Path('scripts/reference-281-r4.py')
+              assert sha(p) == '605345d278315834dfcc14f68763cedbdd9cb68b148440449dbf7829057048cb'
+              assert sha(patch) == 'e1d9e2e99665b4c628a5717ece8b77a5f36951f4b0d6aebfc4203eab4f86763b'
+              subprocess.run([sys.executable, str(patch), str(p)], check=True)
+              assert sha(p) == '6454f21539f343d0c6b9bf6488ca03b93ae511da19416fe2790a798dd6aaf52a'
+              assert sha(site / m['film']) == m['film_sha256']
+              assert sha(site / m['caption']) == m['caption_sha256']
+              assert p.read_text().count(m['film']) == 3
+              f = site / 'release.json'
+              effective = json.loads(f.read_text())
+              effective.update(visual_revision='281-r4', index_sha256=sha(p))
+              f.write_text(json.dumps(effective, indent=2) + '\n')
+              print('Verified V281-R4: adaptive optical effects and preserved media.')
           else:
               print('Revision-specific repair skipped for release', m['release'])
           PY
