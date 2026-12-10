@@ -183,6 +183,27 @@ with sync_playwright() as pw:
                     mac_evidence.append(dict(section=section_id,**geom))
                     if state=='fresh': page.screenshot(path=str(out/f'{name}-retina-{section_id}.png'),timeout=30000)
                 (out/f'{name}-{state}-retina-layout.json').write_text(json.dumps(mac_evidence,indent=2))
+                if state=='fresh':
+                    # Measure actual animation-frame delivery on the macOS runner.
+                    # The measurements are not hardware-specific 60fps claims.
+                    scroll_evidence=[]
+                    for section_id in ['ac-home','intro','ac-library']:
+                        panel=page.locator('#'+section_id)
+                        panel.evaluate("e=>e.scrollIntoView({block:'start',behavior:'instant'})")
+                        sample=page.evaluate("""async()=>{const el=document.scrollingElement,start=el.scrollTop,dist=Math.min(420,el.scrollHeight-innerHeight-start),frames=[];let first=null,last=null;await new Promise(resolve=>{function tick(now){if(first===null){first=last=now;requestAnimationFrame(tick);return}frames.push(now-last);last=now;window.scrollTo({top:start+Math.max(0,dist)*Math.min(1,(now-first)/1000),behavior:'instant'});if(now-first<1000)requestAnimationFrame(tick);else resolve()}requestAnimationFrame(tick)});const sorted=frames.slice().sort((a,b)=>a-b);return {count:frames.length,p95:sorted[Math.floor((sorted.length-1)*.95)],max:Math.max(...frames),distance:el.scrollTop-start}}""")
+                        assert sample['count']>=10 and sample['distance']>50,(name,section_id,sample)
+                        scroll_evidence.append(dict(section=section_id,**sample))
+                        page.wait_for_function("()=>document.documentElement.dataset.aesoapScrolling!=='true'",timeout=5000)
+                    (out/f'{name}-mac-scroll-timing.json').write_text(json.dumps(scroll_evidence,indent=2))
+                    print('Mac scroll timings (runner-specific, not physical GPU benchmark):',name,scroll_evidence,flush=True)
+                    for vw,vh in [(1728,1117),(1280,800),(1024,768),(w,h)]:
+                        page.set_viewport_size({'width':vw,'height':vh})
+                        page.locator('#wl-4').evaluate("e=>e.scrollIntoView({block:'start',behavior:'instant'})")
+                        page.evaluate("()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))")
+                        assert not page.evaluate('document.documentElement.scrollWidth>innerWidth+2'),(name,vw,vh)
+                        if m.get('persistent_header_revision'):
+                            assert page.evaluate("()=>{const r=document.querySelector('body>header').getBoundingClientRect();return Math.abs(r.top)<=2&&r.height>=44&&r.height<=77}"),(name,vw,vh)
+
             page.evaluate("()=>window.scrollTo({top:0,behavior:'instant'})")
 
         page.locator('.r22-global-tools .r22-bag').click()
