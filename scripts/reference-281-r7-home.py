@@ -370,3 +370,76 @@ editorial_checks="""   exhibition=page.locator('#ac-compare .ac-exhibition')
 """
 q=q.replace(anchor,editorial_checks+anchor)
 qa.write_text(q,encoding='utf-8')
+
+
+# R10 depth refinement: photo-space proportions, foreground occlusion, actual
+# browser frame evidence. This candidate does not constitute V10 acceptance.
+assert m['editorial_revision']=='281-r10-candidate' and sha(p)==m['index_sha256']
+depth="""<style id="reference-r10-butterfly-depth">
+#art-catalogue .r8-scene #r9-insect{animation:r10-depth-flight 30s infinite;filter:none;opacity:1}
+#art-catalogue .r8-scene #r9-insect .r9-flight{animation:r10-depth-flying 30s infinite}
+#art-catalogue .r8-scene #r9-insect .r9-rest,#art-catalogue .r8-scene #r9-insect .r10-contact{animation:r10-depth-rest 30s infinite}
+#art-catalogue .r8-scene #r9-insect .r9-wing{animation:r10-depth-wing .16s cubic-bezier(.42,0,.58,1) infinite alternate}
+#art-catalogue .r8-scene #r9-insect .r9-far{animation-delay:-.025s}
+@keyframes r10-depth-flight{
+0%,100%{transform:translate(1590px,337px) rotate(-17deg) scale(1.25);animation-timing-function:cubic-bezier(.2,.7,.4,1)}
+9%{transform:translate(1526px,310px) rotate(-25deg) scale(1.42);animation-timing-function:ease-in-out}
+17%{transform:translate(1425px,282px) rotate(-11deg) scale(1.36);animation-timing-function:cubic-bezier(.15,.55,.35,1)}
+26%{transform:translate(1439px,231px) rotate(8deg) scale(1.26);animation-timing-function:ease-out}
+36%,70%{transform:translate(1472px,207px) rotate(-8deg) scale(1.24);animation-timing-function:ease-in}
+80%{transform:translate(1457px,262px) rotate(-13deg) scale(1.32);animation-timing-function:ease-in-out}
+90%{transform:translate(1524px,305px) rotate(14deg) scale(1.43);animation-timing-function:ease-out}}
+@keyframes r10-depth-wing{0%{transform:scaleX(.32) rotate(-5deg)}100%{transform:scaleX(1) rotate(3deg)}}
+@keyframes r10-depth-flying{0%,34%,73%,100%{opacity:1}36%,70%{opacity:0}}
+@keyframes r10-depth-rest{0%,34%,73%,100%{opacity:0}36%,70%{opacity:1}}
+#web-story #art-catalogue .r10-utility{display:flex;flex-wrap:wrap;align-items:center;gap:8px 22px;margin-top:12px}
+#web-story #art-catalogue .r10-utility :is(a,button){font:14px/1.5 Georgia,serif;color:inherit;background:transparent;border:0;text-decoration:underline;text-underline-offset:4px;min-height:44px;padding:8px 0;cursor:pointer}
+#r10-account{box-sizing:border-box;background:#eee1c9;color:#312d22;border:1px solid #8e805b;width:min(420px,calc(100% - 32px));padding:28px;font:16px/1.6 Georgia,serif}
+#r10-account::backdrop{background:#211b13b8}
+#r10-account button{min-height:44px;padding:8px 20px;color:#fff3de;background:#4d5637;border:1px solid #747c55;cursor:pointer}
+#r10-account button:focus-visible,#web-story #art-catalogue .r10-utility :focus-visible{outline:2px solid #b48a3d;outline-offset:3px}
+</style>
+<script id="reference-r10-butterfly-depth-js">
+(()=>{'use strict';function init(){
+ const root=document.getElementById('art-catalogue'),hero=root?.querySelector('.ac-hero'),scene=hero?.querySelector('.r8-scene'),insect=scene?.querySelector('#r9-insect');if(!insect||scene.querySelector('.r10-flower-occlusion'))return;
+ // Original photographic foreground, clipped to the intended contact point.
+ // Candidate mask must be checked visually; do not call it a 3D reconstruction.
+ scene.insertAdjacentHTML('beforeend','<defs><clipPath id="r10-flower-mask" clipPathUnits="userSpaceOnUse"><path d="M1460 204 Q1465 200 1471 199 L1483 194 Q1481 202 1476 207 L1481 214 L1473 214 L1467 210 Z"/></clipPath></defs><image class="r10-flower-occlusion" href="media/home-reading-plate-r7.webp" x="0" y="0" width="1672" height="941" preserveAspectRatio="none" clip-path="url(#r10-flower-mask)" pointer-events="none"/>');
+ const resting=insect.querySelector('.r9-rest');resting.setAttribute('x','-21');resting.setAttribute('y','-42');resting.setAttribute('width','42');resting.setAttribute('height','56');
+ insect.insertAdjacentHTML('afterbegin','<ellipse class="r10-contact" cx="0" cy="2" rx="5" ry="1.7" fill="#352b1b"/>');
+ const credit=root.querySelector('.ac-credit');if(credit&&!root.querySelector('.r10-utility')){
+ const nav=document.createElement('nav');nav.className='r10-utility';nav.setAttribute('aria-label','Proposal links');nav.innerHTML='<a href="#ac-compare">Product comparison</a><a href="#parody">The Price Paradox</a><button type="button" class="r10-account-trigger" aria-haspopup="dialog">Account demo</button>';credit.append(nav);
+ const dlg=document.createElement('dialog');dlg.id='r10-account';dlg.setAttribute('aria-labelledby','r10-account-title');dlg.innerHTML='<h2 id="r10-account-title">Account demonstration</h2><p>This is an independent classroom concept. No account is created and no login, personal information, payments or orders are collected.</p><button type="button">Close</button>';document.body.append(dlg);
+ const open=nav.querySelector('button');open.addEventListener('click',()=>dlg.showModal());dlg.querySelector('button').addEventListener('click',()=>dlg.close());dlg.addEventListener('close',()=>open.focus());
+ }
+}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();})();
+</script>"""
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1
+p.write_text(s.replace('</body>',depth+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),depth_revision='281-r10-depth-candidate')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
+assert q.count(anchor)==1
+checks="""   assert hero.locator('.r10-flower-occlusion').count()==1
+   assert hero.locator('#r9-insect').evaluate("(e)=>getComputedStyle(e).animationName")=='r10-depth-flight'
+   assert hero.locator('#r9-insect .r9-rest').get_attribute('width')=='42'
+   scene=hero.locator('.r8-scene')
+   scene.evaluate("(s)=>{for(const a of s.getAnimations({subtree:true})){a.pause();a.currentTime=5200}}")
+   page.screenshot(path=f'qa-r6-{w}-butterfly-flight.png')
+   scene.evaluate("(s)=>{for(const a of s.getAnimations({subtree:true})){a.currentTime=15000}}")
+   assert hero.locator('#r9-insect .r9-rest').evaluate("(e)=>Number(getComputedStyle(e).opacity)")>.9
+   assert hero.locator('#r9-insect .r9-flight').evaluate("(e)=>Number(getComputedStyle(e).opacity)")<.1
+   page.screenshot(path=f'qa-r6-{w}-butterfly-rest.png')
+   scene.evaluate("(s)=>{for(const a of s.getAnimations({subtree:true})){a.currentTime=0;a.play()}}")
+   if page.locator('.r10-account-trigger').count():
+    page.locator('.r10-account-trigger').click()
+    assert page.locator('#r10-account').is_visible()
+    page.keyboard.press('Escape')
+    assert not page.locator('#r10-account').is_visible()
+    hero.scroll_into_view_if_needed()
+"""
+q=q.replace(anchor,checks+anchor)
+qa.write_text(q,encoding='utf-8')
