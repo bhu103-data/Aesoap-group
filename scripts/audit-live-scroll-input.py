@@ -1,10 +1,12 @@
 """Independent exact-live audit; headless lab observations, not field CWV or physical devices."""
-import hashlib,json,statistics,time
+import hashlib,json,statistics,time,os
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 BASE='https://bhu103-data.github.io/Aesoap-group/'
-OUT=Path('scroll-evidence')
-OUT.mkdir(exist_ok=True)
+VARIANT=os.environ.get('SCROLL_LAB_VARIANT','baseline')
+assert VARIANT in ('baseline','candidate')
+OUT=Path('scroll-evidence')/VARIANT
+OUT.mkdir(parents=True,exist_ok=True)
 def digest(body): return hashlib.sha256(body).hexdigest()
 INIT="""()=>{
  window.__lab={lcp:[],cls:[],tasks:[],event:[],supported:PerformanceObserver.supportedEntryTypes||[]};
@@ -38,6 +40,10 @@ with sync_playwright() as p:
     request=p.request.new_context(extra_http_headers={'Cache-Control':'no-cache'})
     manifest=request.get(BASE+'release.json?audit='+str(time.time_ns())).json()
     expected=manifest['index_sha256']
+    if VARIANT=='candidate':
+        prior=json.loads((OUT.parent/'baseline'/'manifest.json').read_text())
+        assert prior['index_sha256']==expected,'Baseline and candidate releases differ; no valid A/B comparison'
+    patch=Path('styles/scroll-input-lab-candidate.html').read_bytes() if VARIANT=='candidate' else b''
     (OUT/'manifest.json').write_text(json.dumps(manifest,indent=2))
     results=[];failures=[]
     profiles=[('desktop-chromium',p.chromium,1440,900,False),('tablet-chromium',p.chromium,768,1024,True),('mobile-chromium',p.chromium,390,844,True),('desktop-webkit',p.webkit,1440,900,False),('mobile-webkit',p.webkit,390,844,True)]
@@ -47,11 +53,26 @@ with sync_playwright() as p:
         page=ctx.new_page();errors=[]
         page.on('pageerror',lambda e:errors.append(str(e)))
         page.add_init_script('('+INIT+')()')
-        record={'profile':name,'viewport':[w,h],'physical_device':False,'index_sha256':expected,'sections':[]}
+        injected=[]
+        if patch:
+            def rewrite(route):
+                original=route.fetch()
+                body=original.body()
+                assert digest(body)==expected,'Candidate input document differs from baseline'
+                assert body.count(b'</body>')==1
+                changed=body.replace(b'</body>',patch+b'</body>')
+                injected.append(digest(changed))
+                route.fulfill(response=original,body=changed)
+            page.route(BASE,rewrite)
+        record={'profile':name,'viewport':[w,h],'physical_device':False,'variant':VARIANT,'index_sha256':expected,'sections':[]}
         try:
             response=page.goto(BASE,wait_until='load',timeout=60000)
-            assert response and response.ok and digest(response.body())==expected,'release changed or response mismatch'
+            assert response and response.ok and digest(response.body())==(injected[0] if patch and injected else expected),'release changed or response mismatch'
             page.wait_for_timeout(1500)
+            if patch:
+                assert injected and page.locator('#scroll-input-lab-candidate').count()==1
+                assert page.evaluate("()=>document.documentElement.dataset.aesoapInputScroll!=='true'")
+                record['candidate_html_sha256']=injected[0]
             before=page.evaluate('()=>window.__lab')
             record['lcp_ms']=before['lcp'][-1]['v'] if before['lcp'] else None
             record['initial_cls']=cls_max(before['cls']) if 'layout-shift' in before['supported'] else None
@@ -88,6 +109,9 @@ with sync_playwright() as p:
                 r['horizontal_overflow']=page.evaluate('document.documentElement.scrollWidth>innerWidth+2')
                 record['sections'].append(r)
                 page.screenshot(path=str(OUT/f'{name}-{cid}.png'))
+                if patch:
+                    page.wait_for_function("()=>document.documentElement.dataset.aesoapInputScroll!=='true'",timeout=5000)
+                    assert page.locator('.r7-frame .ac-concept-scene').evaluate("e=>e.naturalWidth>0&&getComputedStyle(e).visibility==='visible'")
                 if r['events']<1 or abs(r['distance'])<30 or len(f)<10 or r['horizontal_overflow']:
                     failures.append([name,cid,'scroll/geometry gate',r])
                 if r['p95_ms'] is not None and r['p95_ms']>50:failures.append([name,cid,'lab frame budget',r])
