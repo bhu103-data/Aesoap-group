@@ -317,3 +317,66 @@ anchor2="   assert not errors,errors"
 assert q.count(anchor2)==1
 q=q.replace(anchor2,"   assert page.locator('.r9-botanical img').first.evaluate('(e)=>getComputedStyle(e).animationName')=='none'\n"+anchor2)
 qa.write_text(q,encoding='utf-8')
+
+
+
+# Independent product exhibition polish, built on R9 (not a maturity-stage
+# promotion). Use existing validated photography and preserve every media byte.
+assert m['nature_revision']=='281-r9-candidate'
+assert sha(p)==m['index_sha256']
+polish="""<style id="reference-r9-product-polish">
+#web-story #art-catalogue .ac-feature .ac-plinth{isolation:isolate;position:relative;border-color:#8e805b;box-shadow:inset 0 1px 0 #f6e8cd55,0 12px 35px #31291c16}
+#web-story #art-catalogue .ac-feature .ac-plinth .r9p-light-edge{position:absolute;inset:0;z-index:2;pointer-events:none;border:1px solid #c6af8055;background:linear-gradient(112deg,#f9e7b51f 0%,transparent 19%,transparent 81%,#413e241f 100%);opacity:.65;animation:r9p-product-light 24s ease-in-out infinite alternate;animation-play-state:paused}
+#web-story #art-catalogue .ac-feature .ac-plinth[data-r9p-active=true] .r9p-light-edge{animation-play-state:running}
+#web-story #art-catalogue .ac-feature .ac-plinth img{filter:none}
+#web-story #art-catalogue .ac-feature .ac-plinth:focus-within{outline:2px solid #765331;outline-offset:4px}
+#web-story .r9-botanical::after{background:linear-gradient(100deg,#24291d88,transparent 45%,#282d2240);animation:r9p-canopy 23s ease-in-out infinite alternate;animation-play-state:paused}
+#web-story .r9-botanical[data-r9-active=true]::after{animation-play-state:running}
+#web-story .r9-botanical.r9-foreground::after{background:linear-gradient(90deg,#272b2025,transparent 35%,#25291eb3)}
+#web-story #art-catalogue .ac-hero .r8-action,#web-story #art-catalogue .ac-hero .r8-bag-trigger{transition:background-color 180ms ease,border-color 180ms ease}
+@keyframes r9p-product-light{from{opacity:.35}to{opacity:.75}}
+@keyframes r9p-canopy{from{opacity:.75}to{opacity:1}}
+@media(max-width:599px){#web-story #art-catalogue .ac-feature .ac-plinth{box-shadow:inset 0 1px 0 #f6e8cd55,0 6px 18px #31291c12}}
+@media(prefers-reduced-motion:reduce){#web-story #art-catalogue .r9p-light-edge,#web-story .r9-botanical::after{animation:none!important}#web-story #art-catalogue .r8-action,#web-story #art-catalogue .r8-bag-trigger{transition:none!important}}
+</style>
+<script id="reference-r9-product-polish-js">
+(()=>{'use strict';
+function init(){
+ const root=document.getElementById('art-catalogue'),hero=root?.querySelector('.ac-hero');
+ const panels=[...root?.querySelectorAll('.ac-feature .ac-plinth')||[]];
+ if(!hero||!panels.length)return;
+ const mq=matchMedia('(prefers-reduced-motion: reduce)'),visible=new Set();
+ const sync=()=>{for(const panel of panels)panel.dataset.r9pActive=String(visible.has(panel)&&!document.hidden&&!mq.matches&&hero.dataset.r8Paused!=='true')};
+ const io='IntersectionObserver'in window?new IntersectionObserver(entries=>{for(const e of entries){if(e.isIntersecting)visible.add(e.target);else visible.delete(e.target)}sync()},{threshold:.1}):null;
+ for(const panel of panels){if(!panel.querySelector('.r9p-light-edge')){const edge=document.createElement('span');edge.className='r9p-light-edge';edge.setAttribute('aria-hidden','true');panel.append(edge)}if(io)io.observe(panel);else visible.add(panel)}
+ document.addEventListener('visibilitychange',sync);mq.addEventListener?.('change',sync);new MutationObserver(sync).observe(hero,{attributes:true,attributeFilter:['data-r8-paused']});sync();
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();
+</script>"""
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1 and 'reference-r9-product-polish' not in s
+p.write_text(s.replace('</body>',polish+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),product_polish_revision='r9-product-botanical-candidate')
+r.write_text(json.dumps(m,indent=2)+'\n')
+# Extend the existing actual-browser gate without relaxing its prior assertions.
+q=qa.read_text(encoding='utf-8')
+anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
+assert q.count(anchor)==1
+extra="""   panels=page.locator('#art-catalogue .ac-feature .ac-plinth')
+   assert panels.count()>0
+   assert page.locator('.r9p-light-edge').count()==panels.count()
+   panel=panels.first
+   panel.scroll_into_view_if_needed()
+   edge=panel.locator('.r9p-light-edge')
+   assert edge.evaluate("(e)=>getComputedStyle(e).pointerEvents")=='none'
+   assert edge.evaluate("(e)=>getComputedStyle(e).animationName")=='r9p-product-light'
+   page.screenshot(path=f'qa-r9p-{w}-product.png')
+   hero.scroll_into_view_if_needed()
+"""
+q=q.replace(anchor,extra+anchor)
+anchor2="   assert not errors,errors"
+assert q.count(anchor2)==1
+q=q.replace(anchor2,"   assert page.locator('.r9p-light-edge').first.evaluate('(e)=>getComputedStyle(e).animationName')=='none'\n"+anchor2)
+qa.write_text(q,encoding='utf-8')
