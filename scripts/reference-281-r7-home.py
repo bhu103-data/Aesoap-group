@@ -529,9 +529,9 @@ assert m['entry_revision']=='281-r45-entry-candidate' and m['product_detail_revi
 assert (site/'media/v240-dapple-shadow.webp').is_file()
 living = r"""<style id="r11-living-scenes">
 #art-catalogue .r8-scene{--living-butterfly-scale:1.0}
-#art-catalogue .r8-scene #r9-insect{animation:r11-flight-path 18s linear infinite;filter:drop-shadow(0 1px 1.5px #37291745)}
-#art-catalogue .r8-scene #r9-insect .r9-wing{animation:r11-wingbeat .24s ease-in-out infinite alternate}
-#art-catalogue .r8-scene #r9-insect .r9-far{animation-delay:-.12s}
+#art-catalogue .r8-scene #r9-insect{animation:r11-flight-path 18s linear infinite;filter:none}
+#art-catalogue .r8-scene #r9-insect .r9-wing{animation:r11-wingbeat .095s ease-in-out infinite alternate}
+#art-catalogue .r8-scene #r9-insect .r9-far{animation-delay:-.016s;opacity:.88}
 #art-catalogue .r8-scene #r9-insect .r9-flight{animation:r11-flight-visible 18s linear infinite}
 #art-catalogue .r8-scene #r9-insect .r9-rest{animation:r11-rest-visible 18s linear infinite}
 @keyframes r11-flight-path{
@@ -543,9 +543,9 @@ living = r"""<style id="r11-living-scenes">
 50%,68%{transform:translate(1467px,169px) rotate(-12deg) scale(var(--living-butterfly-scale));animation-timing-function:ease-in}
 78%{transform:translate(1432px,110px) rotate(-20deg) scale(var(--living-butterfly-scale));animation-timing-function:ease-in-out}
 90%{transform:translate(1475px,105px) rotate(12deg) scale(var(--living-butterfly-scale))}}
-@keyframes r11-wingbeat{from{transform:scaleX(.46) rotate(-5deg)}to{transform:scaleX(1) rotate(5deg)}}
-@keyframes r11-flight-visible{0%,47%,71%,100%{opacity:1}50%,68%{opacity:0}}
-@keyframes r11-rest-visible{0%,47%,71%,100%{opacity:0}50%,68%{opacity:1}}
+@keyframes r11-wingbeat{from{transform:scaleX(.19) rotate(-3deg)}to{transform:scaleX(1) rotate(3deg)}}
+@keyframes r11-flight-visible{0%,49.2%,68.8%,100%{opacity:1}50%,68%{opacity:0}}
+@keyframes r11-rest-visible{0%,49.2%,68.8%,100%{opacity:0}50%,68%{opacity:1}}
 #art-catalogue .r8-scene #daylight-beams{animation:r11-daylight 9s ease-in-out infinite alternate}
 #art-catalogue .r8-scene #daylight-receiver{animation:r11-receiver 9s ease-in-out infinite alternate}
 @keyframes r11-daylight{from{opacity:.35;transform:translate(-9px,-3px)}to{opacity:.83;transform:translate(10px,4px)}}
@@ -2819,3 +2819,30 @@ qa.write_text(q,encoding='utf-8')
 assert sha(p)==m['index_sha256']
 m.update(native_product_scene_revision='r40-distinct-introduction-not-hidden-opening')
 r.write_text(json.dumps(m,indent=2)+'\n')
+
+
+# R47 butterfly: retain the approved photographic wings and flower contact.
+# Remove the floating drop shadow, reduce the crossfade from 540 to 144 ms,
+# and use faster, near-synchronous wing closure rather than slow cardboard motion.
+assert sha(p)==m['index_sha256']
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(butterfly_motion_revision='r47-contact-wing-projection-candidate')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   page.screenshot(path=f'qa-r6-{w}-r17-rest-clearance.png')"
+assert q.count(anchor)==1
+gate="""   assert insect.evaluate("(e)=>getComputedStyle(e).filter")=='none'
+   assert hero.locator('#r9-insect .r9-near').evaluate("(e)=>getComputedStyle(e).animationDuration")=='0.095s'
+   # Preserve original SVG coordinate clearance tests and sample contact
+   # independently at take-off, landing, and settled position.
+   def butterfly_sample(t):
+    return scene.evaluate('''(s,t)=>{for(const a of s.getAnimations({subtree:true})){a.pause();a.currentTime=t} const f=s.querySelector('.r9-flight'),r=s.querySelector('.r9-rest'),p=s.querySelector('.r20-petal');return {f:Number(getComputedStyle(f).opacity),r:Number(getComputedStyle(r).opacity),p:Number(getComputedStyle(p).opacity)}}''',t)
+   for ms,flight in [(8700,True),(9100,False),(10800,False),(12400,True)]:
+    state=butterfly_sample(ms)
+    assert abs(state['f']+state['r']-1)<.03 and abs(state['p']-state['r'])<.03,state
+    assert (state['f']>.9 if flight else state['r']>.9),state
+    page.screenshot(path=f'qa-r6-{w}-r47-contact-{ms}.png')
+   butterfly_sample(10800)
+"""
+q=q.replace(anchor,gate+anchor)
+qa.write_text(q,encoding='utf-8')
