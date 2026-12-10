@@ -104,6 +104,20 @@ with sync_playwright() as pw:
                 p=page.locator('#intro img[src$="native-product-ritual.webp"]')
                 assert p.count()==1 and p.is_visible(),(name,state,'missing distinct photo')
                 assert p.evaluate("(i)=>i.decode().then(()=>i.naturalWidth===530&&i.naturalHeight===690)")
+            # Image proportions must also be verified on the exact public release.
+            # Run on each platform and entry path, including refresh and legacy URLs.
+            # Older releases are audited without retroactively failing their legacy CSS.
+            page.evaluate("()=>{for(const i of document.images){if(i.getClientRects().length)i.loading='eager'}}")
+            page.wait_for_function("()=>[...document.images].filter(i=>i.getClientRects().length&&i.clientWidth>0&&i.clientHeight>0&&getComputedStyle(i).visibility!=='hidden').every(i=>i.complete)",timeout=30000)
+            image_geometry=page.evaluate("""()=>[...document.images].filter(i=>{const s=getComputedStyle(i);return i.getClientRects().length&&i.clientWidth>0&&i.clientHeight>0&&s.visibility!=='hidden'}).map(i=>{const s=getComputedStyle(i),px=v=>parseFloat(v)||0,w=i.clientWidth-px(s.paddingLeft)-px(s.paddingRight),h=i.clientHeight-px(s.paddingTop)-px(s.paddingBottom),nw=i.naturalWidth,nh=i.naturalHeight,f=s.objectFit,err=nw&&nh&&w>0&&h>0?Math.abs((w/h)/(nw/nh)-1):null;return {source:(i.currentSrc||i.src).startsWith('data:')?'inline':i.currentSrc||i.src,native:[nw,nh],content:[w,h],fit:f,decoded:i.complete&&nw>0&&nh>0,boxRatioError:err,transform:s.transform}})""")
+            issues=[v for v in image_geometry if not v['decoded'] or min(v['content'])<=0 or (v['fit']=='fill' and (v['boxRatioError'] is None or v['boxRatioError']>.02))]
+            svg_none=page.evaluate("()=>[...document.querySelectorAll('svg image[preserveAspectRatio]')].filter(i=>i.getClientRects().length&&i.getAttribute('preserveAspectRatio').trim().split(/\\s+/)[0]==='none').map(i=>({source:i.getAttribute('href')||i.getAttribute('xlink:href'),width:i.getAttribute('width'),height:i.getAttribute('height')}))")
+            record={'profile':name,'state':state,'index_sha256':expected,'html_images':image_geometry,'distortion_or_decode_issues':issues,'svg_explicit_nonproportional_scaling_review':svg_none,'r53_live_image_geometry':True}
+            (out/f'{name}-{state}-image-proportions.json').write_text(json.dumps(record,indent=2))
+            print('Live image proportions:',name,state,'images',len(image_geometry),'issues',len(issues),'SVG review',len(svg_none),flush=True)
+            if m.get('image_proportion_revision'):
+                assert len(image_geometry)>10,(name,state,'image audit unexpectedly empty')
+                assert not issues,(name,state,issues)
             page.screenshot(path=str(out/f'{name}-{state}.png'),timeout=30000)
 
             # Validate the actual approved white gallery, not merely the HTML hash.
