@@ -7,6 +7,7 @@ on:
       - 'aesoap-release-v*.part*'
       - 'scripts/responsive-281-r1.py'
       - 'styles/reference-281-r2.css'
+      - 'styles/reference-281-r3.html'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 permissions:
@@ -118,6 +119,34 @@ jobs:
               effective.update(visual_revision='281-r2', index_sha256=sha(p))
               f.write_text(json.dumps(effective, indent=2) + '\n')
               print('Verified V281-R2: reference layout, responsive materials, unchanged film and captions.')
+          else:
+              print('Revision-specific repair skipped for release', m['release'])
+          PY
+      - name: Apply V281-R3 optical and accessible material details
+        run: |
+          python3 - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+          m = json.loads(Path('aesoap-release.json').read_text())
+          if m['release'] == 281:
+              site = Path('site')
+              p = site / 'index.html'
+              sha = lambda path: hashlib.sha256(path.read_bytes()).hexdigest()
+              fragment = Path('styles/reference-281-r3.html')
+              assert sha(p) == '91d87f7d33e744b9e5e7cea2269f8d98cfab56e6bed3daacd04869dfba5475b1'
+              assert sha(fragment) == 'b91f06a5666f4147766e8a8b0ddf99aa0e6bd470dba69d3ab815fbd86872cb74'
+              s = p.read_text()
+              assert s.count('</body>') == 1
+              p.write_text(s.replace('</body>', fragment.read_text() + '</body>'))
+              assert sha(p) == '605345d278315834dfcc14f68763cedbdd9cb68b148440449dbf7829057048cb'
+              assert sha(site / m['film']) == m['film_sha256']
+              assert sha(site / m['caption']) == m['caption_sha256']
+              assert p.read_text().count(m['film']) == 3
+              f = site / 'release.json'
+              effective = json.loads(f.read_text())
+              effective.update(visual_revision='281-r3', index_sha256=sha(p))
+              f.write_text(json.dumps(effective, indent=2) + '\n')
+              print('Verified V281-R3: reference layout, independent material details, unchanged media.')
           else:
               print('Revision-specific repair skipped for release', m['release'])
           PY
