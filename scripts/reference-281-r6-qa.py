@@ -83,7 +83,12 @@ try:
     raise
    assert abs(v.evaluate('(v)=>v.duration')-48.55)<.1
    assert v.evaluate("(v)=>v.videoWidth===1920&&v.videoHeight===1080")
-   assert v.evaluate("(v)=>v.querySelector('track')!==null")
+   page.wait_for_function("()=>document.querySelector('#parody .vd-film video track[src$=\"price-paradox-v281.vtt\"]')!==null")
+   track=v.locator('track[src$="price-paradox-v281.vtt"]').first
+   prior=track.evaluate("(t)=>{const old=t.track.mode;t.track.mode='hidden';return old}")
+   page.wait_for_function("()=>{const t=document.querySelector('#parody .vd-film video track[src$=\"price-paradox-v281.vtt\"]');return t&&t.readyState===2&&t.track.cues&&t.track.cues.length===28}",timeout=15000)
+   track.evaluate("(t,old)=>t.track.mode=old",prior)
+   data['native_caption_count']=28
    # Decode and play real frames, rather than treating metadata alone as success.
    v.evaluate("(v)=>{v.muted=true;return v.play()}")
    page.wait_for_function("()=>{const v=document.querySelector('#parody .vd-film video');return v.currentTime>.5&&!v.paused}",timeout=15000)

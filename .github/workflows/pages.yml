@@ -14,6 +14,7 @@ on:
       - 'scripts/reference-281-r6.py'
       - 'styles/reference-281-r6-editorial.html'
       - 'scripts/reference-281-r6-qa.py'
+      - 'scripts/reference-281-r6-caption-access.py'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 permissions:
@@ -244,6 +245,11 @@ jobs:
           m.update(visual_revision='281-r6',index_sha256=sha(p))
           r.write_text(json.dumps(m,indent=2)+'\n')
           PY
+      - name: Restore native access to the verified original caption file
+        run: |
+          if python3 -c "import json; assert json.load(open('site/release.json')).get('visual_revision') == '281-r6'"; then
+            python3 scripts/reference-281-r6-caption-access.py
+          fi
       - name: Gate R6 on actual browser checks before publishing
         timeout-minutes: 8
         run: |
