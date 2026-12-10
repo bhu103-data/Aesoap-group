@@ -3442,13 +3442,19 @@ assert sha(p)==m['index_sha256']
 wide_shell=r"""<style id="r60-clean-ultrawide-shell">
 @media(min-width:2000px){
 html:has(body.delivery-v77.web-first:not(.vdeck-on)),body.delivery-v77.web-first:not(.vdeck-on),body.delivery-v77.web-first:not(.vdeck-on) #web-story,body.delivery-v77.web-first:not(.vdeck-on) #art-catalogue{background-color:#faf9f6!important;background-image:none!important;box-shadow:none!important}
+/* R62: v220 runtime cloth children paint their own images independently
+   of the ac-edges background. Remove only obsolete outer ornament. */
+#web-story #art-catalogue.ac-stage-active .ac-edges,
+#web-story #art-catalogue.ac-stage-active .ac-edges .ac-cloth,
+#web-story #art-catalogue.ac-stage-active .ac-stage-seam{display:none!important;visibility:hidden!important;background:none!important;animation:none!important}
+#web-story #art-catalogue .ac-edges .ac-cloth::before{content:none!important;background:none!important;animation:none!important}
 body.delivery-v77.web-first:not(.vdeck-on)::before,body.delivery-v77.web-first:not(.vdeck-on)::after,body.delivery-v77.web-first:not(.vdeck-on) #web-story::before,body.delivery-v77.web-first:not(.vdeck-on) #web-story::after,body.delivery-v77.web-first:not(.vdeck-on) #art-catalogue::before,body.delivery-v77.web-first:not(.vdeck-on) #art-catalogue::after{background-image:none!important;animation:none!important;box-shadow:none!important}
 }
 </style>"""
 s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
 p.write_text(s.replace('</body>',wide_shell+'</body>'),encoding='utf-8')
 assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
-m.update(index_sha256=sha(p),ultrawide_shell_revision='r60-clean-photographic-gutters-candidate')
+m.update(index_sha256=sha(p),ultrawide_shell_revision='r62-remove-runtime-cloth-ornament-candidate')
 r.write_text(json.dumps(m,indent=2)+'\n')
 q=qa.read_text(encoding='utf-8')
 anchor="  browser.close()"
@@ -3469,6 +3475,9 @@ wide_gate="""  # Actual raster inspection outside the bounded scene; don't mista
    assert not wide.evaluate("document.documentElement.scrollWidth>innerWidth+2")
    assert left>=0 and right<=width+1 and abs(left-(width-right))<=3,(width,height,bounds)
    assert hero.locator('.ac-concept-scene').evaluate("i=>i.naturalWidth===1672&&i.naturalHeight===941&&getComputedStyle(i).objectFit==='contain'")
+   old_ornaments=wide.locator('#art-catalogue .ac-edges,#art-catalogue .ac-edges .ac-cloth,#art-catalogue .ac-stage-seam').evaluate_all("ns=>ns.map(e=>({display:getComputedStyle(e).display,visible:!!e.getClientRects().length,background:getComputedStyle(e,'::before').backgroundImage}))")
+   assert old_ornaments and all(not x['visible'] or x['display']=='none' for x in old_ornaments),(width,height,old_ornaments)
+   print('R62 obsolete cloth overlays absent from painted layout:',width,height,old_ornaments,flush=True)
    wide.screenshot(path=f'qa-r6-r60-{width}x{height}-whole.png')
    if left>24 and width-right>24:
     y=max(80,bounds['y']+40);hh=min(height-y-20,bounds['height']-80)
