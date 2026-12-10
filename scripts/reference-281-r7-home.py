@@ -2506,7 +2506,7 @@ body.delivery-v77.web-first:not(.vdeck-on)>header>.r22-global-tools{gap:2px!impo
 #web-story #art-catalogue .r38-chapter-nav>a{font-size:10px;letter-spacing:.04em}
 }
 </style><script id="r38-single-row-header-js">
-(()=>{'use strict';function init(){const header=document.querySelector('body > header'),hero=document.querySelector('#art-catalogue .ac-hero');if(!header||!hero)return;const nav=header.querySelector(':scope > nav')||document.querySelector('.r38-chapter-nav');if(!nav)return;nav.classList.add('r38-chapter-nav');nav.setAttribute('aria-label','Story chapters');if(nav.parentElement===header)hero.after(nav);for(const a of nav.querySelectorAll('a'))if(a.hash==='#wl-1')a.setAttribute('href','#wl-2');const size=()=>document.documentElement.style.setProperty('--r22-header-height',Math.ceil(header.getBoundingClientRect().height+12)+'px');size();header.dataset.r38SingleRow='true';}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();window.addEventListener('pageshow',init);})();
+(()=>{'use strict';function init(){const header=document.querySelector('body > header'),hero=document.querySelector('#art-catalogue .ac-hero');if(!header||!hero)return;const nav=header.querySelector(':scope > nav')||document.querySelector('.r38-chapter-nav');if(!nav)return;nav.classList.add('r38-chapter-nav');nav.setAttribute('aria-label','Story chapters');if(nav.parentElement===header)hero.after(nav);for(const a of nav.querySelectorAll('a'))if(a.hash==='#wl-1')a.setAttribute('href','#wl-2');const size=()=>{const value=Math.ceil(header.getBoundingClientRect().height+12)+'px',root=document.documentElement;if(root.style.getPropertyValue('--r22-header-height')!==value)root.style.setProperty('--r22-header-height',value)};size();if(header.dataset.r38ResponsiveObserver!=='true'){header.dataset.r38ResponsiveObserver='true';if('ResizeObserver'in window)new ResizeObserver(size).observe(header);window.addEventListener('resize',size,{passive:true});window.visualViewport?.addEventListener('resize',size,{passive:true});document.fonts?.ready.then(size);window.addEventListener('pageshow',size)}header.dataset.r38SingleRow='true';}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();window.addEventListener('pageshow',init);})();
 </script>"""
 s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
 # Keep runtime navigation lookup available to existing original handlers.
@@ -3484,5 +3484,36 @@ gate="""   # Inspect decoded image content boxes and CSS scaling, not simply the
 # separately, so the audit stays useful instead of returning zero images.
 gate=gate.replace("!i.checkVisibility?.({checkOpacity:true,checkVisibilityCSS:true})","(i.checkVisibility&&!i.checkVisibility({checkOpacity:true,checkVisibilityCSS:true}))")
 q=q.replace(anchor,gate+anchor)
+compile(q,str(qa),'exec')
+qa.write_text(q,encoding='utf-8')
+
+
+
+# Mac window resize: keep the only sticky header and its scroll offset in sync.
+# Exercise resizing the existing page without a reload, including split view.
+q=qa.read_text(encoding='utf-8')
+anchor="  browser.close()"
+assert q.count(anchor)==1
+resize_gate="""  mac_window=browser.new_page(viewport={'width':1512,'height':982},device_scale_factor=2)
+  mac_window.goto(base,wait_until='load')
+  mac_window.wait_for_function("()=>document.querySelector('body>header')?.dataset.r38SingleRow==='true'")
+  sizes=[]
+  for ww,hh in [(1512,982),(1024,768),(768,820),(1280,800),(1728,1117),(1512,982)]:
+   mac_window.set_viewport_size({'width':ww,'height':hh})
+   mac_window.wait_for_function("()=>{const h=document.querySelector('body>header'),root=document.documentElement;return Math.abs(parseFloat(getComputedStyle(root).scrollPaddingTop)-Math.ceil(h.getBoundingClientRect().height+12))<=1}")
+   info=mac_window.evaluate('''()=>{const h=document.querySelector('body>header'),r=h.getBoundingClientRect();return {width:innerWidth,dpr:devicePixelRatio,headerHeight:r.height,headerTop:r.top,scrollPadding:parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop),overflow:document.documentElement.scrollWidth>innerWidth+2,nav:h.querySelectorAll('nav').length}}''')
+   assert info['dpr']==2 and info['nav']==0 and not info['overflow'] and 44<=info['headerHeight']<=77,(ww,info)
+   for cid in ['wl-4','wl-7']:
+    target=mac_window.locator('#'+cid)
+    target.evaluate("e=>e.scrollIntoView({block:'start',behavior:'instant'})")
+    mac_window.evaluate("()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))")
+    geometry=target.evaluate("e=>({top:e.getBoundingClientRect().top,header:document.querySelector('body>header').getBoundingClientRect().bottom})")
+    assert geometry['top']>=geometry['header']-2,(ww,cid,geometry)
+   mac_window.screenshot(path=f'qa-r6-mac-resize-{ww}x{hh}.png')
+   sizes.append(info)
+  print('Mac resize / sticky header evidence (Chromium Retina simulation):',json.dumps(sizes),flush=True)
+  mac_window.close()
+"""
+q=q.replace(anchor,resize_gate+anchor)
 compile(q,str(qa),'exec')
 qa.write_text(q,encoding='utf-8')
