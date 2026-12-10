@@ -21,16 +21,30 @@ jobs:
           from pathlib import Path
           from playwright.sync_api import sync_playwright
           base='https://bhu103-data.github.io/Aesoap-group/'
-          req=urllib.request.Request(base+'release.json?live-audit='+str(time.time_ns()),headers={'Cache-Control':'no-cache'})
-          with urllib.request.urlopen(req,timeout=30) as res:
-              manifest=json.load(res)
-              print('LIVE RELEASE MANIFEST',json.dumps(manifest),flush=True)
+          def snapshot():
+              tag=str(time.time_ns())
+              def read(path):
+                  req=urllib.request.Request(base+path+'?live-audit='+tag,headers={'Cache-Control':'no-cache','Pragma':'no-cache'})
+                  with urllib.request.urlopen(req,timeout=30) as res:return res.read()
+              m=json.loads(read('release.json'))
+              h=hashlib.sha256(read('index.html')).hexdigest()
+              assert h==m['index_sha256'],{'expected':m['index_sha256'],'actual':h}
+              assert m.get('first_paint_revision') and m.get('library_layout_revision'),'Required upgrades are not live'
+              return m
+          # Do not begin on an obsolete release while Pages is propagating.
+          for attempt in range(20):
+              try:
+                  manifest=snapshot()
+                  time.sleep(3)
+                  assert snapshot()['index_sha256']==manifest['index_sha256'],'Release changed during initial check'
+                  break
+              except Exception as exc:
+                  print('Waiting for coherent live release:',str(exc),flush=True)
+                  if attempt==19:raise
+                  time.sleep(6)
           rev=manifest['entry_revision']
           expected=manifest['index_sha256']
-          req=urllib.request.Request(base+'?live-audit='+str(time.time_ns()),headers={'Cache-Control':'no-cache'})
-          with urllib.request.urlopen(req,timeout=30) as res:
-              actual=hashlib.sha256(res.read()).hexdigest()
-          assert actual==expected,{'expected':expected,'actual':actual}
+          print('LIVE RELEASE MANIFEST',json.dumps(manifest),flush=True)
           results=[]
           with sync_playwright() as pw:
               for engine, browser in [('chromium',pw.chromium.launch()),('webkit',pw.webkit.launch())]:
@@ -45,10 +59,13 @@ jobs:
                       page.on('pageerror',lambda e:errors.append(str(e)))
                       for kind in ('cold','reload','legacy'):
                           if kind=='reload':
-                              page.reload(wait_until='domcontentloaded',timeout=30000)
+                              response=page.reload(wait_until='domcontentloaded',timeout=30000)
                           else:
                               url=base+('?release=281-r1&utm_source=live-audit#intro' if kind=='legacy' else '?live-audit='+str(time.time_ns())+'#ac-home')
-                              page.goto(url,wait_until='domcontentloaded',timeout=30000)
+                              response=page.goto(url,wait_until='domcontentloaded',timeout=30000)
+                          assert response is not None and response.ok,'Missing successful navigation response'
+                          received=hashlib.sha256(response.body()).hexdigest()
+                          assert received==expected,{'reason':'Release changed or cached HTML diverged during audit; rerun full audit','expected':expected,'actual':received,'engine':engine,'viewport':width,'visit':kind}
                           page.wait_for_function("()=>!!window.__aesoapDecorativeAudit&&document.querySelector('.r7-frame .ac-concept-scene')?.naturalWidth>=1600",timeout=30000)
                           if manifest.get('first_paint_revision'):
                               page.wait_for_function("()=>document.documentElement.dataset.aesoapBoot==='ready'",timeout=20000)
@@ -64,6 +81,7 @@ jobs:
                               Path(f'live-paint-{engine}-{width}-{kind}.json').write_text(json.dumps(frames,indent=2))
                           else:
                               info['firstPaintAudit']='not yet deployed; baseline only'
+                          info['browser_response_sha256']=received
                           print(engine,width,kind,json.dumps(info),flush=True)
                           assert info['revision']==rev and info['controls']==[] and info['panels']==3 and info['captionCount']==11 and not info['overflow'],info
                           if kind=='legacy':
@@ -77,6 +95,7 @@ jobs:
                   browser.close()
           Path('live-results.json').write_text(json.dumps(results,indent=2))
           assert len(results)==18
+          assert snapshot()['index_sha256']==expected,'Release changed before final verification; repeat whole audit'
           print('LIVE AUDIT PASSED',rev,flush=True)
           print('FIRST PAINT AUDIT', 'PASS' if manifest.get('first_paint_revision') else 'NOT DEPLOYED', flush=True)
           PY
