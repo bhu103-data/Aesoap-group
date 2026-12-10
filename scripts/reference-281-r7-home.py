@@ -3474,7 +3474,7 @@ matrix="""  # A single live page also tests breakpoint changes without reload.
     assert len(layout['controls'])==3 and all(c['w']>=43 and c['h']>=43 and c['l']>=-1 and c['r']<=width+1 and c['t']>=layout['header'][0]-1 and c['b']<=layout['header'][1]+1 for c in layout['controls']),(width,height,cid,layout)
     # Decode each actually displayed raster in this chapter after resize.
     # Verify the painted ratio, not the ratio of a letterboxed mount.
-    pictures=chapter.evaluate('''async e=>{const nodes=[...e.querySelectorAll('img')].filter(i=>{const r=i.getBoundingClientRect(),s=getComputedStyle(i);return r.width>1&&r.height>1&&s.visibility!=='hidden'&&s.display!=='none'&&(!i.checkVisibility||i.checkVisibility({checkOpacity:true,checkVisibilityCSS:true}))});await Promise.all(nodes.map(async i=>{i.loading='eager';try{await i.decode()}catch{}}));return nodes.map(i=>{const s=getComputedStyle(i),w=i.clientWidth-parseFloat(s.paddingLeft)-parseFloat(s.paddingRight),h=i.clientHeight-parseFloat(s.paddingTop)-parseFloat(s.paddingBottom),nw=i.naturalWidth,nh=i.naturalHeight,fit=s.objectFit;let nonuniform=[];for(let p=i;p&&p!==document.body;p=p.parentElement){const c=getComputedStyle(p);if(c.transform!=='none'){const m=new DOMMatrixReadOnly(c.transform),x=Math.hypot(m.m11,m.m12,m.m13),y=Math.hypot(m.m21,m.m22,m.m23);if(x>0&&y>0&&Math.abs(x/y-1)>.025)nonuniform.push(String(p.className))}if(c.scale!=='none'){const a=c.scale.split(' ').map(Number);if(a.length>1&&a[0]&&a[1]&&Math.abs(a[0]/a[1]-1)>.025)nonuniform.push(String(p.className))}}return {src:(i.currentSrc||i.src).split('/').pop().slice(0,100),native:[nw,nh],box:[w,h],fit,loaded:i.complete&&nw>0&&nh>0,distortion:fit==='fill'&&nw&&nh&&w>0&&h>0?Math.abs(w/h/(nw/nh)-1):0,nonuniform,editorial:i.matches('.r21-panel-gallery img,.ac-gallery img,.visual-gallery img,.ritual-craft-grid img')}})}''')
+    pictures=chapter.evaluate('''async e=>{const nodes=[...e.querySelectorAll('img')].filter(i=>{const r=i.getBoundingClientRect(),s=getComputedStyle(i);return r.width>1&&r.height>1&&s.visibility!=='hidden'&&s.display!=='none'&&(!i.checkVisibility||i.checkVisibility({checkOpacity:true,checkVisibilityCSS:true}))});await Promise.all(nodes.map(async i=>{i.loading='eager';try{await i.decode()}catch{}}));return nodes.map(i=>{const s=getComputedStyle(i),w=i.clientWidth-parseFloat(s.paddingLeft)-parseFloat(s.paddingRight),h=i.clientHeight-parseFloat(s.paddingTop)-parseFloat(s.paddingBottom),nw=i.naturalWidth,nh=i.naturalHeight,fit=s.objectFit;let nonuniform=[];for(let p=i;p&&p!==document.body;p=p.parentElement){const c=getComputedStyle(p);if(c.transform!=='none'){const m=new DOMMatrixReadOnly(c.transform),x=Math.hypot(m.m11,m.m12,m.m13),y=Math.hypot(m.m21,m.m22,m.m23);if(x>0&&y>0&&Math.abs(x/y-1)>.025)nonuniform.push(String(p.className))}if(c.scale!=='none'){const a=c.scale.split(' ').map(Number);if(a.length>1&&a[0]&&a[1]&&Math.abs(a[0]/a[1]-1)>.025)nonuniform.push(String(p.className))}}return {src:(i.currentSrc||i.src).split('/').pop().slice(0,100),native:[nw,nh],box:[w,h],fit,loaded:i.complete&&nw>0&&nh>0,distortion:fit==='fill'&&nw&&nh&&w>0&&h>0?Math.abs(w/h/(nw/nh)-1):0,nonuniform,editorial:i.matches('.r21-panel-gallery img,.ac-gallery img,.visual-gallery img,.ritual-craft-grid img,#wl-1 .atelier-visual img[src$="v24-library.jpg"]')}})}''')
     invalid=[i for i in pictures if not i['loaded'] or i['distortion']>.025 or i['nonuniform'] or (i['editorial'] and i['fit']!='contain')]
     assert not invalid,(width,height,cid,invalid)
     layout['decoded_image_proportions']=pictures
@@ -3495,3 +3495,20 @@ matrix="""  # A single live page also tests breakpoint changes without reload.
 q=q.replace(anchor,matrix+anchor)
 compile(q,str(qa),'exec')
 qa.write_text(q,encoding='utf-8')
+
+
+# R58 regression repair: the actual Chromium gate found v24-library.jpg
+# alone retaining a legacy cover rule. Keep the entire original photo,
+# rather than weakening the existing editorial acceptance assertion.
+assert sha(p)==m['index_sha256']
+library_fit=r"""<style id="r58-library-native-fit">
+#web-story #wl-1.r25-library-panel .atelier-visual img[src$="v24-library.jpg"]{object-fit:contain!important;object-position:center!important;background:#f7f5f0!important}
+</style><script id="r58-library-native-fit-js">
+(()=>{const apply=()=>{const i=document.querySelector('#wl-1 .atelier-visual img[src$="v24-library.jpg"]');if(!i)return false;i.style.setProperty('object-fit','contain','important');i.style.setProperty('object-position','center','important');return true};if(!apply()){const observer=new MutationObserver(()=>{if(apply())observer.disconnect()});observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['src']})}window.addEventListener('load',apply,{once:true})})();
+</script>"""
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1 and 'r58-library-native-fit' not in s
+p.write_text(s.replace('</body>',library_fit+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),library_native_fit_revision='r58-original-photo-contain')
+r.write_text(json.dumps(m,indent=2)+'\n')
