@@ -3549,6 +3549,12 @@ for old,new in [(timer_old,timer_new),(nav_old,nav_new),(parallax_old,parallax_n
 # the progress UI functional if present. Do not alter event input behavior.
 p.write_text(s,encoding='utf-8')
 assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+# The old 2px progress rail belongs to the retired presentation header.
+# Keep the node for legacy functions; remove only its website-mode painting.
+rail='<style id="r73-website-header-rail">body.delivery-v77.web-first:not(.vdeck-on)>header .web-reading-progress{display:none!important}</style>'
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1
+p.write_text(s.replace('</body>',rail+'</body>'),encoding='utf-8')
 m.update(index_sha256=sha(p),legacy_scroll_work_revision='r73-hidden-timing-detached-nav-noop')
 r.write_text(json.dumps(m,indent=2)+'\n')
 q=qa.read_text(encoding='utf-8')
@@ -3558,6 +3564,10 @@ checks="""   # On the website, the hidden legacy timer must not mutate its text
    # during scrolling or the interval; current header/sections remain usable.
    assert page.locator('#wlTiming').count()==1
    assert not page.locator('#wlTiming').is_visible()
+   assert page.locator('body > header .web-reading-progress').count()==1
+   assert not page.locator('body > header .web-reading-progress').is_visible()
+   assert page.locator('body > header .r22-global-tools .r22-control').count()==3
+   assert page.locator('.r38-chapter-nav a').count()==7
    monitor=page.evaluate('''async()=>{const label=document.getElementById('wlTimeLabel'),header=document.querySelector('body>header');let writes=0;const observer=new MutationObserver(r=>writes+=r.length);observer.observe(label,{childList:true,characterData:true,subtree:true,attributes:true});const origin=scrollY;for(let i=0;i<10;i++){window.scrollBy({top:42,behavior:'instant'});await new Promise(requestAnimationFrame)}await new Promise(r=>setTimeout(r,650));observer.disconnect();const geometry=header.getBoundingClientRect();window.scrollTo({top:origin,behavior:'instant'});return {timerMutations:writes,headerTop:geometry.top,headerHeight:geometry.height,overflow:document.documentElement.scrollWidth>innerWidth+2}}''')
    assert monitor['timerMutations']==0 and abs(monitor['headerTop'])<=3 and 44<=monitor['headerHeight']<=77 and not monitor['overflow'],(w,monitor)
    print('R73 hidden legacy timer has no scroll/interval writes:',w,monitor,flush=True)
