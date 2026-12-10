@@ -2328,7 +2328,7 @@ def pixel(frame,x,y):
     return rgb[k:k+3]
 # Feather only the registered sleeve, hand, book and moving page, keeping the
 # face and surrounding room pixel-identical. Motion mask rejects static pixels.
-polygon=[(108,310),(132,298),(167,292),(191,278),(235,278),(252,295),(254,334),(240,358),(206,368),(117,370),(108,348)]
+polygon=[(138,327),(161,309),(179,302),(191,286),(235,279),(252,295),(254,334),(240,358),(206,368),(139,367),(132,350)]
 def feather(x,y):
     x+=103;y+=270
     inside=False;dist=1000
@@ -2351,6 +2351,8 @@ for frame in range(1,5):
         for x in range(fw):
             local=[spread[yy][xx] for yy in range(max(0,y-2),min(ah,y+3)) for xx in range(max(0,x-2),min(fw,x+3))]
             a=round(255*feather(x,y)*sum(local)/len(local))
+            # Preserve the original high-resolution face and neck pixels.
+            if x<=65 and y<=24: assert a==0,(frame,x,y,a)
             alpha_count+=a>80
             color=[min(255,v+c) for v,c in zip(pixel(frame,x,y),(6,7,10))]
             row.extend(color+[a])
@@ -2819,3 +2821,41 @@ qa.write_text(q,encoding='utf-8')
 assert sha(p)==m['index_sha256']
 m.update(native_product_scene_revision='r40-distinct-introduction-not-hidden-opening')
 r.write_text(json.dumps(m,indent=2)+'\n')
+
+
+
+# R47 photographic realism: give the existing original photograph the
+# entire desktop hero, instead of exposing unrelated duplicate side artwork.
+# The original 1672x941 image and all registered optical layers share one
+# uniform scale. No generated replacement face, no stretched background.
+assert sha(p)==m['index_sha256']
+realism=r"""<style id="r47-photographic-realism">
+@media(min-width:1050px){
+#web-story #art-catalogue .ac-hero{box-sizing:border-box!important;width:calc(100% + 13vw)!important;max-width:none!important;margin-inline:-6.5vw!important;min-height:0!important;aspect-ratio:1672/941!important;height:auto!important}
+#web-story #art-catalogue .ac-hero .ac-scene{inset:0!important;position:absolute!important;width:100%!important;height:100%!important;overflow:hidden!important}
+#web-story #art-catalogue .ac-hero .r7-frame{left:0!important;top:0!important;width:100%!important;aspect-ratio:1672/941!important;transform:none!important}
+#web-story #art-catalogue .ac-hero .ac-copy{padding-left:6.5%!important}
+#web-story #art-catalogue .ac-hero .ac-rail{left:6.5%!important;right:6.5%!important}
+}
+</style>"""
+s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
+p.write_text(s.replace('</body>',realism+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),photographic_realism_revision='281-r47-original-full-bleed-local-hand-mask',reading_hand_motion_status='registered reference GIF hand/book frames, restricted to moving hand and page; original face and neck preserved; not live-action footage')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+gate="""   if w>=1050:
+    hero.scroll_into_view_if_needed()
+    geometry=hero.evaluate('''e=>{const f=e.querySelector('.r7-frame').getBoundingClientRect(),h=e.getBoundingClientRect(),r=e.querySelector('.ac-scene').getBoundingClientRect();return {hero:h.toJSON(),frame:f.toJSON(),scene:r.toJSON(),viewport:innerWidth,rightWick:[f.left+1534*f.width/1672,f.top+659*f.height/941]}}''')
+    h=geometry['hero'];f=geometry['frame'];r=geometry['scene']
+    assert abs(h['left'])<=2 and h['right']>=geometry['viewport']-2,geometry
+    assert abs(f['width']/f['height']-1672/941)<.015,geometry
+    assert abs(f['left']-r['left'])<=2 and abs(f['right']-r['right'])<=2,geometry
+    assert r['left']+10<geometry['rightWick'][0]<r['right']-10 and r['top']<geometry['rightWick'][1]<r['bottom'],geometry
+    page.screenshot(path=f'qa-r6-{w}-r47-full-bleed-photo.png')
+    data['photographic_full_bleed']=geometry
+"""
+q=q.replace(anchor,gate+anchor)
+qa.write_text(q,encoding='utf-8')
