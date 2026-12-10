@@ -981,7 +981,8 @@ const figure=document.createElement('figure');figure.className='r20-reading-stud
 figure.innerHTML='<svg viewBox="420 430 640 400" role="img" aria-label="A woman reading by a softly glowing candle"><defs><radialGradient id="r20-study-candle"><stop stop-color="#ffd18c" stop-opacity=".27"/><stop offset=".45" stop-color="#eeb970" stop-opacity=".10"/><stop offset="1" stop-color="#eeb970" stop-opacity="0"/></radialGradient></defs><image href="media/home-reading-plate-r7.webp" width="1672" height="941"/><ellipse class="r20-reading-glow" cx="474" cy="753" rx="46" ry="55" fill="url(#r20-study-candle)" aria-hidden="true"/></svg><figcaption>A quiet moment for herself.</figcaption>';
 library.append(figure);
 const mq=matchMedia('(prefers-reduced-motion: reduce)');let visible=false;
-const sync=()=>{const active=visible&&!document.hidden&&!mq.matches&&document.documentElement.dataset.aesoapPageActive!=='false';figure.classList.toggle('r20-reading-active',active);};
+const sync=()=>{const r=figure.getBoundingClientRect();const intersects=r.width>0&&r.height>0&&r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth;const active=intersects&&!document.hidden&&!mq.matches&&document.documentElement.dataset.aesoapPageActive!=='false';figure.classList.toggle('r20-reading-active',active);};
+let measureQueued=false;const measure=()=>{if(measureQueued)return;measureQueued=true;requestAnimationFrame(()=>{measureQueued=false;sync()})};window.addEventListener('scroll',measure,{passive:true});window.addEventListener('resize',measure,{passive:true});window.addEventListener('load',measure,{once:true});
 new MutationObserver(sync).observe(document.documentElement,{attributes:true,attributeFilter:['data-aesoap-page-active']});
 new MutationObserver(sync).observe(figure,{childList:true,subtree:true});
 window.addEventListener('pageshow',sync);
@@ -2238,75 +2239,6 @@ q=q.replace(anchor,checks+anchor)
 qa.write_text(q,encoding='utf-8')
 
 
-# R37: replace the flat paper sprite with a spine-bound projected curved
-# sheet. The original hands, face, bottle and entire photo stay unchanged.
-assert sha(p)==m['index_sha256']
-curl=r"""<style id="r37-spine-bound-paper">
-#web-story .r22-page[data-r37-curl]{transform:none!important;transform-origin:0 0!important;pointer-events:none;filter:none!important}
-#web-story .r37-sheet{stroke:#a48a61;stroke-width:.45;stroke-linejoin:round;shape-rendering:geometricPrecision}
-#web-story .r37-edge{fill:none;stroke:#e6c99b;stroke-width:.65;stroke-linecap:round}
-#web-story .r38-fibers{stroke:#765b3d;stroke-width:.28;fill:none;opacity:.30;stroke-linecap:round}
-#web-story .r38-paper-rim{fill:none;stroke:#f0d5a9;stroke-width:.48;opacity:.54}
-@media(prefers-reduced-motion:reduce){#web-story .r22-page[data-r37-curl]{display:none!important}}
-</style><script id="r37-spine-bound-paper-js">
-(()=>{'use strict';const NS='http://www.w3.org/2000/svg',mq=matchMedia('(prefers-reduced-motion: reduce)');let items=[],raf=0;
-const el=(tag,attrs)=>{const n=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n};
-const pt=(x,y)=>[x,y];const lerp=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);const fmt=p=>p.map(v=>v.toFixed(2)).join(' ');
-function render(o,ms){const phase=((ms%9000)+9000)%9000/9000,t=Math.max(0,Math.min(1,(phase-.13)/.44)),u=t*t*(3-2*t),lift=Math.sin(Math.PI*u),startTop=pt(891,650),startBottom=pt(840,717);
- // The photographed book opens along a diagonal spine, not a single hinge point.
- // Right and left outer corners were measured in the 1672x941 source.
- const freeTop=lerp(pt(941,643),pt(829,630),u),freeBottom=lerp(pt(889,702),pt(773,710),u);
- freeTop[1]-=lift*29;freeBottom[1]-=lift*25;
- const topControl=lerp(startTop,freeTop,.52),bottomControl=lerp(startBottom,freeBottom,.52);
- topControl[1]-=lift*15;bottomControl[1]-=lift*12;
- const d='M '+fmt(startTop)+' Q '+fmt(topControl)+' '+fmt(freeTop)+' L '+fmt(freeBottom)+' Q '+fmt(bottomControl)+' '+fmt(startBottom)+' Z';
- o.sheet.setAttribute('d',d);o.clip.setAttribute('d',d);const quad=(a,c,b,t)=>[0,1].map(i=>(1-t)*(1-t)*a[i]+2*t*(1-t)*c[i]+t*t*b[i]);const strokes=[];for(let n=0;n<13;n++){const v=.10+n*.063;const a=quad(startTop,topControl,freeTop,.12),b=quad(startBottom,bottomControl,freeBottom,.12),c=quad(startTop,topControl,freeTop,.88),d=quad(startBottom,bottomControl,freeBottom,.88);const left=lerp(a,b,v),right=lerp(c,d,v),mid=lerp(left,right,.5);mid[1]-=lift*3.4;strokes.push('M '+fmt(left)+' Q '+fmt(mid)+' '+fmt(right))}o.fibers.setAttribute('d',strokes.join(' '));o.rim.setAttribute('d','M '+fmt(startBottom)+' Q '+fmt(bottomControl)+' '+fmt(freeBottom));o.edge.setAttribute('d','M '+fmt(freeTop)+' L '+fmt(freeBottom));o.fold.setAttribute('d','M '+fmt(startTop)+' Q '+fmt(topControl)+' '+fmt(freeTop));o.grad.setAttribute('x1',String(startTop[0]));o.grad.setAttribute('y1',String(startTop[1]));o.grad.setAttribute('x2',String(freeTop[0]));o.grad.setAttribute('y2',String(freeTop[1]));o.shadow.setAttribute('opacity',String(lift*.20));o.g.dataset.r37Time=String(Math.round(ms));o.g.dataset.r37Phase=u.toFixed(4);
-}
-function tick(){raf=0;if(document.hidden||mq.matches)return;let again=false;for(const o of items){if(!o.visible)continue;const a=o.g.getAnimations()[0];if(!a)continue;const ms=Number(a.currentTime);if(Number.isFinite(ms)&&ms!==o.last){render(o,ms);o.last=ms}again=true}if(again)raf=requestAnimationFrame(tick)}
-function wake(){if(!raf&&!document.hidden&&!mq.matches&&items.some(o=>o.visible))raf=requestAnimationFrame(tick)}
-function init(){for(const [i,g] of Array.from(document.querySelectorAll('.r22-page')).entries()){if(g.hasAttribute('data-r37-curl'))continue;const svg=g.ownerSVGElement,id='r37-paper-'+i,defs=el('defs',{}),grad=el('linearGradient',{id,gradientUnits:'userSpaceOnUse'});for(const [offset,color] of [['0%','#8c7450'],['24%','#c8ae82'],['58%','#e1c99f'],['84%','#d2b88d'],['100%','#b99b70']])grad.append(el('stop',{offset,'stop-color':color}));defs.append(grad);const clipPath=el('clipPath',{id:id+'-surface',clipPathUnits:'userSpaceOnUse'}),clip=el('path',{});clipPath.append(clip);defs.append(clipPath);const mask=el('mask',{id:id+'-hands',maskUnits:'userSpaceOnUse',x:740,y:590,width:230,height:160});mask.append(el('rect',{x:740,y:590,width:230,height:160,fill:'white'}),el('path',{d:'M790 713 Q810 700 831 704 Q858 697 884 692 L890 709 Q870 724 838 739 L789 739Z',fill:'black'}));defs.append(mask);svg.prepend(defs);
- const shadow=el('path',{d:'M891 650 L944 642 887 704 840 717Z',fill:'#32251a',opacity:'0'}),sheet=el('path',{class:'r37-sheet',fill:'url(#'+id+')'}),edge=el('path',{class:'r37-edge'}),fold=el('path',{class:'r37-edge',opacity:'.65'}),layer=el('g',{mask:'url(#'+id+'-hands)'});
- const fibers=el('path',{class:'r38-fibers','clip-path':'url(#'+id+'-surface)'}),rim=el('path',{class:'r38-paper-rim'});layer.append(shadow,sheet,fibers,rim,edge,fold);g.replaceChildren(layer);g.dataset.r37Curl='true';g.dataset.r38Surface='true';const o={g,grad,sheet,edge,fold,shadow,clip,fibers,rim,visible:false,last:null};items.push(o);render(o,0);
- const target=g.closest('.ac-hero,.r20-reading-study')||svg;if('IntersectionObserver'in window)new IntersectionObserver(es=>{o.visible=es[0].isIntersecting;wake()},{threshold:.02}).observe(target);else o.visible=true;
- }wake()}
- document.addEventListener('visibilitychange',wake);mq.addEventListener?.('change',wake);window.addEventListener('pageshow',wake);if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
-})();
-</script>"""
-s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
-p.write_text(s.replace('</body>',curl+'</body>'),encoding='utf-8')
-assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
-m.update(index_sha256=sha(p),reading_curl_revision='281-r38-paper-surface-candidate',reading_hand_motion_status='projected curved page with photographed hand occlusion; original hands static; not filmed performance')
-r.write_text(json.dumps(m,indent=2)+'\n')
-q=qa.read_text(encoding='utf-8')
-anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
-assert q.count(anchor)==1
-gate="""   # Inspect the actual paper surface in both scenes at three phases.
-   for area,label in [(hero,'home'),(page.locator('.r20-reading-study'),'library')]:
-    area.scroll_into_view_if_needed()
-    paper=area.locator('.r22-page[data-r37-curl]')
-    assert paper.count()==1 and paper.locator('.r37-sheet').count()==1
-    page.wait_for_function("(sel)=>getComputedStyle(document.querySelector(sel+' .r22-page')).animationPlayState==='running'",arg='#art-catalogue .ac-hero' if label=='home' else '.r20-reading-study')
-    assert paper.locator('.r38-fibers').count()==1
-    frames=[];fibers=[]
-    for ms in [1600,2700,4600]:
-     paper.evaluate("(e,t)=>{const a=e.getAnimations()[0];a.pause();a.currentTime=t}",ms)
-     page.wait_for_function("([sel,t])=>Math.abs(Number(document.querySelector(sel+' .r22-page').dataset.r37Time)-t)<=2",arg=['#art-catalogue .ac-hero' if label=='home' else '.r20-reading-study',ms])
-     shape=paper.locator('.r37-sheet').get_attribute('d')
-     assert shape.startswith('M 891.00 650.00 Q ') and shape.endswith('840.00 717.00 Z'),shape
-     frames.append(shape)
-     grain=paper.locator('.r38-fibers').get_attribute('d')
-     assert grain.count('M ')==13 and 'NaN' not in grain,grain
-     fibers.append(grain)
-     page.screenshot(path=f'qa-r6-{w}-r37-{label}-{ms}.png')
-    assert len(set(frames))==3 and len(set(fibers))==3,(frames,fibers)
-    paper.evaluate("(e)=>e.getAnimations()[0].play()")
-    print('R37 fixed spine and three different curved paper shapes:',w,label,frames,flush=True)
-   hero.scroll_into_view_if_needed()
-"""
-q=q.replace(anchor,gate+anchor)
-qa.write_text(q,encoding='utf-8')
-
-
 # R39: animated flame silhouette, anchored wick, independently phased
 # reflected light. Do not move the candle vessel or the photographic plate.
 assert sha(p)==m['index_sha256']
@@ -2374,4 +2306,162 @@ gate="""   # The flame shape and localized reflected light must visibly change,
    hero.scroll_into_view_if_needed()
 """
 q=q.replace(anchor,gate+anchor)
+qa.write_text(q,encoding='utf-8')
+
+
+# R38: actual reference-GIF hand and paper poses, registered to the approved
+# still photograph. This is a local image composite, not live-action footage.
+# Source: user-provided Aesoap Library: Golden Reading Ritual.gif, frames
+# 0/2/3/4/5, crop (103,270)-(257,374); no face, text, bottle or butterfly.
+# Affine registration from 30 matching source features; ~2.21x native scale.
+assert sha(p)==m['index_sha256']
+import math, struct, zlib, base64
+atlas=base64.b64decode(Path('assets/reference-reading-poses.webp.b64').read_text().strip(),validate=True)
+assert hashlib.sha256(atlas).hexdigest()=='79adb5827210f642705301841a8ad84d3ac91cb2f11ee5a024cb71c50a131d08', 'Reference pose atlas integrity'
+source=site/'media/r38-reference-reading-poses.webp';source.write_bytes(atlas)
+aw,ah,fw=770,104,154
+rgb=subprocess.check_output(['ffmpeg','-v','error','-i',str(source),'-frames:v','1','-f','rawvideo','-pix_fmt','rgb24','-'])
+assert len(rgb)==aw*ah*3
+def clamp01(v):return min(1,max(0,v))
+def pixel(frame,x,y):
+    k=(y*aw+frame*fw+x)*3
+    return rgb[k:k+3]
+# Feather only the registered sleeve, hand, book and moving page, keeping the
+# face and surrounding room pixel-identical. Motion mask rejects static pixels.
+polygon=[(108,310),(132,298),(167,292),(191,278),(235,278),(252,295),(254,334),(240,358),(206,368),(117,370),(108,348)]
+def feather(x,y):
+    x+=103;y+=270
+    inside=False;dist=1000
+    for i,(ax,ay) in enumerate(polygon):
+        bx,by=polygon[(i+1)%len(polygon)]
+        if (ay>y)!=(by>y) and x<(bx-ax)*(y-ay)/(by-ay)+ax:inside=not inside
+        dx,dy=bx-ax,by-ay
+        t=clamp01(((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy))
+        dist=min(dist,math.hypot(x-ax-t*dx,y-ay-t*dy))
+    return clamp01((dist if inside else -dist)/6+.5)*clamp01(min(x-103,257-x,y-270,374-y)/5)
+def png_chunk(kind,data):
+    return struct.pack('>I',len(data))+kind+data+struct.pack('>I',zlib.crc32(kind+data)&0xffffffff)
+pose_files={}
+for frame in range(1,5):
+    delta=[[max(abs(a-b) for a,b in zip(pixel(frame,x,y),pixel(0,x,y))) for x in range(fw)] for y in range(ah)]
+    spread=[[clamp01((max(delta[yy][xx] for yy in range(max(0,y-2),min(ah,y+3)) for xx in range(max(0,x-2),min(fw,x+3)))-9)/20) for x in range(fw)] for y in range(ah)]
+    rows=[];alpha_count=0
+    for y in range(ah):
+        row=bytearray([0])
+        for x in range(fw):
+            local=[spread[yy][xx] for yy in range(max(0,y-2),min(ah,y+3)) for xx in range(max(0,x-2),min(fw,x+3))]
+            a=round(255*feather(x,y)*sum(local)/len(local))
+            alpha_count+=a>80
+            color=[min(255,v+c) for v,c in zip(pixel(frame,x,y),(6,7,10))]
+            row.extend(color+[a])
+        rows.append(bytes(row))
+    assert alpha_count>250,(frame,alpha_count)
+    blob=b'\x89PNG\r\n\x1a\n'+png_chunk(b'IHDR',struct.pack('>IIBBBBB',fw,ah,8,6,0,0,0))+png_chunk(b'IDAT',zlib.compress(b''.join(rows),9))+png_chunk(b'IEND',b'')
+    name=f'r38-reference-hand-{frame}.png';(site/'media'/name).write_bytes(blob)
+    pose_files[name]=sha(site/'media'/name)
+assert len(set(pose_files.values()))==4
+reference_motion=r"""<style id="r38-reference-hand-motion">
+#web-story .r22-page[data-r38-source=reference]{animation-name:r38-reference-cycle!important;animation-duration:6s!important;animation-timing-function:linear!important;transform:none!important;transform-origin:0 0!important}
+@keyframes r38-reference-cycle{0%,10%,55%,100%{opacity:0}12%,52%{opacity:1}}
+#web-story .r22-page[data-r38-source=reference]>g{animation-play-state:inherit}
+#web-story .r22-page .r38-pose{opacity:0;animation-duration:6s;animation-iteration-count:infinite;animation-timing-function:step-end;animation-play-state:inherit;pointer-events:none}
+#web-story .r38-pose[data-pose="1"]{animation-name:r38-pose1}
+#web-story .r38-pose[data-pose="2"]{animation-name:r38-pose2}
+#web-story .r38-pose[data-pose="3"]{animation-name:r38-pose3}
+#web-story .r38-pose[data-pose="4"]{animation-name:r38-pose4}
+@keyframes r38-pose1{0%,22%,100%{opacity:0}12%{opacity:1}}
+@keyframes r38-pose2{0%,34%,100%{opacity:0}22%{opacity:1}}
+@keyframes r38-pose3{0%,45%,100%{opacity:0}34%{opacity:1}}
+@keyframes r38-pose4{0%,53%,100%{opacity:0}45%{opacity:1}}
+@media(prefers-reduced-motion:reduce){#web-story .r22-page[data-r38-source=reference],#web-story .r38-pose{animation:none!important;opacity:0!important}}
+</style><script id="r38-reference-hand-js">
+(()=>{'use strict';const ns='http://www.w3.org/2000/svg',mq=matchMedia('(prefers-reduced-motion: reduce)'),groups=new Set();let raf=0;
+function sync(){raf=0;for(const g of groups){const host=g.closest('.ac-hero,.r20-reading-study');if(!host)continue;const r=host.getBoundingClientRect(),onscreen=r.width>0&&r.height>0&&r.bottom>0&&r.top<innerHeight&&r.left<innerWidth&&r.right>0;const active=onscreen&&!document.hidden&&!mq.matches&&document.documentElement.dataset.aesoapPageActive!=='false'&&(host.classList.contains('ac-hero')?host.dataset.r7Active==='true'&&host.dataset.r8Paused!=='true':host.classList.contains('r20-reading-active'));const previous=g.dataset.r38Playing;if(previous===String(active))continue;g.dataset.r38Playing=String(active);for(const a of g.getAnimations({subtree:true})){if(active){if(a.playState==='paused')a.play()}else a.pause()}}}
+function wake(){if(!raf)raf=requestAnimationFrame(sync)}
+function init(){for(const group of document.querySelectorAll('.r22-page')){if(group.dataset.r38Source==='reference')continue;const layer=document.createElementNS(ns,'g');layer.setAttribute('transform','matrix(2.20935226 -0.00479371 0.00479371 2.20935226 613.45 554.35)');for(let i=1;i<=4;i++){const pose=document.createElementNS(ns,'image');pose.setAttribute('href','media/r38-reference-hand-'+i+'.png');pose.setAttribute('x','0');pose.setAttribute('y','0');pose.setAttribute('width','154');pose.setAttribute('height','104');pose.setAttribute('class','r38-pose');pose.setAttribute('data-pose',String(i));pose.setAttribute('aria-hidden','true');layer.append(pose)}group.replaceChildren(layer);group.dataset.r38Source='reference';groups.add(group);const host=group.closest('.ac-hero,.r20-reading-study');if(host){new MutationObserver(wake).observe(host,{attributes:true,attributeFilter:['class','data-r7-active','data-r8-paused']});if('IntersectionObserver'in window)new IntersectionObserver(wake,{threshold:[0,.02]}).observe(host)}}wake()}
+new MutationObserver(wake).observe(document.documentElement,{attributes:true,attributeFilter:['data-aesoap-page-active']});window.addEventListener('scroll',wake,{passive:true});window.addEventListener('resize',wake,{passive:true});document.addEventListener('visibilitychange',()=>{if(document.hidden){for(const g of groups){g.dataset.r38Playing='false';for(const a of g.getAnimations({subtree:true}))a.pause()}}else wake()});mq.addEventListener?.('change',wake);window.addEventListener('pageshow',wake);if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();window.addEventListener('load',init,{once:true});})();
+</script>"""
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1
+p.write_text(s.replace('</body>',reference_motion+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),reading_reference_revision='r38-reference-hand-pose-visible-six-second-cycle',reading_hand_motion_status='reference GIF hand/book frames composited locally; limited native source resolution, not live-action footage',reading_reference_source_sha256=sha(source),reading_reference_pose_files=pose_files)
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
+assert q.count(anchor)==1
+checks="""   for sel,label in [('#art-catalogue .ac-hero','home'),('.r20-reading-study','library')]:
+    area=page.locator(sel)
+    area.scroll_into_view_if_needed()
+    group=area.locator('.r22-page[data-r38-source=reference]')
+    assert group.count()==1 and group.locator('.r38-pose').count()==4
+    assert group.locator('path').count()==0,'Synthetic paper shape must be replaced'
+    for pose in group.locator('.r38-pose').all():
+     assert pose.evaluate('''async e=>{const i=new Image();i.src=e.getAttribute('href');await i.decode();return i.naturalWidth===154&&i.naturalHeight===104}''')
+    page.wait_for_function("(sel)=>getComputedStyle(document.querySelector(sel+' .r22-page')).animationPlayState==='running'",arg=sel)
+    area.evaluate("e=>{e.__r38Frozen=e.getAnimations({subtree:true}).map(a=>[a,a.playState]);for(const [a] of e.__r38Frozen)a.pause()}")
+    def reference_phase(ms):
+     group.evaluate("(g,t)=>{for(const a of g.getAnimations({subtree:true})){a.pause();a.currentTime=t}}",ms)
+    reference_phase(0)
+    assert group.evaluate("e=>Number(getComputedStyle(e).opacity)")==0
+    box=group.locator('.r38-pose').first.bounding_box()
+    vp=page.viewport_size
+    crop=None
+    if box:
+     x=max(0,box['x']);y=max(0,box['y']);cw=min(vp['width'],box['x']+box['width'])-x;ch=min(vp['height'],box['y']+box['height'])-y
+     if cw>30 and ch>30:crop={'x':x,'y':y,'width':cw,'height':ch}
+    if crop:page.screenshot(path=f'qa-r6-{w}-r38-{label}-rest.png',clip=crop)
+    for phase,active_pose in [(900,'1'),(1600,'2'),(2300,'3'),(2900,'4')]:
+     reference_phase(phase)
+     active=group.locator('.r38-pose').evaluate_all("(nodes)=>nodes.filter(n=>Number(getComputedStyle(n).opacity)>.8).map(n=>n.dataset.pose)")
+     assert active==[active_pose],(w,label,phase,active)
+     if crop:page.screenshot(path=f'qa-r6-{w}-r38-{label}-pose{active_pose}.png',clip=crop)
+    if crop:
+     pa=f'qa-r6-{w}-r38-{label}-rest.png';pb=f'qa-r6-{w}-r38-{label}-pose3.png'
+     values=[subprocess.check_output(['ffmpeg','-v','error','-i',name,'-f','rawvideo','-pix_fmt','rgb24','-']) for name in (pa,pb)]
+     assert len(values[0])==len(values[1])
+     diff=sum(abs(a-b) for a,b in zip(*values))/len(values[0])
+     assert diff>1.0,(w,label,diff)
+     print('R38 actual rendered hand and page region:',w,label,diff,flush=True)
+    reference_phase(0)
+    area.evaluate("e=>{for(const [a,state] of e.__r38Frozen)if(state==='running')a.play();delete e.__r38Frozen}")
+    group.evaluate("g=>{for(const a of g.getAnimations({subtree:true})){a.currentTime=0;a.play()}}")
+    page.wait_for_function("(sel)=>{const g=document.querySelector(sel+' .r22-page');return Number(getComputedStyle(g).opacity)>.9&&Array.from(g.querySelectorAll('.r38-pose')).some(n=>Number(getComputedStyle(n).opacity)>.9)}",arg=sel,timeout=2400)
+    page.screenshot(path=f'qa-r6-{w}-r38-{label}-natural-playback.png')
+   hero.scroll_into_view_if_needed()
+   page.wait_for_function("()=>!document.querySelector('.r20-reading-study').classList.contains('r20-reading-active')")
+   assert page.locator('.r20-reading-study .r38-pose').first.evaluate("e=>getComputedStyle(e).animationPlayState")=='paused'
+   assert page.locator('.r20-reading-study .r38-pose').evaluate_all("(nodes)=>nodes.every(e=>getComputedStyle(e).animationPlayState==='paused')")
+   library_group=page.locator('.r20-reading-study .r22-page[data-r38-source=reference]')
+   assert library_group.evaluate("e=>getComputedStyle(e.firstElementChild).animationPlayState==='paused'")
+   page.wait_for_function("()=>{const e=document.querySelector('.r20-reading-study .r22-page');return e.dataset.r38Playing==='false'&&e.getAnimations({subtree:true}).every(a=>a.playState==='paused')}")
+   frozen=library_group.evaluate("e=>e.getAnimations({subtree:true}).map(a=>Number(a.currentTime))")
+   page.wait_for_timeout(350)
+   assert library_group.evaluate("e=>e.getAnimations({subtree:true}).map(a=>Number(a.currentTime))")==frozen
+   page.locator('.r20-reading-study').scroll_into_view_if_needed()
+   page.wait_for_function("()=>{const e=document.querySelector('.r20-reading-study .r22-page');return e.dataset.r38Playing==='true'&&e.getAnimations({subtree:true}).every(a=>a.playState==='running')}")
+   hero.scroll_into_view_if_needed()
+"""
+q=q.replace(anchor,checks+anchor)
+qa.write_text(q,encoding='utf-8')
+
+
+# Cold-entry acceptance: observe genuinely autonomous animation without
+# changing the timeline, manually seeking, or forcing animation play.
+q=qa.read_text(encoding='utf-8')
+anchor="  browser.close()"
+assert q.count(anchor)==1
+cold_checks="""  for w,h in [(1440,900),(390,844)]:
+   fresh=browser.new_page(viewport={'width':w,'height':h},reduced_motion='no-preference')
+   fresh.goto(base+'?reading-cold=1#ac-home',wait_until='load')
+   fresh.wait_for_function("()=>document.documentElement.dataset.aesoapBoot==='ready'")
+   for sel,label in [('#art-catalogue .ac-hero','home'),('.r20-reading-study','library')]:
+    if label=='library':fresh.locator(sel).scroll_into_view_if_needed()
+    result=fresh.evaluate('''async sel=>{const g=document.querySelector(sel+' .r22-page[data-r38-source=reference]');if(!g)throw Error('missing reference hand');const start=performance.now(),seen=new Set();let first=null,frames=0;while(performance.now()-start<6700){await new Promise(r=>requestAnimationFrame(r));const visible=Number(getComputedStyle(g).opacity)>.85;if(visible){for(const n of g.querySelectorAll('.r38-pose'))if(Number(getComputedStyle(n).opacity)>.85){seen.add(n.dataset.pose);frames++;if(first===null)first=performance.now()-start}}if(seen.size===4)break}return {seen:[...seen],first,frames,active:g.dataset.r38Playing}}''',sel)
+    assert set(result['seen'])=={'1','2','3','4'} and result['first'] is not None and result['first']<4600 and result['frames']>=4 and result['active']=='true',(w,label,result)
+    print('R39 unforced cold-entry four-pose playback:',w,label,result,flush=True)
+    fresh.screenshot(path=f'qa-r6-{w}-r39-{label}-cold-entry.png')
+   fresh.close()
+"""
+q=q.replace(anchor,cold_checks+anchor)
 qa.write_text(q,encoding='utf-8')
