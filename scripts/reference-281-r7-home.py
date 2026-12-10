@@ -2209,3 +2209,51 @@ checks='''   texture=page.locator('#ac-craft .ac-gallery img[src$="v180-texture-
 '''
 q=q.replace(anchor,checks+anchor)
 qa.write_text(q,encoding='utf-8')
+
+
+
+# Visual inspection of the passing native-texture screenshots exposed uneven
+# photo baselines and overlaid captions. Give all three studies a deliberate
+# shared mounting frame with a separate, aligned editorial caption.
+assert sha(p)==m['index_sha256']
+atelier_alignment="""<style id="r36-material-atelier-alignment">
+#web-story #art-catalogue #ac-craft .ac-gallery{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:clamp(10px,1.2vw,20px)!important;align-items:stretch!important}
+#web-story #art-catalogue #ac-craft .ac-gallery a{box-sizing:border-box;display:grid!important;grid-template-rows:clamp(110px,9.5vw,148px) 1fr!important;height:auto!important;min-height:0!important;gap:12px;padding:clamp(10px,1vw,16px)!important;background:#302a20!important;color:#f0e3cb!important;border:1px solid #a38e6e!important;box-shadow:none!important;align-items:center!important;justify-items:center!important}
+#web-story #art-catalogue #ac-craft .ac-gallery a>img{display:block!important;grid-row:1;width:100%!important;height:100%!important;max-height:148px!important;max-width:100%!important;object-fit:contain!important;object-position:center!important;aspect-ratio:auto!important;align-self:center!important;justify-self:center!important;filter:none!important;transform:none!important;margin:0!important}
+#web-story #art-catalogue #ac-craft .ac-gallery a>img[src$="v180-texture-concept.webp"]{width:min(100%,231px)!important;height:auto!important;max-height:100px!important;max-width:231px!important;aspect-ratio:231/100!important}
+#web-story #art-catalogue #ac-craft .ac-gallery a>span:not(.ac-cinema-light){box-sizing:border-box;position:static!important;inset:auto!important;grid-row:2;align-self:stretch!important;justify-self:stretch!important;display:block!important;min-height:62px;padding:12px 0 4px!important;border-top:1px solid #8c795b;background:transparent!important;color:#f0e3cb!important;font:400 clamp(13px,1.1vw,16px)/1.35 Georgia,serif!important;letter-spacing:.025em!important;text-transform:none!important}
+#web-story #art-catalogue #ac-craft .ac-gallery a>span:not(.ac-cinema-light) small{color:#cbbda1!important;font:400 12px/1.4 Georgia,serif!important;margin-top:4px}
+#web-story #art-catalogue #ac-craft .ac-gallery .ac-cinema-light{display:none!important}
+@media(max-width:599px){
+#web-story #art-catalogue #ac-craft .ac-gallery{grid-template-columns:minmax(0,1fr)!important}
+#web-story #art-catalogue #ac-craft .ac-gallery a{grid-template-columns:minmax(0,44%) minmax(0,1fr)!important;grid-template-rows:minmax(112px,auto)!important;gap:12px;padding:10px!important}
+#web-story #art-catalogue #ac-craft .ac-gallery a>img{grid-column:1;grid-row:1;height:112px!important;max-height:112px!important}
+#web-story #art-catalogue #ac-craft .ac-gallery a>img[src$="v180-texture-concept.webp"]{height:auto!important;max-height:100px!important}
+#web-story #art-catalogue #ac-craft .ac-gallery a>span:not(.ac-cinema-light){grid-column:2;grid-row:1;align-self:center!important;min-height:0;border-top:0;border-left:1px solid #8c795b;padding:8px 0 8px 12px!important;font-size:16px!important}
+}
+</style>"""
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1
+p.write_text(s.replace('</body>',atelier_alignment+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),material_atelier_alignment_revision='r36-editorial-mount-candidate')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks='''   gallery=page.locator('#ac-craft .ac-gallery')
+   gallery.scroll_into_view_if_needed()
+   mounts=gallery.locator('a').evaluate_all("""(cards)=>cards.map(c=>{const i=c.querySelector('img'),s=c.querySelector('span:not(.ac-cinema-light)'),r=i.getBoundingClientRect(),t=s.getBoundingClientRect(),b=c.getBoundingClientRect();return {image:[r.left,r.top,r.right,r.bottom],caption:[t.left,t.top,t.right,t.bottom],card:[b.left,b.top,b.right,b.bottom],text:s.textContent.trim(),position:getComputedStyle(s).position,scale:Math.min(r.width/i.naturalWidth,r.height/i.naturalHeight)}})""")
+   assert len(mounts)==3 and all(x['position']=='static' and x['text'] for x in mounts),mounts
+   for mount in mounts:
+    i,t,b=mount['image'],mount['caption'],mount['card']
+    assert i[0]>=b[0]-1 and i[2]<=b[2]+1 and t[0]>=b[0]-1 and t[2]<=b[2]+1 and t[3]<=b[3]+1,mount
+    assert (i[2]<=t[0]+1 if w<600 else i[3]<=t[1]+1),mount
+   assert mounts[2]['scale']<=1.01,mounts
+   if w>=600: assert max(x['caption'][1] for x in mounts)-min(x['caption'][1] for x in mounts)<=2,mounts
+   else: assert all(mounts[j]['card'][3]<=mounts[j+1]['card'][1]+1 for j in range(2)),mounts
+   data['material_atelier_alignment']=mounts
+   gallery.screenshot(path=f'qa-r6-{w}-editorial-material-alignment.png')
+'''
+q=q.replace(anchor,checks+anchor)
+qa.write_text(q,encoding='utf-8')
