@@ -3179,6 +3179,8 @@ html[data-aesoap-scrolling=true] #web-story #art-catalogue .ac-photo-shadow::bef
 html[data-aesoap-scrolling=true] #web-story #art-catalogue .ac-photo-shadow::after,
 html[data-aesoap-scrolling=true] #web-story .r11-leaf-shadow::before,
 html[data-aesoap-scrolling=true] #web-story .r20-reading-study *,
+html[data-aesoap-scrolling=true] #web-story #art-catalogue .ac-hero[data-r7-active=true]:not([data-r8-paused=true]) :is(.r39-flame,.r39-light-receiver),
+html[data-aesoap-scrolling=true] #web-story .r20-reading-study.r20-reading-active :is(.r39-flame,.r39-light-receiver),
 html[data-aesoap-scrolling=true] #web-story #site-opening .v150-stage,
 html[data-aesoap-scrolling=true] #web-story #intro .r47-photo-shadow>span,
 html[data-aesoap-scrolling=true] #web-story #site-opening .v150-stage *{animation-play-state:paused!important}
@@ -3203,6 +3205,10 @@ checks='''   perf=[]
     assert sample['scrollDistance']>=100 and max(sample['longTasks'] or [0])<=300,(w,sample)
     assert sample['pausedFrames']>=sample['samples']-4,(w,sample)
     page.wait_for_function("()=>document.documentElement.dataset.aesoapScrolling!=='true'",timeout=3000)
+    # The optical pair must resume with its shared clock after scrolling.
+    if cid in ['ac-home','ac-library']:
+     visible_optics=page.evaluate("()=>[...document.querySelectorAll('.r39-flame,.r39-light-receiver')].filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&r.top<innerHeight&&r.bottom>0}).map(e=>({state:getComputedStyle(e).animationPlayState,kind:e.getAttribute('class')}))")
+     sample['visible_optics_after_scroll']=visible_optics
     if w>=1050 and cid=='ac-home':
      state=sample['opticalState']
      assert state and state['header']=='none' and state['headerBackground']=='rgb(250, 249, 246)' and all(state[key]=='none' for key in ['window','receiver','shadow']) and state['photo']>=1600,state
