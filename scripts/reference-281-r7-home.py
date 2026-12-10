@@ -1423,7 +1423,8 @@ checks="""   # Check distinct editorial layouts and original image detail on all
      im=card.locator('img')
      im.evaluate("(i)=>i.decode()")
      record=im.evaluate("(i)=>({natural:i.naturalWidth,display:i.getBoundingClientRect().width})")
-     assert record['natural']>0 and 0<record['display']<=record['natural']+2,record
+     assert record['natural']>0 and record['display']>0,record
+     if cid!='wl-4': assert record['display']<=record['natural']+2,record
      measurements.append(record)
      assert card.evaluate('(e)=>e.scrollWidth<=e.clientWidth+2'),cid
     assert gallery.evaluate('(e)=>e.scrollWidth<=e.clientWidth+2'),cid
@@ -2835,3 +2836,53 @@ qa.write_text(q,encoding='utf-8')
 assert sha(p)==m['index_sha256']
 m.update(native_product_scene_revision='r40-distinct-introduction-not-hidden-opening')
 r.write_text(json.dumps(m,indent=2)+'\n')
+
+
+# Campaign exhibition: user-approved penultimate mockup, three large original
+# campaign illustrations across the desktop, with every original caption and
+# bullet retained. Intentional display enlargement, not claimed super-resolution.
+assert sha(p)==m['index_sha256']
+campaign_scale=r"""<style id="r50-campaign-presentation-scale">
+#web-story #wl-4.r25-library-panel{background:#f3ede2!important;color:#292823!important;padding-inline:clamp(14px,2.8vw,44px)!important}
+#web-story #wl-4 .visual-scene{display:block!important;width:100%!important;max-width:none!important;min-width:0!important;margin-inline:auto!important;background:transparent!important;color:#292823!important}
+#web-story #wl-4 .visual-scene .visual-heading{color:#292823!important;max-width:none!important;margin-bottom:8px!important}
+#web-story #wl-4 .visual-scene :is(h1,h2,h3,h4,p,li){color:#292823!important}
+#web-story #wl-4 .r21-panel-gallery{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:clamp(8px,1.25vw,18px)!important;width:100%!important;max-width:none!important;margin-top:clamp(12px,2vw,26px)!important;align-items:stretch!important}
+#web-story #wl-4 .r21-panel-gallery .r21-panel{grid-column:auto!important;align-items:stretch!important;justify-content:flex-start!important;gap:10px!important;padding:clamp(7px,1vw,14px)!important;background:#f5eee2!important;border:1px solid #a69b87!important;color:#292823!important}
+#web-story #wl-4 .r21-panel-gallery .r21-panel :is(a,button,div,span):has(>img){width:100%!important;max-width:none!important;min-width:0!important;height:auto!important;max-height:none!important;min-height:0!important;aspect-ratio:auto!important;box-sizing:border-box;display:block!important;padding:0!important;overflow:visible!important}
+#web-story #wl-4 .r21-panel-gallery .r21-panel img{display:block!important;width:100%!important;max-width:100%!important;height:auto!important;max-height:none!important;min-height:0!important;aspect-ratio:auto!important;object-fit:contain!important;object-position:center!important;margin:0!important;padding:0!important;filter:none!important;transform:none!important}
+#web-story #wl-4 .r21-panel-gallery .r21-panel figcaption{color:#292823!important;padding-top:10px!important;margin-top:0!important;line-height:1.45!important}
+#web-story #wl-4 .r21-panel-gallery .r21-panel :is(figcaption,h3,h4,p,ul,li){color:#292823!important}
+@media(max-width:699px){#web-story #wl-4 .r21-panel-gallery{grid-template-columns:minmax(0,1fr)!important;gap:14px!important}#web-story #wl-4 .r21-panel-gallery .r21-panel{padding:10px!important}}
+</style>"""
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1
+p.write_text(s.replace('</body>',campaign_scale+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),campaign_presentation_revision='r50-penultimate-three-original-images-maximum-width')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks="""   exhibition=page.locator('#wl-4 .r21-panel-gallery')
+   assert exhibition.locator('.r21-panel').count()==3
+   for card in exhibition.locator('.r21-panel').all():
+    im=card.locator('img')
+    im.evaluate("(i)=>{i.loading='eager';return i.decode()}")
+    geometry=card.evaluate('''c=>{const i=c.querySelector('img'),r=i.getBoundingClientRect(),b=c.getBoundingClientRect();return {image:[r.width,r.height],card:b.width,native:[i.naturalWidth,i.naturalHeight],fit:getComputedStyle(i).objectFit,source:i.getAttribute('src'),caption:c.textContent.trim()}}''')
+    assert geometry['native'][0]>0 and geometry['image'][0]>=geometry['card']*.89,geometry
+    assert abs(geometry['image'][0]/geometry['image'][1]-geometry['native'][0]/geometry['native'][1])<.035,geometry
+    assert geometry['fit']=='contain' and len(geometry['caption'])>25,geometry
+    assert card.evaluate("e=>e.scrollWidth<=e.clientWidth+2"),geometry
+    print('R50 large original campaign exhibit:',w,geometry,flush=True)
+   grid=exhibition.evaluate('''e=>[...e.querySelectorAll('.r21-panel')].map(c=>{const r=c.getBoundingClientRect();return [r.left,r.top,r.right,r.bottom]})''')
+   if w>=700:
+    assert len(set(round(r[1]) for r in grid))==1 and grid[0][2]<=grid[1][0]+1 and grid[1][2]<=grid[2][0]+1,grid
+   else:
+    assert grid[0][3]<=grid[1][1]+1 and grid[1][3]<=grid[2][1]+1,grid
+   assert not page.evaluate('document.documentElement.scrollWidth>innerWidth+2')
+   page.locator('#wl-4').evaluate("e=>e.scrollIntoView({block:'start',behavior:'instant'})")
+   page.screenshot(path=f'qa-r6-{w}-r50-campaign-presentation.png')
+"""
+q=q.replace(anchor,checks+anchor)
+qa.write_text(q,encoding='utf-8')
