@@ -3136,3 +3136,39 @@ checks="""   assert page.evaluate("()=>!(/Minji\\\\s+Kim/i.test(document.body.in
 q=q.replace(anchor,checks+anchor)
 compile(q,str(qa),'exec')
 qa.write_text(q,encoding='utf-8')
+
+
+# R53: preserve the intrinsic proportions of every editorial photograph,
+# product, campaign and book image without changing established frame sizes.
+# The decorative botanical background may crop, but must never stretch.
+# Registered homepage photography and SVG optics retain their shared frame.
+assert sha(p)==m['index_sha256']
+image_proportions=r"""<style id="r53-image-proportion">
+body.delivery-v77.web-first:not(.vdeck-on) img:not(.r9-photo){object-fit:contain!important}
+#web-story#web-story#web-story img:not(.r9-photo),#r12-product-dialog#r12-product-dialog img,#aesoap-material-dialog#aesoap-material-dialog img,#r8-bag-dialog#r8-bag-dialog img{object-fit:contain!important}
+#web-story#web-story .r9-photo{object-fit:cover!important}
+#web-story#web-story .r7-frame .ac-concept-scene{object-fit:contain!important;object-position:center!important}
+</style>"""
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1 and 'r53-image-proportion' not in s
+p.write_text(s.replace('</body>',image_proportions+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),image_proportion_revision='r53-intrinsic-ratio-and-visible-image-inventory')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks="""   image_audit=page.evaluate('''async()=>{const visible=e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>0&&r.height>0&&s.visibility!=='hidden'&&s.display!=='none'&&!e.closest('template')},short=u=>u.startsWith('data:')?'inline image':u.split('/').pop(),images=[...document.images].filter(visible);await Promise.all(images.map(async i=>{i.loading='eager';try{await i.decode()}catch(e){}}));const html=images.map(i=>{const s=getComputedStyle(i),w=i.naturalWidth,h=i.naturalHeight,bw=i.clientWidth-parseFloat(s.paddingLeft)-parseFloat(s.paddingRight),bh=i.clientHeight-parseFloat(s.paddingTop)-parseFloat(s.paddingBottom),r=i.getBoundingClientRect(),decor=i.classList.contains('r9-photo'),mat=s.transform==='none'?null:new DOMMatrixReadOnly(s.transform),anisotropy=mat?Math.abs(Math.hypot(mat.a,mat.b)/Math.max(.00001,Math.hypot(mat.c,mat.d))-1):0;return {src:short(i.currentSrc||i.src),chapter:i.closest('section[id],article[id],div[id]')?.id||'',source:[w,h],box:[bw,bh],display:[r.width,r.height],fit:s.objectFit,decorative:decor,anisotropy,loaded:i.complete&&w>0&&h>0,frameRegistered:i.classList.contains('ac-concept-scene'),boxRatioError:w&&h&&bw>0&&bh>0?Math.abs((bw/bh)/(w/h)-1):null}});const svg=[...document.querySelectorAll('#web-story svg image')].filter(visible).map(i=>({src:short(i.getAttribute('href')||i.getAttributeNS('http://www.w3.org/1999/xlink','href')||''),aspect:i.getAttribute('preserveAspectRatio')||'xMidYMid meet',width:i.width.baseVal.value,height:i.height.baseVal.value,chapter:i.closest('section[id]')?.id||''}));return {html,svg}}''')
+   assert len(image_audit['html'])>=20,(w,image_audit)
+   invalid=[i for i in image_audit['html'] if not i['loaded'] or min(i['box'])<=0 or (not i['decorative'] and (i['fit']!='contain' or i['anisotropy']>.035)) or (i['decorative'] and i['fit'] not in ['contain','cover']) or (i['frameRegistered'] and (i['boxRatioError'] is None or i['boxRatioError']>.035))]
+   assert not invalid,(w,'Image distortion or incomplete decode',invalid)
+   data['all_image_proportions']=image_audit
+   print('R53 complete HTML and SVG image proportion inventory:',w,json.dumps(image_audit),flush=True)
+   for cid in ['ac-home','intro','wl-4','wl-7','wl-11']:
+    page.locator('#'+cid).evaluate("e=>e.scrollIntoView({block:'start',behavior:'instant'})")
+    page.screenshot(path=f'qa-r6-{w}-r53-image-proportion-{cid}.png')
+   assert not page.evaluate('document.documentElement.scrollWidth>innerWidth+2')
+"""
+q=q.replace(anchor,checks+anchor)
+compile(q,str(qa),'exec')
+qa.write_text(q,encoding='utf-8')
