@@ -443,7 +443,7 @@ legacy="location.pathname+'?release=281-r1#ac-home'"
 # The first legacy script may use an escaped literal in the Python source,
 # but its emitted HTML contains this exact expression.
 assert s.count(legacy)==2, 'Expected exactly two legacy entry redirects'
-revision='281-r16-entry-candidate'
+revision='281-r19-entry-candidate'
 replacement="(()=>{const u=new URL(location.href);u.searchParams.set('release','"+revision+"');u.hash='ac-home';return u.pathname+u.search+u.hash})()"
 s=s.replace(legacy,replacement)
 # Mark the assembled revision without adding another user-visible heading.
@@ -528,7 +528,7 @@ qa.write_text(q,encoding='utf-8')
 
 # Living botanical scene: correct actual on-screen insect size, animate
 # independent optical layers and add local foliage shadows to every chapter.
-assert m['entry_revision']=='281-r16-entry-candidate' and m['product_detail_revision']=='281-r12-candidate' and sha(p)==m['index_sha256']
+assert m['entry_revision']=='281-r19-entry-candidate' and m['product_detail_revision']=='281-r12-candidate' and sha(p)==m['index_sha256']
 assert (site/'media/v240-dapple-shadow.webp').is_file()
 living = r"""<style id="r11-living-scenes">
 #art-catalogue .r8-scene{--living-butterfly-scale:1.0}
@@ -814,4 +814,82 @@ evidence="""   for chapter in chapters:
    data['visual_review_status']='pending human or actual screenshot review; geometry and asset inventory are not aesthetic approval'
 """
 q=q.replace(anchor,evidence+anchor)
+qa.write_text(q,encoding='utf-8')
+
+
+# R19 reading atmosphere: use registered coordinates from the actual 1672x941
+# photograph. Animate a separate paper surface only; never label this as filmed
+# hand movement. Preserve the photographed reader, face, bottle and backdrop.
+assert sha(p)==m['index_sha256']
+assert m['library_material_revision']=='281-r15-candidate'
+reading=r"""<style id="reference-281-r19-reading">
+#web-story .r19-reader-paper{transform-box:view-box;transform-origin:892px 650px;opacity:0;animation:r19-paper-lift 18s ease-in-out infinite;animation-play-state:paused}
+#web-story .r19-reader-paper path{stroke-width:.65;stroke-linejoin:round}
+#web-story .r19-reading-active .r19-reader-paper{animation-play-state:running}
+@keyframes r19-paper-lift{
+0%,34%,56%,100%{opacity:0;transform:scaleX(.12) rotate(0deg)}
+37%{opacity:.65;transform:scaleX(.68) rotate(-4deg)}
+42%{opacity:.95;transform:scaleX(.08) rotate(-10deg)}
+46%{opacity:.9;transform:scaleX(-.58) rotate(5deg)}
+51%{opacity:.45;transform:scaleX(-.96) rotate(11deg)}
+54%{opacity:0;transform:scaleX(-1) rotate(13deg)}}
+#web-story .r19-reading-glow{mix-blend-mode:screen;opacity:.65;animation:r19-soft-candle 5.7s ease-in-out infinite;animation-play-state:paused}
+#web-story .r19-reading-active .r19-reading-glow{animation-play-state:running}
+@keyframes r19-soft-candle{0%,100%{opacity:.65}17%{opacity:.76}34%{opacity:.58}53%{opacity:.71}73%{opacity:.61}91%{opacity:.69}}
+#web-story #art-catalogue .r8-scene .local-candle{animation:r19-original-candle 5.1s ease-in-out infinite}
+#web-story #art-catalogue .r8-scene .local-candle:nth-child(2){animation-delay:-1.7s;animation-duration:4.3s}
+#web-story #art-catalogue .r8-scene .local-candle:nth-child(3){animation-delay:-2.8s;animation-duration:6.4s}
+@keyframes r19-original-candle{0%,100%{opacity:.72}19%{opacity:.83}35%{opacity:.69}58%{opacity:.79}80%{opacity:.74}}
+#web-story #art-catalogue .r8-scene .local-candle>ellipse:last-child{animation:r19-small-flame 2.3s ease-in-out infinite}
+@keyframes r19-small-flame{0%,100%{opacity:.82;transform:scale(.96,1)}28%{opacity:.96;transform:scale(1.04,1.07) rotate(1deg)}53%{opacity:.85;transform:scale(.98,.95) rotate(-1deg)}78%{opacity:.91;transform:scale(1.02,1.03)}}
+#web-story #art-catalogue #ac-library .r19-reading-study{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,.7fr);align-items:center;gap:clamp(16px,4vw,64px);margin:clamp(16px,2vw,32px) 0 0;padding:clamp(12px,2vw,28px);border-top:1px solid #918365;background:#292d20;color:#f2e5cf;min-width:0}
+#web-story #art-catalogue .r19-reading-study svg{display:block;width:100%;height:auto;aspect-ratio:640/400;border:1px solid #81775f}
+#web-story #art-catalogue .r19-reading-study figcaption{font:400 clamp(19px,2vw,31px)/1.35 Georgia,serif;color:#f2e5cf;max-width:22ch}
+#web-story #art-catalogue .r19-reading-study small{display:block;font:400 12px/1.6 system-ui,sans-serif;margin-top:12px;color:#d4c7aa}
+@media(max-width:599px){#web-story #art-catalogue #ac-library .r19-reading-study{grid-template-columns:minmax(0,1fr);padding:12px;gap:12px}}
+@media(prefers-reduced-motion:reduce){#web-story .r19-reader-paper{animation:none!important;opacity:0!important}#web-story .r19-reading-glow{animation:none!important;opacity:.65!important}}
+</style><script id="reference-281-r19-reading-js">
+(()=>{'use strict';
+const paper='<g class="r19-reader-paper" aria-hidden="true"><path d="M892 650 Q915 632 941 634 L926 643 Q908 649 892 656 Z" fill="#ceb994" stroke="#a28b68"/><path d="M896 649 Q916 637 936 637" fill="none" stroke="#e3d0ae" opacity=".65"/><path d="M899 651 Q917 641 931 640" fill="none" stroke="#847153" opacity=".35"/></g>';
+function init(){
+ const root=document.getElementById('art-catalogue'),hero=root?.querySelector('.ac-hero'),frame=hero?.querySelector('.r7-frame'),scene=frame?.querySelector('.r8-scene'),library=root?.querySelector('#ac-library');
+ if(!hero||!scene||!library||library.querySelector('.r19-reading-study'))return;
+ scene.insertAdjacentHTML('beforeend',paper);
+ const figure=document.createElement('figure');figure.className='r19-reading-study';
+ figure.innerHTML='<svg viewBox="420 430 640 400" role="img" aria-label="A woman quietly reading by a candle; localized decorative page and light motion"><defs><radialGradient id="r19-study-candle"><stop stop-color="#ffd18c" stop-opacity=".27"/><stop offset=".45" stop-color="#eeb970" stop-opacity=".10"/><stop offset="1" stop-color="#eeb970" stop-opacity="0"/></radialGradient></defs><image href="media/home-reading-plate-r7.webp" width="1672" height="941"/><ellipse class="r19-reading-glow" cx="474" cy="753" rx="46" ry="55" fill="url(#r19-study-candle)" aria-hidden="true"/>'+paper+'</svg><figcaption>A quiet moment for herself.<small>Reading by candlelight, in a space designed for everyday rituals.</small></figcaption>';
+ library.append(figure);
+ const mq=matchMedia('(prefers-reduced-motion: reduce)'),visible=new Set(),targets=[hero,figure];
+ const sync=()=>targets.forEach(e=>e.classList.toggle('r19-reading-active',visible.has(e)&&!document.hidden&&!mq.matches&&hero.dataset.r8Paused!=='true'));
+ const obs='IntersectionObserver'in window?new IntersectionObserver(entries=>{for(const x of entries){if(x.isIntersecting)visible.add(x.target);else visible.delete(x.target)}sync()},{threshold:.02}):null;
+ targets.forEach(e=>obs?obs.observe(e):visible.add(e));document.addEventListener('visibilitychange',sync);mq.addEventListener?.('change',sync);new MutationObserver(sync).observe(hero,{attributes:true,attributeFilter:['data-r8-paused']});sync();
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();
+</script>"""
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1 and 'reference-281-r19-reading' not in s
+p.write_text(s.replace('</body>',reading+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),reading_motion_revision='281-r19-candidate',reading_motion_type='decorative photograph-registered paper and candle layers; not live hand footage')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
+assert q.count(anchor)==1
+checks="""   for container,label in [(hero,'home'),(page.locator('.r19-reading-study'),'library')]:
+    container.scroll_into_view_if_needed()
+    page.wait_for_function("(selector)=>document.querySelector(selector).classList.contains('r19-reading-active')",arg='#art-catalogue .ac-hero' if label=='home' else '.r19-reading-study')
+    paper=container.locator('.r19-reader-paper')
+    assert paper.count()==1
+    state=paper.evaluate('''(e)=>{const a=e.getAnimations()[0];a.pause();a.currentTime=7200;const first={opacity:getComputedStyle(e).opacity,transform:getComputedStyle(e).transform};a.currentTime=8460;const second={opacity:getComputedStyle(e).opacity,transform:getComputedStyle(e).transform};return {first,second}}''')
+    assert float(state['first']['opacity'])>0.3 and float(state['second']['opacity'])>0.3 and state['first']['transform']!=state['second']['transform'],state
+    page.screenshot(path=f'qa-r6-{w}-r19-{label}-reading.png')
+    paper.evaluate('(e)=>e.getAnimations()[0].play()')
+   assert hero.locator('.local-candle').count()==3
+   assert hero.locator('.local-candle').first.evaluate("(e)=>getComputedStyle(e).animationName")=='r19-original-candle'
+   glow=page.locator('.r19-reading-study .r19-reading-glow')
+   values=glow.evaluate('''(e)=>{const a=e.getAnimations()[0];a.pause();a.currentTime=0;const x=getComputedStyle(e).opacity;a.currentTime=1000;const y=getComputedStyle(e).opacity;a.play();return [x,y]}''')
+   assert values[0]!=values[1],values
+   hero.scroll_into_view_if_needed()
+"""
+q=q.replace(anchor,checks+anchor)
 qa.write_text(q,encoding='utf-8')
