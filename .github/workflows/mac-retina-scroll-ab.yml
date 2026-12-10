@@ -1,0 +1,44 @@
+name: Mac Retina scroll performance A-B
+on:
+  push:
+    branches: [qa/mac-retina-scroll-ab-20261210]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: mac-retina-scroll-ab
+  cancel-in-progress: false
+jobs:
+  audit:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, macos-15-intel]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 25
+    env:
+      SCROLL_LAB_PLATFORM: mac
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m py_compile scripts/audit-live-scroll-input.py
+      - run: python -m pip install playwright==1.56.0
+      - run: python -m playwright install chromium webkit
+      - name: Compare identical live release on Retina 2x
+        run: |
+          set +e
+          SCROLL_LAB_VARIANT=baseline python scripts/audit-live-scroll-input.py
+          baseline_status=$?
+          SCROLL_LAB_VARIANT=candidate python scripts/audit-live-scroll-input.py
+          candidate_status=$?
+          echo "Baseline: $baseline_status; candidate: $candidate_status"
+          exit "$candidate_status"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mac-retina-scroll-${{ matrix.runner }}
+          path: scroll-evidence/
+          retention-days: 7
+          if-no-files-found: warn
