@@ -3528,3 +3528,36 @@ compile(q,str(qa),'exec')
 qa.write_text(q,encoding='utf-8')
 
 
+
+
+# R68: remove the obsolete 2px reading-progress rail seen underneath the
+# single-row header in the native Safari screenshot. Retain its DOM node
+# because the legacy scroll controller still updates its child width.
+assert sha(p)==m['index_sha256']
+s=p.read_text(encoding='utf-8')
+assert 'web-reading-progress' in s and 'r38-single-row-header' in s
+clean_rail=r"""<style id="r68-single-header-clean-rail">
+html body.web-first:not(.vdeck-on)>header .web-reading-progress{display:none!important;visibility:hidden!important;height:0!important;pointer-events:none!important}
+</style>"""
+assert s.count('</body>')==1
+p.write_text(s.replace('</body>',clean_rail+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),header_rail_revision='r68-hide-obsolete-reading-progress')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks="""   rail=page.locator('body>header .web-reading-progress')
+   assert rail.count()==1 and not rail.is_visible()
+   for cid in ['ac-home','intro','wl-4','wl-7']:
+    page.locator('#'+cid).evaluate("e=>e.scrollIntoView({block:'start',behavior:'instant'})")
+    page.evaluate("()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))")
+    page.wait_for_function("()=>document.documentElement.dataset.aesoapScrolling!=='true'",timeout=5000)
+    state=page.evaluate('''()=>{const h=document.querySelector('body>header'),p=h.querySelector('.web-reading-progress'),r=h.getBoundingClientRect();return {display:getComputedStyle(p).display,railHeight:p.getBoundingClientRect().height,headerHeight:r.height,top:r.top,controls:h.querySelectorAll('.r22-global-tools .r22-control').length,nav:document.querySelectorAll('.r38-chapter-nav a').length,overflow:document.documentElement.scrollWidth>innerWidth+2}}''')
+    assert state['display']=='none' and state['railHeight']==0 and 44<=state['headerHeight']<=77 and abs(state['top'])<=2 and state['controls']==3 and state['nav']==7 and not state['overflow'],(w,cid,state)
+    page.screenshot(path=f'qa-r6-{w}-r68-clean-header-{cid}.png')
+   print('R68 one row without obsolete progress rail:',w,state,flush=True)
+"""
+q=q.replace(anchor,checks+anchor)
+compile(q,str(qa),'exec')
+qa.write_text(q,encoding='utf-8')
