@@ -3527,4 +3527,117 @@ q=q.replace(anchor,checks+anchor)
 compile(q,str(qa),'exec')
 qa.write_text(q,encoding='utf-8')
 
+# R58 candidate: independent original-photo detail control; keep existing
+# campaign navigation links and do not modify the image source or film.
+assert sha(p)==m['index_sha256']
+campaign_detail=r"""<style id="r58-campaign-detail-style">
+#web-story :is(#wl-4,#wl-7) .r21-panel .r58-photo-detail:not(.library-zoom){align-self:flex-start;display:inline-flex;align-items:center;justify-content:center;min-height:44px;max-width:100%;margin:0;border:0;border-bottom:1px solid #b7ad9e;padding:5px 2px;background:transparent;color:#423d34;font:500 13px/1.4 system-ui,sans-serif;cursor:zoom-in;text-align:left}
+#web-story :is(#wl-4,#wl-7) .r58-photo-detail:focus-visible,#r58-campaign-detail button:focus-visible{outline:2px solid #665947;outline-offset:3px}
+#r58-campaign-detail{box-sizing:border-box;width:min(92vw,1080px);max-width:92vw;max-height:90vh;max-height:90dvh;overflow:auto;margin:auto;padding:clamp(14px,2.5vw,26px);background:#faf9f6;color:#292823;border:1px solid #c8c1b5;border-radius:2px}
+#r58-campaign-detail::backdrop{background:rgba(41,40,35,.62)}
+#r58-campaign-detail .r58-detail-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px}
+#r58-campaign-detail h2{font:500 clamp(18px,3vw,25px)/1.3 Georgia,serif;margin:0;color:#292823;overflow-wrap:anywhere}
+#r58-campaign-detail button{flex:none;min-height:44px;min-width:44px;padding:6px 12px;background:#fff;color:#292823;border:1px solid #c8c1b5;cursor:pointer}
+#r58-campaign-detail img{display:block;width:auto;height:auto;max-width:100%;max-height:65vh;max-height:65dvh;object-fit:contain;object-position:center;margin:0 auto;transform:none}
+#r58-campaign-detail p{margin:12px 0 0;font:400 13px/1.5 system-ui,sans-serif;color:#4b463d;overflow-wrap:anywhere}
+</style><script id="r58-campaign-detail-js">
+(()=>{'use strict';
+function init(){
+ const host=document.querySelector('#web-story');if(!host)return;
+ if(document.getElementById('r58-campaign-detail'))return;
+ const dialog=document.createElement('dialog');dialog.id='r58-campaign-detail';dialog.setAttribute('aria-labelledby','r58-detail-title');
+ dialog.innerHTML='<div class="r58-detail-top"><h2 id="r58-detail-title">Campaign image</h2><button type="button" autofocus>Close</button></div><img alt=""><p class="r58-detail-caption"></p>';
+ document.body.append(dialog);
+ const photo=dialog.querySelector('img'),close=dialog.querySelector('button'),caption=dialog.querySelector('p');
+ let last=null;
+ function show(im,button,figure){last=button;photo.src=im.currentSrc||im.src;photo.alt=im.alt||'Campaign image';caption.textContent=figure.querySelector('figcaption')?.textContent.trim()||im.alt||'';if(!dialog.open)dialog.showModal();close.focus()}
+ close.addEventListener('click',()=>dialog.close());
+ dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()}});
+ dialog.addEventListener('close',()=>{photo.removeAttribute('src');photo.alt='';caption.textContent='';last?.focus();last=null});
+ function attach(){
+  const figures=host.querySelectorAll(':is(#wl-4,#wl-7) .r21-panel-gallery .r21-panel');
+  figures.forEach((figure,index)=>{const im=figure.querySelector('img');if(!im||figure.querySelector('.r58-photo-detail'))return;const legacy=im.closest('button.library-zoom');if(figure.closest('#wl-4')&&!legacy)return;const button=legacy||document.createElement('button');button.type='button';button.classList.add('r58-photo-detail');if(!legacy){button.textContent='View original image';figure.append(button)}button.setAttribute('aria-label','View original image: '+(im.alt||'Campaign '+(index+1)));button.onclick=()=>show(im,button,figure)});
+  return figures.length===6&&host.querySelectorAll('.r58-photo-detail').length===6
+ }
+ if(!attach()){const observer=new MutationObserver(()=>{if(attach())observer.disconnect()});observer.observe(host,{childList:true,subtree:true});window.addEventListener('load',()=>{if(attach())observer.disconnect()},{once:true})}
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init()
+})();
+</script>"""
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1 and 'r58-campaign-detail-style' not in s
+p.write_text(s.replace('</body>',campaign_detail+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),campaign_detail_revision='r58-original-image-dialog')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks="""   # Exercise all six original-image controls at every configured width.
+   detail_dialog=page.locator('#r58-campaign-detail')
+   detail_results=[]
+   for section in ['wl-4','wl-7']:
+    gallery=page.locator('#'+section+' .r21-panel-gallery')
+    assert gallery.locator('.r58-photo-detail').count()==3,(w,section)
+    if section=='wl-4': assert gallery.locator('button.library-zoom.r58-photo-detail').count()==3 and gallery.locator('button:not(.r58-photo-detail)').count()==0,(w,section,'duplicate image controls')
+    for figure in gallery.locator('.r21-panel').all():
+     button=figure.locator('.r58-photo-detail')
+     source=figure.locator('img')
+     source.evaluate("i=>{i.loading='eager';return i.decode()}")
+     expected=source.evaluate("i=>i.currentSrc||i.src")
+     button.click()
+     assert detail_dialog.is_visible() and detail_dialog.evaluate("d=>d.open")
+     image=detail_dialog.locator('img')
+     assert image.evaluate("i=>i.decode().then(()=>i.currentSrc||i.src)")==expected
+     assert image.evaluate("i=>i.naturalWidth>0&&i.naturalHeight>0&&getComputedStyle(i).objectFit==='contain'")
+     assert detail_dialog.locator('button').evaluate("e=>document.activeElement===e")
+     assert detail_dialog.evaluate("e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=innerHeight+1}")
+     if not detail_results: page.screenshot(path=f'qa-r6-{w}-r58-campaign-detail.png')
+     detail_dialog.locator('button').click()
+     assert not detail_dialog.is_visible()
+     assert button.evaluate("e=>new Promise(resolve=>requestAnimationFrame(()=>resolve(document.activeElement===e)))")
+     button.press('Enter')
+     assert detail_dialog.is_visible()
+     page.keyboard.press('Escape')
+     assert not detail_dialog.is_visible()
+     assert button.evaluate("e=>new Promise(resolve=>requestAnimationFrame(()=>resolve(document.activeElement===e)))")
+     detail_results.append({'section':section,'source':expected,'pointer':True,'keyboard':True,'escape':True,'focus_restored':True})
+   assert len(detail_results)==6
+   data['campaign_detail_interactions']=detail_results
+"""
+q=q.replace(anchor,checks+anchor)
+compile(q,str(qa),'exec')
+qa.write_text(q,encoding='utf-8')
 
+
+# R72: measured R71 desktop intro care image was 207x194 rendered in a
+# 296x181 cover box. Keep the grid geometry but render the whole source
+# without interpolation above native CSS size. No source or film changes.
+assert sha(p)==m['index_sha256']
+intro_native=r"""<style id="r72-intro-native-care">
+#web-story #intro img[src$="v24-care.jpg"]{object-fit:scale-down!important;object-position:center!important;filter:none!important;transform:none!important;scale:none!important;background:#f7f5f0!important}
+</style>"""
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1 and 'r72-intro-native-care' not in s
+p.write_text(s.replace('</body>',intro_native+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),intro_care_photo_revision='r72-original-native-scale-down')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks="""   intro_care=page.locator('#intro img[src$="v24-care.jpg"]:visible')
+   if w>=1050: assert intro_care.count()>=1,(w,'missing original intro care image')
+   for original in intro_care.all():
+    original.evaluate("async i=>{i.loading='eager';await i.decode()}")
+    actual=original.evaluate('''i=>{const s=getComputedStyle(i),r=i.getBoundingClientRect(),k=Math.min(1,i.clientWidth/i.naturalWidth,i.clientHeight/i.naturalHeight);return {native:[i.naturalWidth,i.naturalHeight],box:[r.width,r.height],fit:s.objectFit,rendered:[i.naturalWidth*k,i.naturalHeight*k],transform:s.transform}}''')
+    assert actual['native']==[207,194] and actual['fit']=='scale-down' and actual['transform']=='none',actual
+    assert min(actual['rendered'])>0 and actual['rendered'][0]<=207 and actual['rendered'][1]<=194,actual
+    print('R72 original intro image without crop or enlargement:',w,json.dumps(actual),flush=True)
+   if intro_care.count():
+    intro_care.first.scroll_into_view_if_needed()
+    page.screenshot(path=f'qa-r6-{w}-r72-intro-native-care.png')
+"""
+q=q.replace(anchor,checks+anchor)
+compile(q,str(qa),'exec')
+qa.write_text(q,encoding='utf-8')
