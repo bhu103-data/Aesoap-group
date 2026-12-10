@@ -93,7 +93,7 @@ light('Window sunlight',(3.5,-2.5,5),460,(1,.79,.53),2.0)
 light('Soft room bounce',(-3,-1,3),85,(.8,.88,1),4)
 light('Warm rim',(1.5,3.5,3),140,(1,.67,.34),2.2)
 scene=bpy.context.scene;scene.world.color=(.16,.16,.16)
-scene.render.engine='CYCLES';scene.cycles.samples=24;scene.cycles.use_denoising=True
+scene.render.engine='CYCLES';scene.cycles.samples=96;scene.cycles.use_denoising=False # CPU runner Blender lacks OpenImageDenoiser
 scene.render.resolution_x=1200;scene.render.resolution_y=800;scene.render.resolution_percentage=100
 scene.render.image_settings.file_format='PNG'
 scene.view_settings.view_transform='AgX' if 'AgX' in [i.name for i in scene.view_settings.bl_rna.properties['view_transform'].enum_items] else 'Filmic'
