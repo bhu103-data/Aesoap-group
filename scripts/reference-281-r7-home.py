@@ -2236,3 +2236,40 @@ checks='''   intro=page.locator('#intro .ritual-craft-grid')
 '''
 q=q.replace(anchor,checks+anchor)
 qa.write_text(q,encoding='utf-8')
+
+
+
+# R37: desktop editorial canvas and chapter-heading clearance.
+# Retain all source images inside their editorial panels; retire only the
+# repeated decorative photographic backgrounds on the three affected chapters.
+assert sha(p)==m['index_sha256']
+desktop_editorial=r"""<style id="r37-desktop-editorial-anchors">
+@media(min-width:1050px){
+#web-story :is(#wl-4,#wl-5,#wl-7).r25-library-panel{background-image:none!important;background-color:#292f22!important;isolation:isolate}
+#web-story :is(#wl-4,#wl-5,#wl-7).r25-library-panel::before,#web-story :is(#wl-4,#wl-5,#wl-7).r25-library-panel::after{background-image:none!important;animation:none!important}
+#web-story :is(#wl-4,#wl-5,#wl-7).r25-library-panel :is(.visual-scene,.atelier-campaign){background-image:none!important;background-color:transparent!important}
+#web-story :is(#wl-4,#wl-5,#wl-7).r25-library-panel :is(.visual-scene,.atelier-campaign)::before,#web-story :is(#wl-4,#wl-5,#wl-7).r25-library-panel :is(.visual-scene,.atelier-campaign)::after{background-image:none!important;animation:none!important}
+#web-story :is(#wl-4,#wl-5,#wl-7).r25-library-panel .visual-heading{color:#f3e6cf!important}
+}
+html:has(body.delivery-v77.web-first:not(.vdeck-on)){scroll-padding-top:var(--r22-header-height,144px)!important}
+#web-story :is(section[id^="wl-"],#ac-library){scroll-margin-top:8px!important}
+</style>"""
+s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
+p.write_text(s.replace('</body>',desktop_editorial+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),desktop_editorial_anchors_revision='281-r37-candidate')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks="""   if w>=1050:
+    for cid,count in [('wl-4',3),('wl-5',2),('wl-7',3)]:
+     section=page.locator('#'+cid)
+     section.evaluate("(e)=>e.scrollIntoView({block:'start',behavior:'instant'})")
+     page.wait_for_function('''(id)=>{const e=document.getElementById(id),h=document.querySelector('body > header'),t=e.querySelector('.visual-heading,h2,h3');if(!t)return false;const r=t.getBoundingClientRect(),b=h.getBoundingClientRect().bottom;return r.top>=b-1&&r.top<innerHeight&&r.bottom<=innerHeight+1}''',arg=cid)
+     assert section.locator('.r21-panel').count()==count
+     assert section.evaluate("e=>getComputedStyle(e).backgroundImage==='none'&&getComputedStyle(e,'::before').backgroundImage==='none'&&getComputedStyle(e,'::after').backgroundImage==='none'")
+     page.screenshot(path=f'qa-r6-{w}-r37-{cid}-heading.png')
+"""
+q=q.replace(anchor,checks+anchor)
+qa.write_text(q,encoding='utf-8')
