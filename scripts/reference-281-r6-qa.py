@@ -1,0 +1,45 @@
+import functools, http.server, threading, json, sys
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+site=Path('site').resolve()
+class Handler(http.server.SimpleHTTPRequestHandler):
+ def __init__(self,*args,**kw): super().__init__(*args,directory=str(site),**kw)
+ def log_message(self,*args): pass
+server=http.server.ThreadingHTTPServer(('127.0.0.1',0),Handler)
+threading.Thread(target=server.serve_forever,daemon=True).start()
+base=f'http://127.0.0.1:{server.server_port}/'
+out=[]
+try:
+ with sync_playwright() as pw:
+  browser=pw.chromium.launch()
+  for w,h in [(1440,900),(768,1024),(390,844)]:
+   page=browser.new_page(viewport={'width':w,'height':h})
+   errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+   page.goto(base+'?release=281-r6#intro',wait_until='load')
+   page.wait_for_selector('#art-catalogue .ac-photo-shadow',state='attached')
+   page.wait_for_timeout(1500)
+   data=page.evaluate("""()=>{const r=document.getElementById('art-catalogue'),i=r.querySelector('.ac-concept-scene');return {title:r.querySelector('#ac-library h2').textContent,products:r.querySelectorAll('.ac-exhibition .ac-product').length,duplicates:document.querySelectorAll('#compare .vd-products').length,canvas:r.querySelectorAll('.ac-relight-canvas').length,photo:i.naturalWidth>0&&getComputedStyle(i).visibility==='visible',overflow:document.documentElement.scrollWidth>innerWidth+2,broken:[...document.images].filter(i=>i.complete&&!i.naturalWidth&&i.src&&i.getBoundingClientRect().width>0).length,templates:document.querySelectorAll('template[id^=wl-original]').length}}""")
+   assert data['title']=='A Library for Women' and data['products']==5 and data['duplicates']==0 and data['canvas']==0 and data['photo'] and not data['overflow'] and not data['broken'] and data['templates']==11,data
+   page.locator('#ac-compare button[data-ac-mode=unit]').click()
+   assert page.locator('#ac-compare .ac-price').first.inner_text()=='$0.58'
+   page.locator('#ac-compare button[data-ac-mode=shelf]').click()
+   page.locator('#parody').scroll_into_view_if_needed()
+   v=page.locator('#parody .vd-film video').first
+   v.evaluate("(v)=>{v.preload='metadata';if(v.readyState===0)v.load()}")
+   page.wait_for_function("()=>{const v=document.querySelector('#parody .vd-film video');return v&&Number.isFinite(v.duration)&&v.readyState>=1}",timeout=15000)
+   assert abs(v.evaluate('(v)=>v.duration')-48.55)<.1
+   assert v.evaluate("(v)=>v.videoWidth===1920&&v.videoHeight===1080")
+   assert v.evaluate("(v)=>v.querySelector('track')!==null")
+   page.evaluate("window.scrollTo(0,0)")
+   page.wait_for_timeout(300)
+   page.screenshot(path=f'qa-r6-{w}.png')
+   page.emulate_media(reduced_motion='reduce')
+   page.wait_for_timeout(200)
+   assert page.locator('.ac-photo-shadow').evaluate("(e)=>getComputedStyle(e).display==='none'")
+   assert not errors,errors
+   out.append({'width':w,**data,'movie_duration':48.55,'errors':errors})
+   page.close()
+  browser.close()
+finally:server.shutdown()
+print(json.dumps(out,indent=2))
+Path('qa-r6.json').write_text(json.dumps(out,indent=2))
