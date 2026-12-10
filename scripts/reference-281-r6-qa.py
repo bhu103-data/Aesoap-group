@@ -5,6 +5,43 @@ site=Path('site').resolve()
 class Handler(http.server.SimpleHTTPRequestHandler):
  def __init__(self,*args,**kw): super().__init__(*args,directory=str(site),**kw)
  def log_message(self,*args): pass
+ def send_head(self):
+  # Chromium seeks within MP4 using HTTP byte ranges. SimpleHTTPRequestHandler
+  # ignores Range; implement single ranges for local static QA, not production.
+  self._remaining=None
+  path=Path(self.translate_path(self.path))
+  header=self.headers.get('Range')
+  if not header or not path.is_file():
+   return super().send_head()
+  import re
+  size=path.stat().st_size
+  match=re.fullmatch(r'bytes=(\d*)-(\d*)',header)
+  if not match or not size or not any(match.groups()):
+   self.send_response(416);self.send_header('Content-Range',f'bytes */{size}');self.end_headers();return None
+  first,last=match.groups()
+  if first:
+   start=int(first);end=min(int(last),size-1) if last else size-1
+  else:
+   start=max(0,size-int(last));end=size-1
+  if start>=size or end<start:
+   self.send_response(416);self.send_header('Content-Range',f'bytes */{size}');self.end_headers();return None
+  f=path.open('rb');f.seek(start);self._remaining=end-start+1
+  self.send_response(206)
+  self.send_header('Content-Type',self.guess_type(str(path)))
+  self.send_header('Accept-Ranges','bytes')
+  self.send_header('Content-Range',f'bytes {start}-{end}/{size}')
+  self.send_header('Content-Length',str(self._remaining))
+  self.end_headers();return f
+ def copyfile(self,source,output):
+  try:
+   if self._remaining is None:return super().copyfile(source,output)
+   while self._remaining:
+    chunk=source.read(min(self._remaining,65536))
+    if not chunk:break
+    output.write(chunk);self._remaining-=len(chunk)
+  except (BrokenPipeError,ConnectionResetError):
+   # Media clients legitimately abort a request after receiving enough bytes.
+   pass
 server=http.server.ThreadingHTTPServer(('127.0.0.1',0),Handler)
 threading.Thread(target=server.serve_forever,daemon=True).start()
 base=f'http://127.0.0.1:{server.server_port}/'
@@ -23,10 +60,15 @@ try:
    page.locator('#ac-compare button[data-ac-mode=unit]').click()
    assert page.locator('#ac-compare .ac-price').first.inner_text()=='$0.58'
    page.locator('#ac-compare button[data-ac-mode=shelf]').click()
+   page.screenshot(path=f'qa-r6-{w}-before-film.png')
    page.locator('#parody').scroll_into_view_if_needed()
    v=page.locator('#parody .vd-film video').first
    v.evaluate("(v)=>{v.preload='metadata';if(v.readyState===0)v.load()}")
-   page.wait_for_function("()=>{const v=document.querySelector('#parody .vd-film video');return v&&Number.isFinite(v.duration)&&v.readyState>=1}",timeout=15000)
+   try:
+    page.wait_for_function("()=>{const v=document.querySelector('#parody .vd-film video');return v&&Number.isFinite(v.duration)&&v.readyState>=1}",timeout=30000)
+   except Exception:
+    print('Media diagnostics:',v.evaluate("(v)=>({src:v.currentSrc,networkState:v.networkState,readyState:v.readyState,error:v.error&&{code:v.error.code,message:v.error.message},h264:v.canPlayType('video/mp4; codecs=avc1.640028')})"),flush=True)
+    raise
    assert abs(v.evaluate('(v)=>v.duration')-48.55)<.1
    assert v.evaluate("(v)=>v.videoWidth===1920&&v.videoHeight===1080")
    assert v.evaluate("(v)=>v.querySelector('track')!==null")
