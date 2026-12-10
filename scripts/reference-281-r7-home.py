@@ -2401,7 +2401,7 @@ s=p.read_text(encoding='utf-8')
 assert s.count('</body>')==1
 p.write_text(s.replace('</body>',reference_motion+'</body>'),encoding='utf-8')
 assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
-m.update(index_sha256=sha(p),reading_reference_revision='r38-reference-hand-pose-visible-six-second-cycle',reading_hand_motion_status='reference GIF hand/book frames composited locally; limited native source resolution, not live-action footage',reading_reference_source_sha256=sha(source),reading_reference_pose_files=pose_files)
+m.update(index_sha256=sha(p),reading_reference_revision='r48-original-reference-poses-no-ghost-interpolation',reading_hand_motion_status='reference GIF hand/book frames composited locally; limited native source resolution, not live-action footage',reading_reference_source_sha256=sha(source),reading_reference_pose_files=pose_files)
 r.write_text(json.dumps(m,indent=2)+'\n')
 q=qa.read_text(encoding='utf-8')
 anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
