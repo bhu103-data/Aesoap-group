@@ -1979,3 +1979,46 @@ checks="""   library=page.locator('#ac-library')
 """
 q=q.replace(anchor,checks+anchor)
 qa.write_text(q,encoding='utf-8')
+
+
+# Preserve direct links to individual slides, but every chapter-entry CTA
+# and the film-to-library transition must begin with Minji's brand section.
+assert sha(p)==m['index_sha256'] and m['classroom_presentation_revision']=='minji-brand-before-library-both-modes'
+s=p.read_text(encoding='utf-8')
+old="const next=mk('a','','Continue to the Women’s Library →');next.href='#wl-1';"
+new="const next=mk('a','','Continue to the Women’s Library →');next.href='#wl-2';"
+assert s.count(old)==1
+s=s.replace(old,new)
+old="document.getElementById('wl-1')?.scrollIntoView({block:'start',behavior:'instant'});try{history.replaceState(null,'','#wl-1')}"
+new="document.getElementById('wl-2')?.scrollIntoView({block:'start',behavior:'instant'});try{history.replaceState(history.state,'','#wl-2')}"
+assert s.count(old)==1
+s=s.replace(old,new)
+# Reconcile the catalogue CTA in the original HTML string. Its original
+# link remains a native hash link, not a fabricated slide or extra section.
+old='href="#wl-1">Explore the library <span>→</span>'
+assert s.count(old)==1
+s=s.replace(old,'href="#wl-2">Explore the library <span>→</span>')
+# The existing responsive header's active-section label map needs the same
+# target as its updated link, not the legacy slide ID.
+s=s.replace("'#wl-1':'Library'","'#wl-2':'Library'")
+p.write_text(s,encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),classroom_navigation_revision='brand-first-all-chapter-entry-ctas')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+gate="""   # Test the actual film bridge click and chapter destination, not just href.
+   film_bridge=page.get_by_role('link',name='Continue to the Women’s Library →',exact=True)
+   assert film_bridge.count()==1
+   assert film_bridge.get_attribute('href')=='#wl-2'
+   film_bridge.scroll_into_view_if_needed()
+   film_bridge.click()
+   page.wait_for_function("()=>location.hash==='#wl-2'")
+   assert page.evaluate("()=>{const e=document.getElementById('wl-2'),r=e.getBoundingClientRect();return r.top<innerHeight&&r.bottom>0}")
+   assert page.locator('#ac-library a[href="#wl-2"]').count()>=1
+   assert page.evaluate("()=>document.getElementById('wl-2').nextElementSibling===document.getElementById('wl-1')")
+   data['classroom_film_bridge']='wl-2'
+"""
+q=q.replace(anchor,gate+anchor)
+qa.write_text(q,encoding='utf-8')
