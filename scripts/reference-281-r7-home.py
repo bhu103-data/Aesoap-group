@@ -2852,7 +2852,9 @@ campaign_scale=r"""<style id="r50-campaign-presentation-scale">
 #web-story #wl-4 .r21-panel-gallery{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:clamp(8px,1.25vw,18px)!important;width:100%!important;max-width:none!important;margin-top:clamp(12px,2vw,26px)!important;align-items:stretch!important}
 #web-story #wl-4 .r21-panel-gallery .r21-panel{grid-column:auto!important;align-items:stretch!important;justify-content:flex-start!important;gap:10px!important;padding:clamp(7px,1vw,14px)!important;background:#fff!important;border:1px solid #c8c1b5!important;color:#292823!important}
 #web-story #wl-4 .r21-panel-gallery .r21-panel :is(a,button,div,span):has(>img){width:100%!important;max-width:none!important;min-width:0!important;height:auto!important;max-height:none!important;min-height:0!important;aspect-ratio:auto!important;box-sizing:border-box;display:block!important;padding:0!important;overflow:visible!important}
-#web-story #wl-4 .r21-panel-gallery .r21-panel img{display:block!important;width:100%!important;max-width:100%!important;height:auto!important;max-height:none!important;min-height:0!important;aspect-ratio:auto!important;object-fit:contain!important;object-position:center!important;margin:0!important;padding:0!important;filter:none!important;transform:none!important}
+#web-story #wl-4 .r21-panel-gallery .r21-panel :is(a,button,div,span):has(>img){height:clamp(170px,23vw,330px)!important;display:flex!important;align-items:center!important;justify-content:center!important;background:#f7f5f0!important}
+#web-story #wl-4 .r21-panel-gallery .r21-panel img{display:block!important;width:100%!important;max-width:100%!important;height:100%!important;max-height:100%!important;min-height:0!important;aspect-ratio:auto!important;object-fit:contain!important;object-position:center!important;margin:0!important;padding:0!important;filter:none!important;transform:none!important;image-rendering:auto!important}
+@media(max-width:699px){#web-story #wl-4 .r21-panel-gallery .r21-panel :is(a,button,div,span):has(>img){height:auto!important;min-height:0!important}#web-story #wl-4 .r21-panel-gallery .r21-panel img{height:auto!important;width:auto!important;max-width:100%!important;max-height:450px!important;margin-inline:auto!important}}
 #web-story #wl-4 .r21-panel-gallery .r21-panel figcaption{color:#292823!important;padding-top:10px!important;margin-top:0!important;line-height:1.45!important}
 #web-story #wl-4 .r21-panel-gallery .r21-panel :is(figcaption,figcaption *,h3,h4,p,ul,li){color:#292823!important;text-shadow:none!important;opacity:1!important;border-top-color:#c8c1b5!important}
 @media(max-width:699px){#web-story #wl-4 .r21-panel-gallery{grid-template-columns:minmax(0,1fr)!important;gap:14px!important}#web-story #wl-4 .r21-panel-gallery .r21-panel{padding:10px!important}}
@@ -2861,7 +2863,7 @@ s=p.read_text(encoding='utf-8')
 assert s.count('</body>')==1
 p.write_text(s.replace('</body>',campaign_scale+'</body>'),encoding='utf-8')
 assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
-m.update(index_sha256=sha(p),campaign_presentation_revision='r51-penultimate-three-original-images-white-style')
+m.update(index_sha256=sha(p),campaign_presentation_revision='r54-aligned-native-proportion-media-mounts')
 r.write_text(json.dumps(m,indent=2)+'\n')
 q=qa.read_text(encoding='utf-8')
 anchor="   data['chapters']=chapters"
@@ -2876,13 +2878,16 @@ checks="""   exhibition=page.locator('#wl-4 .r21-panel-gallery')
     im=card.locator('img')
     im.evaluate("(i)=>{i.loading='eager';return i.decode()}")
     geometry=card.evaluate('''c=>{const i=c.querySelector('img'),r=i.getBoundingClientRect(),b=c.getBoundingClientRect();return {image:[r.width,r.height],card:b.width,native:[i.naturalWidth,i.naturalHeight],fit:getComputedStyle(i).objectFit,source:i.getAttribute('src'),caption:c.textContent.trim()}}''')
-    assert geometry['native'][0]>0 and geometry['image'][0]>=geometry['card']*.89,geometry
-    assert abs(geometry['image'][0]/geometry['image'][1]-geometry['native'][0]/geometry['native'][1])<.035,geometry
+    assert min(geometry['native'])>0 and min(geometry['image'])>0 and geometry['image'][0]<=geometry['card']+1,geometry
+    if w>=700: assert geometry['image'][0]>=geometry['card']*.89,geometry
+    else: assert abs((geometry['image'][0]/geometry['image'][1])/(geometry['native'][0]/geometry['native'][1])-1)<.035,geometry
     assert geometry['fit']=='contain' and len(geometry['caption'])>25,geometry
     assert card.evaluate("e=>e.scrollWidth<=e.clientWidth+2"),geometry
     print('R51 white original campaign exhibit:',w,geometry,flush=True)
    grid=exhibition.evaluate('''e=>[...e.querySelectorAll('.r21-panel')].map(c=>{const r=c.getBoundingClientRect();return [r.left,r.top,r.right,r.bottom]})''')
    if w>=700:
+    mounts=exhibition.locator('.r21-panel').evaluate_all('''cards=>cards.map(c=>{const i=c.querySelector('img').getBoundingClientRect(),t=c.querySelector('figcaption').getBoundingClientRect();return {top:i.top,height:i.height,caption:t.top}})''')
+    assert max(x['top'] for x in mounts)-min(x['top'] for x in mounts)<=2 and max(x['height'] for x in mounts)-min(x['height'] for x in mounts)<=2 and max(x['caption'] for x in mounts)-min(x['caption'] for x in mounts)<=3,mounts
     assert len(set(round(r[1]) for r in grid))==1 and grid[0][2]<=grid[1][0]+1 and grid[1][2]<=grid[2][0]+1,grid
    else:
     assert grid[0][3]<=grid[1][1]+1 and grid[1][3]<=grid[2][1]+1,grid
