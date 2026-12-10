@@ -1,0 +1,33 @@
+name: R32 actual macOS live release and Safari audit
+on:
+  push:
+    branches: [candidate/r32-macos-live-release]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  macos:
+    runs-on: macos-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify actual macOS environment
+        run: |
+          sw_vers
+          uname -m
+          /usr/bin/safaridriver --version
+      - name: Install pinned open-source browser verification tools
+        run: |
+          python3 -m venv /tmp/aesoap-mac-qa
+          /tmp/aesoap-mac-qa/bin/pip install --disable-pip-version-check playwright==1.56.0 selenium==4.38.0
+          /tmp/aesoap-mac-qa/bin/python -m playwright install webkit
+      - name: Verify live release hash, refresh, desktop layout and reading behavior
+        run: /tmp/aesoap-mac-qa/bin/python scripts/r32-macos-live-audit.py
+      - name: Retain macOS browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-live-browser-evidence
+          path: mac-release-evidence/
+          if-no-files-found: warn
+          retention-days: 7
