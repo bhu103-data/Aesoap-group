@@ -2242,28 +2242,40 @@ qa.write_text(q,encoding='utf-8')
 # R39: animated flame silhouette, anchored wick, independently phased
 # reflected light. Do not move the candle vessel or the photographic plate.
 assert sha(p)==m['index_sha256']
+# R47: use the existing photographed flames and translucent candle-glass
+# texture, not a second vector flame painted over the original. Small
+# source-registered lossless crops with soft masks modulate exposure.
+candle_patches={}
+for wick,rect in enumerate([(230,255,100,110),(410,675,128,144),(1438,565,192,190)]):
+ x,y,w,h=rect
+ name=f'r47-candle-source-{wick}.webp'
+ subprocess.run(['ffmpeg','-hide_banner','-loglevel','error','-y','-i',str(asset),'-vf',f'crop={w}:{h}:{x}:{y}:exact=1','-frames:v','1','-c:v','libwebp','-lossless','1',str(site/'media'/name)],check=True)
+ candle_patches[name]=sha(site/'media'/name)
 living=r"""<style id="r39-living-candle">
-#web-story .r39-light-receiver{mix-blend-mode:screen;pointer-events:none;animation:r39-receiver 2.73s linear infinite;animation-play-state:paused;opacity:.30}
-#web-story .r39-flame{transform-box:fill-box;transform-origin:50% 100%;animation:r39-flame-flicker 1.37s linear infinite;animation-play-state:paused;pointer-events:none}
+#web-story .r39-light-receiver{mix-blend-mode:normal;pointer-events:none;animation:r39-receiver 2.73s ease-in-out infinite;animation-play-state:paused;opacity:.30}
+#web-story .r39-flame{transform:none!important;animation:r39-flame-flicker 1.37s ease-in-out infinite;animation-play-state:paused;pointer-events:none}
 #web-story #art-catalogue .ac-hero[data-r7-active=true]:not([data-r8-paused=true]) :is(.r39-flame,.r39-light-receiver),#web-story .r20-reading-study.r20-reading-active :is(.r39-flame,.r39-light-receiver){animation-play-state:running}
-@keyframes r39-flame-flicker{0%,100%{transform:scale(.96,1.03) skewX(-3deg);opacity:.83}9%{transform:scale(.90,1.19) skewX(6deg);opacity:1}21%{transform:scale(1.05,.85) skewX(-8deg);opacity:.70}33%{transform:scale(.94,1.12) skewX(3deg);opacity:.95}39%{transform:scale(.92,1.16) skewX(2deg);opacity:.98}46%{transform:scale(1.09,.93) skewX(-5deg);opacity:.77}57%{transform:scale(.89,1.23) skewX(8deg);opacity:1}73%{transform:scale(1.02,.89) skewX(-4deg);opacity:.75}87%{transform:scale(.98,1.09) skewX(2deg);opacity:.93}}
-/* R42: each wick and receiver share the same irregular intensity waveform. */
+@keyframes r39-flame-flicker{0%,100%{filter:brightness(1.03);opacity:.83}9%{filter:brightness(1.14);opacity:1}21%{filter:brightness(.92);opacity:.70}33%{filter:brightness(1.10);opacity:.95}39%{filter:brightness(1.13);opacity:.98}46%{filter:brightness(.98);opacity:.77}57%{filter:brightness(1.16);opacity:1}73%{filter:brightness(.94);opacity:.75}87%{filter:brightness(1.07);opacity:.93}}
 #web-story #art-catalogue .r8-scene .local-candle>ellipse:last-child{visibility:hidden}
-@keyframes r39-receiver{0%,100%{opacity:.21}9%{opacity:.69}21%{opacity:.19}33%{opacity:.64}39%{opacity:.75}46%{opacity:.30}57%{opacity:.73}73%{opacity:.23}87%{opacity:.58}}
-@media(prefers-reduced-motion:reduce){#web-story .r39-flame,#web-story .r39-light-receiver{animation:none!important;transform:none!important;opacity:.36!important}}
+@keyframes r39-receiver{0%,100%{filter:brightness(1.02);opacity:.21}9%{filter:brightness(1.12);opacity:.69}21%{filter:brightness(.94);opacity:.19}33%{filter:brightness(1.09);opacity:.64}39%{filter:brightness(1.14);opacity:.75}46%{filter:brightness(.98);opacity:.30}57%{filter:brightness(1.13);opacity:.73}73%{filter:brightness(.95);opacity:.23}87%{filter:brightness(1.08);opacity:.58}}
+@media(prefers-reduced-motion:reduce){#web-story .r39-flame,#web-story .r39-light-receiver{animation:none!important;filter:none!important;opacity:0!important}}
 </style><script id="r39-living-candle-js">
 (()=>{'use strict';const NS='http://www.w3.org/2000/svg';const el=(tag,a)=>{const n=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(a))n.setAttribute(k,v);return n};
 function init(){const home=document.querySelector('#art-catalogue .r8-scene'),library=document.querySelector('.r20-reading-study svg');if(!home||!library)return;
-for(const [svg,name,points] of [[home,'home',[[280,305,3,7,31,40,1.37],[474,747,4,9,58,48,1.69],[1534,659,5,14,88,74,1.13]]],[library,'study',[[474,747,4,9,58,48,1.69]]]]){if(svg.querySelector('.r39-flame'))continue;
-const defs=el('defs',{}),gid='r39-flame-'+name,rid='r39-receiver-'+name,grad=el('linearGradient',{id:gid,x1:'0%',y1:'100%',x2:'0%',y2:'0%'}),recv=el('radialGradient',{id:rid});for(const [o,c,a] of [['0%','#f3a44c','.25'],['26%','#ffca70','.85'],['65%','#fff2c6','.98'],['100%','#ffe2a4','.65']])grad.append(el('stop',{offset:o,'stop-color':c,'stop-opacity':a}));for(const [o,c,a] of [['0%','#ffcc7d','.52'],['45%','#f6b860','.23'],['100%','#e8a451','0']])recv.append(el('stop',{offset:o,'stop-color':c,'stop-opacity':a}));defs.append(grad,recv);svg.prepend(defs);
-const layer=el('g',{'aria-hidden':'true',class:'r39-light-layer'});points.forEach(([x,y,rx,ry,glowX,glowY,duration],i)=>{const glow=el('ellipse',{class:'r39-light-receiver',cx:x,cy:y+ry*1.6,rx:glowX,ry:glowY,fill:'url(#'+rid+')'});glow.style.animationDuration=duration+'s';glow.style.animationDelay=(-i*.37)+'s';glow.dataset.r42Wick=String(i);
-const flame=el('path',{class:'r39-flame',d:'M '+(x-rx*.65)+' '+y+' Q '+(x-rx*1.25)+' '+(y-ry*.7)+' '+x+' '+(y-ry*2)+' Q '+(x+rx*1.3)+' '+(y-ry*.65)+' '+(x+rx*.68)+' '+y+' Q '+x+' '+(y+ry*.15)+' '+(x-rx*.65)+' '+y+' Z',fill:'url(#'+gid+')','data-wick-x':x,'data-wick-y':y});flame.style.animationDuration=duration+'s';flame.style.animationDelay=(-i*.37)+'s';flame.dataset.r42Wick=String(i);layer.append(glow,flame);});svg.append(layer);
+const specs=[[0,280,305,12,22,31,40,1.37,230,255,100,110],[1,474,747,16,26,58,48,1.69,410,675,128,144],[2,1534,659,18,44,88,74,1.13,1438,565,192,190]];
+for(const [svg,name,points] of [[home,'home',specs],[library,'study',[specs[1]]]]){if(svg.querySelector('.r39-flame'))continue;
+const defs=el('defs',{}),gradient=el('radialGradient',{id:'r47-feather-'+name});for(const [o,a] of [['0%','1'],['44%','1'],['75%','.36'],['100%','0']])gradient.append(el('stop',{offset:o,'stop-color':'white','stop-opacity':a}));defs.append(gradient);svg.prepend(defs);
+const layer=el('g',{'aria-hidden':'true',class:'r39-light-layer','data-r47-source':'photographic'});
+points.forEach(([source,x,y,rx,ry,gx,gy,duration,px,py,pw,ph],i)=>{
+function patch(kind,cx,cy,mx,my){const id='r47-'+name+'-'+i+'-'+kind,mask=el('mask',{id,maskUnits:'userSpaceOnUse',x:px,y:py,width:pw,height:ph,'mask-type':'alpha'});mask.append(el('ellipse',{cx,cy,rx:mx,ry:my,fill:'url(#r47-feather-'+name+')'}));defs.append(mask);const image=el('image',{class:kind,href:'media/r47-candle-source-'+source+'.webp',x:px,y:py,width:pw,height:ph,mask:'url(#'+id+')','data-wick-x':x,'data-wick-y':y});image.style.animationDuration=duration+'s';image.style.animationDelay=(-i*.37)+'s';image.dataset.r42Wick=String(i);layer.append(image);}
+patch('r39-light-receiver',x,y+12,gx,gy);patch('r39-flame',x,y-9,rx,ry);
+});svg.append(layer);
 }}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();})();
 </script>"""
 s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
 p.write_text(s.replace('</body>',living+'</body>'),encoding='utf-8')
 assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
-m.update(index_sha256=sha(p),candle_motion_revision='281-r42-coupled-flame-receiver-candidate')
+m.update(index_sha256=sha(p),candle_motion_revision='r47-native-candle-optics',candle_source_patches=candle_patches)
 r.write_text(json.dumps(m,indent=2)+'\n')
 q=qa.read_text(encoding='utf-8')
 anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
@@ -2279,8 +2291,12 @@ gate="""   # The flame shape and localized reflected light must visibly change,
     coupling=area.evaluate('''root=>[...root.querySelectorAll('.r39-flame')].map(f=>{const g=root.querySelector('.r39-light-receiver[data-r42-wick="'+f.dataset.r42Wick+'"]'),a=f.getAnimations()[0],b=g.getAnimations()[0],ta=a.effect.getTiming(),tb=b.effect.getTiming(),old=[a.currentTime,b.currentTime],states=[a.playState,b.playState],samples=[];a.pause();b.pause();for(const t of [.09,.21,.39,.57]){a.currentTime=Number(ta.delay)+Number(ta.duration)*(1+t);b.currentTime=Number(tb.delay)+Number(tb.duration)*(1+t);samples.push([Number(getComputedStyle(f).opacity),Number(getComputedStyle(g).opacity)])}a.currentTime=old[0];b.currentTime=old[1];if(states[0]==='running')a.play();if(states[1]==='running')b.play();return {sameClock:ta.duration===tb.duration&&ta.delay===tb.delay,samples}})''')
     assert all(x['sameClock'] and all(x['samples'][i][0]>x['samples'][1][0] and x['samples'][i][1]>x['samples'][1][1] for i in [0,2,3]) for x in coupling),coupling
     print('R42 synchronized flame and local receiver:',w,label,coupling,flush=True)
-    sample=flame.evaluate('''e=>{const a=e.getAnimations()[0];a.pause();const duration=Number(a.effect.getTiming().duration),delay=Number(a.effect.getTiming().delay);a.currentTime=duration+delay;const x=[getComputedStyle(e).transform,Number(getComputedStyle(e).opacity)];a.currentTime=duration+delay+duration*.21;const y=[getComputedStyle(e).transform,Number(getComputedStyle(e).opacity)];a.play();return [x,y]}''')
+    sample=flame.evaluate('''e=>{const a=e.getAnimations()[0];a.pause();const duration=Number(a.effect.getTiming().duration),delay=Number(a.effect.getTiming().delay);a.currentTime=duration+delay;const x=[getComputedStyle(e).filter,Number(getComputedStyle(e).opacity)];a.currentTime=duration+delay+duration*.21;const y=[getComputedStyle(e).filter,Number(getComputedStyle(e).opacity)];a.play();return [x,y]}''')
     assert sample[0][0]!=sample[1][0] and abs(sample[0][1]-sample[1][1])>.10,sample
+    for patch in area.locator('.r39-light-layer image').all():
+     assert patch.evaluate('''async e=>{const i=new Image();i.src=e.getAttribute("href");await i.decode();return i.naturalWidth===Number(e.getAttribute("width"))&&i.naturalHeight===Number(e.getAttribute("height"))&&e.hasAttribute("mask")}''')
+    assert area.locator('.r39-light-layer path').count()==0
+
     # Freeze unrelated motion and measure actual pixels in the receiver ROI.
     area.evaluate("e=>{e.__r39Frozen=e.getAnimations({subtree:true}).map(a=>[a,a.playState]);for(const [a] of e.__r39Frozen)a.pause()}")
     rect=receiver.bounding_box();vp=page.viewport_size
