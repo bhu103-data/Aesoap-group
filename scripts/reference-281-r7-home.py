@@ -443,7 +443,7 @@ legacy="location.pathname+'?release=281-r1#ac-home'"
 # The first legacy script may use an escaped literal in the Python source,
 # but its emitted HTML contains this exact expression.
 assert s.count(legacy)==2, 'Expected exactly two legacy entry redirects'
-revision='281-r21-entry-candidate'
+revision='281-r22-entry-candidate'
 replacement="(()=>{const u=new URL(location.href);u.searchParams.set('release','"+revision+"');u.hash='ac-home';return u.pathname+u.search+u.hash})()"
 s=s.replace(legacy,replacement)
 # Mark the assembled revision without adding another user-visible heading.
@@ -528,7 +528,7 @@ qa.write_text(q,encoding='utf-8')
 
 # Living botanical scene: correct actual on-screen insect size, animate
 # independent optical layers and add local foliage shadows to every chapter.
-assert m['entry_revision']=='281-r21-entry-candidate' and m['product_detail_revision']=='281-r12-candidate' and sha(p)==m['index_sha256']
+assert m['entry_revision']=='281-r22-entry-candidate' and m['product_detail_revision']=='281-r12-candidate' and sha(p)==m['index_sha256']
 assert (site/'media/v240-dapple-shadow.webp').is_file()
 living = r"""<style id="r11-living-scenes">
 #art-catalogue .r8-scene{--living-butterfly-scale:1.0}
@@ -1010,6 +1010,61 @@ checks="""   assert hero.locator('.local-candle').count()==3
    levels=glow.evaluate('''(e)=>{const a=e.getAnimations()[0];a.pause();a.currentTime=0;const x=getComputedStyle(e).opacity;a.currentTime=1000;const y=getComputedStyle(e).opacity;a.play();return [x,y]}''')
    assert levels[0]!=levels[1],levels
    page.screenshot(path=f'qa-r6-{w}-r20-library-candle.png')
+   hero.scroll_into_view_if_needed()
+"""
+q=q.replace(anchor,checks+anchor)
+qa.write_text(q,encoding='utf-8')
+
+
+# R22: visibly changing local illumination and a photographic page-surface
+# study. This is a decorative page animation, not real hand performance.
+assert sha(p)==m['index_sha256']
+assert m['reading_motion_revision']=='281-r20-candle-candidate'
+visible_reading=r"""<style id="r22-visible-reading">
+#web-story #art-catalogue .r8-scene .r22-candle-light,#web-story .r20-reading-study .r22-candle-light{mix-blend-mode:screen;animation:r22-warmth 4.1s ease-in-out infinite;pointer-events:none;animation-play-state:paused}
+#web-story #art-catalogue .ac-hero[data-r7-active=true]:not([data-r8-paused=true]) .r22-candle-light,#web-story .r20-reading-active .r22-candle-light{animation-play-state:running}
+#web-story .r22-candle-light:nth-of-type(2){animation-delay:-1.4s}
+@keyframes r22-warmth{0%,100%{opacity:.34}23%{opacity:.91}44%{opacity:.48}61%{opacity:.78}82%{opacity:.42}}
+#web-story .r22-page{transform-box:view-box;transform-origin:892px 650px;opacity:0;animation:r22-page-cycle 9s ease-in-out infinite;animation-play-state:paused;pointer-events:none}
+#web-story #art-catalogue .ac-hero[data-r7-active=true]:not([data-r8-paused=true]) .r22-page,#web-story .r20-reading-active .r22-page{animation-play-state:running}
+@keyframes r22-page-cycle{0%,12%,61%,100%{opacity:0;transform:scaleX(1) rotate(0deg)}16%{opacity:.72;transform:scaleX(.92) rotate(-4deg)}27%{opacity:1;transform:scaleX(.38) rotate(-14deg)}37%{opacity:1;transform:scaleX(-.28) rotate(10deg)}48%{opacity:.84;transform:scaleX(-.98) rotate(4deg)}57%{opacity:0;transform:scaleX(-1) rotate(0deg)}}
+@media(prefers-reduced-motion:reduce){#web-story .r22-page{animation:none!important;opacity:0!important}#web-story .r22-candle-light{animation:none!important;opacity:.4}}
+</style><script id="r22-visible-reading-js">
+(()=>{'use strict';function init(){
+const hero=document.querySelector('#art-catalogue .ac-hero'),home=hero?.querySelector('.r8-scene'),study=document.querySelector('.r20-reading-study svg');
+if(!home||!study||home.querySelector('.r22-page'))return;
+for(const [svg,suffix,points] of [[home,'home',[[278,301,43,57],[474,749,62,62],[1534,681,107,106]]],[study,'library',[[474,749,62,62]]]]){
+const grad='r22-glow-'+suffix,clip='r22-paper-'+suffix;
+const defs='<defs><radialGradient id="'+grad+'"><stop stop-color="#ffcb79" stop-opacity=".48"/><stop offset=".32" stop-color="#ffbd62" stop-opacity=".25"/><stop offset="1" stop-color="#ffbd62" stop-opacity="0"/></radialGradient><clipPath id="'+clip+'"><path d="M892 650 Q912 634 940 635 L932 644 Q909 646 892 650 Z"/></clipPath></defs>';
+const glow=points.map(([x,y,rx,ry])=>'<ellipse class="r22-candle-light" cx="'+x+'" cy="'+y+'" rx="'+rx+'" ry="'+ry+'" fill="url(#'+grad+')" aria-hidden="true"/>').join('');
+const page='<g class="r22-page" aria-hidden="true"><path d="M892 650 Q917 623 947 632 Q936 648 915 659 L892 654 Z" fill="#cab58e" stroke="#9d8461" stroke-width=".7"/><image href="media/home-reading-plate-r7.webp" width="1672" height="941" clip-path="url(#'+clip+')"/><path d="M897 648 Q917 633 938 634" fill="none" stroke="#ead6b0" stroke-width="1"/></g>';
+svg.insertAdjacentHTML('beforeend',defs+glow+page);
+}
+}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();window.addEventListener('load',init,{once:true});})();
+</script>"""
+s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
+p.write_text(s.replace('</body>',visible_reading+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),reading_visible_revision='281-r22-candidate',reading_hand_motion_status='decorative page-surface motion only; real hand performance not verified')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
+assert q.count(anchor)==1
+checks="""   for area,label in [(hero,'home'),(page.locator('.r20-reading-study'),'library')]:
+    area.scroll_into_view_if_needed()
+    page.wait_for_function("(sel)=>{const e=document.querySelector(sel+' .r22-page');return e&&getComputedStyle(e).animationPlayState==='running'}",arg='#art-catalogue .ac-hero' if label=='home' else '.r20-reading-study')
+    paper=area.locator('.r22-page')
+    glow=area.locator('.r22-candle-light').first
+    assert paper.count()==1
+    measurements=glow.evaluate('''(e)=>{const a=e.getAnimations()[0];a.pause();a.currentTime=0;const x=Number(getComputedStyle(e).opacity);a.currentTime=950;const y=Number(getComputedStyle(e).opacity);a.play();return [x,y]}''')
+    assert abs(measurements[1]-measurements[0])>.35,measurements
+    paper.evaluate("(e)=>{const a=e.getAnimations()[0];a.pause();a.currentTime=0}")
+    page.screenshot(path=f'qa-r6-{w}-r22-{label}-before.png')
+    paper.evaluate("(e)=>{e.getAnimations()[0].currentTime=2700}")
+    assert paper.evaluate("(e)=>Number(getComputedStyle(e).opacity)")>.7
+    page.screenshot(path=f'qa-r6-{w}-r22-{label}-during.png')
+    paper.evaluate("(e)=>e.getAnimations()[0].play()")
+    print('R22 local glow:',w,label,measurements,flush=True)
    hero.scroll_into_view_if_needed()
 """
 q=q.replace(anchor,checks+anchor)
