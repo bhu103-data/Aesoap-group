@@ -1,0 +1,255 @@
+name: R50 native botanical interlude visual regression
+on:
+  push:
+    branches: [candidate/r50-native-botanical-interludes]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify and assemble approved release without re-rendering film
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path, PurePosixPath
+          import hashlib, json, re, stat, zipfile
+          from io import BytesIO
+          root = Path('.').resolve()
+          site = root / 'site'
+          m = json.loads((root / 'aesoap-release.json').read_text())
+          assert isinstance(m['release'], int) and m['release'] >= 75, 'Refusing older release'
+          assert m['version_marker'] == f"director-cut-v{m['release']}"
+          assert 1 <= len(m['parts']) <= 15
+          assert 0 < m['archive_bytes'] <= 300_000_000
+          sha = lambda b: hashlib.sha256(b).hexdigest()
+          archive = bytearray()
+          for i, p in enumerate(m['parts'], 1):
+              assert p['name'] == f"aesoap-release-v{m['release']}.part{i:02d}"
+              b = (root / p['name']).read_bytes()
+              assert len(b) == p['size'] and sha(b) == p['sha256'], p['name']
+              archive.extend(b)
+          assert len(archive) == m['archive_bytes'] and sha(archive) == m['archive_sha256']
+          with zipfile.ZipFile(BytesIO(archive)) as z:
+              assert len(z.infolist()) <= 3000 and sum(i.file_size for i in z.infolist()) < 500_000_000
+              assert len(z.namelist()) == len(set(z.namelist()))
+              for i in z.infolist():
+                  p = PurePosixPath(i.filename)
+                  assert not p.is_absolute() and '..' not in p.parts and chr(92) not in i.filename
+                  assert not stat.S_ISLNK(i.external_attr >> 16)
+              assert z.testzip() is None
+              s = z.read('index.html').decode('utf-8')
+              assert f'<meta name="aesoap-film-edition" content="{m["version_marker"]}">' in s
+              assert m['film'] == f"media/price-paradox-v{m['release']}.mp4"
+              assert m['caption'] == f"media/price-paradox-v{m['release']}.vtt"
+              assert s.count(m['film']) == 3
+              assert sha(z.read(m['film'])) == m['film_sha256']
+              captions = z.read(m['caption'])
+              assert sha(captions) == m['caption_sha256'] and captions.count(b'-->') == m['caption_count'] == 28
+              assert len(re.findall(r'<template[^>]+id="wl-original-\d+"', s)) == m['original_library_templates'] == 11
+              assert 'Her Stories, Closer to Home' in s
+              assert 'id="web-presentation-controls"' not in s and 'id="transformation"' not in s
+              assert not site.exists() or not any(site.iterdir()), 'Destination must be empty'
+              z.extractall(site)
+          (site / '.nojekyll').touch()
+          (site / 'release.json').write_text(json.dumps({'release': m['release'], 'film': m['film'], 'archive_sha256': m['archive_sha256'], 'caption_count': m['caption_count']}, indent=2) + '\n')
+          print(f"Verified release V{m['release']}: {len(m['parts'])} parts, 28 captions, 11 original templates; archive {m['archive_sha256']}")
+          PY
+      - name: Apply verified V281 responsive entry and rendering repair
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, subprocess, sys
+          from pathlib import Path
+          m = json.loads(Path('aesoap-release.json').read_text())
+          if m['release'] == 281:
+              site = Path('site')
+              p = site / 'index.html'
+              sha = lambda path: hashlib.sha256(path.read_bytes()).hexdigest()
+              assert sha(p) == '0722c8309373597dfc8e946782cfe171fcb2e9c2ecdb67e62e14f80ac7e1e3f7'
+              assert sha(Path('scripts/responsive-281-r1.py')) == 'e0a1af8e98c9abcce3d882835b9bba293a6303d273d92014561713ea23d93066'
+              subprocess.run([sys.executable, 'scripts/responsive-281-r1.py', str(p)], check=True)
+              assert sha(p) == 'd4653c855171add39932b3b1168adf9e63809253c4039b493b20a29ef60a5088'
+              assert sha(site / m['film']) == m['film_sha256']
+              assert sha(site / m['caption']) == m['caption_sha256']
+              assert p.read_text().count(m['film']) == 3
+              f = site / 'release.json'
+              effective = json.loads(f.read_text())
+              effective.update(visual_revision='281-r1', index_sha256=sha(p))
+              f.write_text(json.dumps(effective, indent=2) + '\n')
+              print('Verified V281-R1: responsive art catalogue, legacy entry, intact media.')
+          else:
+              print('Revision-specific repair skipped for release', m['release'])
+          PY
+      - name: Apply reference-proportioned desktop and responsive V281-R2
+        run: |
+          python3 - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+          m = json.loads(Path('aesoap-release.json').read_text())
+          if m['release'] == 281:
+              site = Path('site')
+              p = site / 'index.html'
+              sha = lambda path: hashlib.sha256(path.read_bytes()).hexdigest()
+              css = Path('styles/reference-281-r2.css')
+              assert sha(p) == 'd4653c855171add39932b3b1168adf9e63809253c4039b493b20a29ef60a5088'
+              assert sha(css) == '28125b1dfbdfbec957d32f7454af1dce4a14bc4631cec4c28cddbce7d08ce899'
+              s = p.read_text()
+              assert s.count('</body>') == 1
+              p.write_text(s.replace('</body>', '<style id="reference-281-r2">\n' + css.read_text() + '</style>\n</body>'))
+              assert sha(p) == '91d87f7d33e744b9e5e7cea2269f8d98cfab56e6bed3daacd04869dfba5475b1'
+              assert sha(site / m['film']) == m['film_sha256']
+              assert sha(site / m['caption']) == m['caption_sha256']
+              assert p.read_text().count(m['film']) == 3
+              f = site / 'release.json'
+              effective = json.loads(f.read_text())
+              effective.update(visual_revision='281-r2', index_sha256=sha(p))
+              f.write_text(json.dumps(effective, indent=2) + '\n')
+              print('Verified V281-R2: reference layout, responsive materials, unchanged film and captions.')
+          else:
+              print('Revision-specific repair skipped for release', m['release'])
+          PY
+      - name: Apply V281-R3 optical and accessible material details
+        run: |
+          python3 - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+          m = json.loads(Path('aesoap-release.json').read_text())
+          if m['release'] == 281:
+              site = Path('site')
+              p = site / 'index.html'
+              sha = lambda path: hashlib.sha256(path.read_bytes()).hexdigest()
+              fragment = Path('styles/reference-281-r3.html')
+              assert sha(p) == '91d87f7d33e744b9e5e7cea2269f8d98cfab56e6bed3daacd04869dfba5475b1'
+              assert sha(fragment) == 'b91f06a5666f4147766e8a8b0ddf99aa0e6bd470dba69d3ab815fbd86872cb74'
+              s = p.read_text()
+              assert s.count('</body>') == 1
+              p.write_text(s.replace('</body>', fragment.read_text() + '</body>'))
+              assert sha(p) == '605345d278315834dfcc14f68763cedbdd9cb68b148440449dbf7829057048cb'
+              assert sha(site / m['film']) == m['film_sha256']
+              assert sha(site / m['caption']) == m['caption_sha256']
+              assert p.read_text().count(m['film']) == 3
+              f = site / 'release.json'
+              effective = json.loads(f.read_text())
+              effective.update(visual_revision='281-r3', index_sha256=sha(p))
+              f.write_text(json.dumps(effective, indent=2) + '\n')
+              print('Verified V281-R3: reference layout, independent material details, unchanged media.')
+          else:
+              print('Revision-specific repair skipped for release', m['release'])
+          PY
+      - name: Apply V281-R4 coherent optical effects and responsive navigation
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, subprocess, sys
+          from pathlib import Path
+          m = json.loads(Path('aesoap-release.json').read_text())
+          if m['release'] == 281:
+              site = Path('site')
+              p = site / 'index.html'
+              sha = lambda path: hashlib.sha256(path.read_bytes()).hexdigest()
+              patch = Path('scripts/reference-281-r4.py')
+              assert sha(p) == '605345d278315834dfcc14f68763cedbdd9cb68b148440449dbf7829057048cb'
+              assert sha(patch) == 'e1d9e2e99665b4c628a5717ece8b77a5f36951f4b0d6aebfc4203eab4f86763b'
+              subprocess.run([sys.executable, str(patch), str(p)], check=True)
+              assert sha(p) == '6454f21539f343d0c6b9bf6488ca03b93ae511da19416fe2790a798dd6aaf52a'
+              assert sha(site / m['film']) == m['film_sha256']
+              assert sha(site / m['caption']) == m['caption_sha256']
+              assert p.read_text().count(m['film']) == 3
+              f = site / 'release.json'
+              effective = json.loads(f.read_text())
+              effective.update(visual_revision='281-r4', index_sha256=sha(p))
+              f.write_text(json.dumps(effective, indent=2) + '\n')
+              print('Verified V281-R4: adaptive optical effects and preserved media.')
+          else:
+              print('Revision-specific repair skipped for release', m['release'])
+          PY
+      - name: Ensure free FFmpeg video toolchain
+        run: |
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          ffmpeg -version
+          ffprobe -version
+      - name: Apply V281-R5 consolidated product exhibition and complete film grading
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, subprocess, sys
+          from pathlib import Path
+          m = json.loads(Path('aesoap-release.json').read_text())
+          if m['release'] == 281:
+              site = Path('site')
+              p = site / 'index.html'
+              sha = lambda path: hashlib.sha256(path.read_bytes()).hexdigest()
+              fragment = Path('styles/reference-281-r5.html')
+              film_script = Path('scripts/reference-281-r5-film.py')
+              assert sha(p) == '6454f21539f343d0c6b9bf6488ca03b93ae511da19416fe2790a798dd6aaf52a'
+              assert sha(fragment) == '41bc92e7c561fd9c87732d934d5fcb3be67b1cc74125c8dcf461613a92983677'
+              assert sha(film_script) == '461c7c5348796936401b477d6fddef450e6b1b6be1586808ac350bfff04922b4'
+              s = p.read_text()
+              assert s.count('</body>') == 1
+              p.write_text(s.replace('</body>', fragment.read_text() + '</body>'))
+              assert sha(p) == 'fb518bc1c10e9e254ed6a842d9cc5e9e1e3316886aeb636573bf85e7aba42158'
+              subprocess.run([sys.executable, str(film_script), str(site), 'aesoap-release.json'], check=True)
+              assert sha(p) == '82e74706712b41699839c9715f42989d316261b41206ab7fb76440b24889bf21'
+              assert sha(site / m['caption']) == m['caption_sha256']
+              print('Verified V281-R5: one product exhibition, complete price evidence, unchanged audio, exact video timeline.')
+          else:
+              print('Revision-specific repair skipped for release', m['release'])
+          PY
+      - name: Apply R6 quiet optical and editorial design
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,json,subprocess,sys
+          manifest=json.loads(Path('aesoap-release.json').read_text())
+          if manifest['release'] != 281:
+              print('R6 applies only to verified V281-R5')
+              sys.exit(0)
+          site=Path('site')
+          p=site/'index.html'
+          r=site/'release.json'
+          m=json.loads(r.read_text())
+          sha=lambda x:hashlib.sha256(x.read_bytes()).hexdigest()
+          assert m['visual_revision']=='281-r5'
+          assert sha(p)=='82e74706712b41699839c9715f42989d316261b41206ab7fb76440b24889bf21'
+          film=site/m['film']
+          assert sha(film)==m['film_sha256']
+          assert sha(site/manifest['caption'])==manifest['caption_sha256']
+          assert sha(Path('scripts/reference-281-r6.py'))=='030580cbe4646ef76f8ac65b1a07e4c90c7d20467706dc8cdd4633ecb08d7dd1'
+          assert sha(Path('styles/reference-281-r6-editorial.html'))=='0269f702553b635d09173d195b961b065ccfb6a101096f2e12bb148770b34bc0'
+          subprocess.run([sys.executable,'scripts/reference-281-r6.py',str(p)],check=True)
+          assert sha(p)=='326e5ba680f908500755309f4899e2027881c6b0b5acc647cf1c7a8795817d79', sha(p)
+          assert sha(film)==m['film_sha256']
+          assert sha(site/manifest['caption'])==manifest['caption_sha256']
+          m.update(visual_revision='281-r6',index_sha256=sha(p))
+          r.write_text(json.dumps(m,indent=2)+'\n')
+          PY
+      - name: Restore native access to the verified original caption file
+        run: |
+          if python3 -c "import json; assert json.load(open('site/release.json')).get('visual_revision') == '281-r6'"; then
+            python3 scripts/reference-281-r6-caption-access.py
+          fi
+      - name: Build R7 homepage from approved-direction original photographic plate
+        run: |
+          if python3 -c "import json; assert json.load(open('site/release.json')).get('visual_revision') == '281-r6'"; then
+            python3 scripts/reference-281-r7-home.py
+          fi
+      - name: Gate R6 on actual browser checks before publishing
+        timeout-minutes: 18
+        run: |
+          if python3 -c "import json; assert json.load(open('site/release.json')).get('visual_revision') == '281-r6'"; then
+            python3 -m venv /tmp/aesoap-qa
+            /tmp/aesoap-qa/bin/pip install --disable-pip-version-check playwright==1.56.0
+            /tmp/aesoap-qa/bin/python -m playwright install --with-deps chromium
+            /tmp/aesoap-qa/bin/python scripts/reference-281-r6-qa.py
+          fi
+      - name: Retain R6 browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: r6-browser-evidence
+          path: |
+            qa-*.png
+            qa-r6.json
+          if-no-files-found: ignore
+          retention-days: 7
