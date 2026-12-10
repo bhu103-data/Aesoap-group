@@ -3439,7 +3439,7 @@ qa.write_text(q,encoding='utf-8')
 # campaign navigation links and do not modify the image source or film.
 assert sha(p)==m['index_sha256']
 campaign_detail=r"""<style id="r58-campaign-detail-style">
-#web-story :is(#wl-4,#wl-7) .r21-panel .r58-photo-detail{align-self:flex-start;display:inline-flex;align-items:center;justify-content:center;min-height:44px;max-width:100%;margin:0;border:0;border-bottom:1px solid #b7ad9e;padding:5px 2px;background:transparent;color:#423d34;font:500 13px/1.4 system-ui,sans-serif;cursor:zoom-in;text-align:left}
+#web-story :is(#wl-4,#wl-7) .r21-panel .r58-photo-detail:not(.library-zoom){align-self:flex-start;display:inline-flex;align-items:center;justify-content:center;min-height:44px;max-width:100%;margin:0;border:0;border-bottom:1px solid #b7ad9e;padding:5px 2px;background:transparent;color:#423d34;font:500 13px/1.4 system-ui,sans-serif;cursor:zoom-in;text-align:left}
 #web-story :is(#wl-4,#wl-7) .r58-photo-detail:focus-visible,#r58-campaign-detail button:focus-visible{outline:2px solid #665947;outline-offset:3px}
 #r58-campaign-detail{box-sizing:border-box;width:min(92vw,1080px);max-width:92vw;max-height:90vh;max-height:90dvh;overflow:auto;margin:auto;padding:clamp(14px,2.5vw,26px);background:#faf9f6;color:#292823;border:1px solid #c8c1b5;border-radius:2px}
 #r58-campaign-detail::backdrop{background:rgba(41,40,35,.62)}
@@ -3464,7 +3464,7 @@ function init(){
  dialog.addEventListener('close',()=>{photo.removeAttribute('src');photo.alt='';caption.textContent='';last?.focus();last=null});
  function attach(){
   const figures=host.querySelectorAll(':is(#wl-4,#wl-7) .r21-panel-gallery .r21-panel');
-  figures.forEach((figure,index)=>{const im=figure.querySelector('img');if(!im||figure.querySelector('.r58-photo-detail'))return;const button=document.createElement('button');button.type='button';button.className='r58-photo-detail';button.textContent='View original image';button.setAttribute('aria-label','View original image: '+(im.alt||'Campaign '+(index+1)));button.addEventListener('click',()=>show(im,button,figure));figure.append(button)});
+  figures.forEach((figure,index)=>{const im=figure.querySelector('img');if(!im||figure.querySelector('.r58-photo-detail'))return;const legacy=im.closest('button.library-zoom');if(figure.closest('#wl-4')&&!legacy)return;const button=legacy||document.createElement('button');button.type='button';button.classList.add('r58-photo-detail');if(!legacy){button.textContent='View original image';figure.append(button)}button.setAttribute('aria-label','View original image: '+(im.alt||'Campaign '+(index+1)));button.onclick=()=>show(im,button,figure)});
   return figures.length===6&&host.querySelectorAll('.r58-photo-detail').length===6
  }
  if(!attach()){const observer=new MutationObserver(()=>{if(attach())observer.disconnect()});observer.observe(host,{childList:true,subtree:true});window.addEventListener('load',()=>{if(attach())observer.disconnect()},{once:true})}
@@ -3487,6 +3487,7 @@ checks="""   # Exercise all six original-image controls at every configured widt
    for section in ['wl-4','wl-7']:
     gallery=page.locator('#'+section+' .r21-panel-gallery')
     assert gallery.locator('.r58-photo-detail').count()==3,(w,section)
+    if section=='wl-4': assert gallery.locator('button.library-zoom.r58-photo-detail').count()==3 and gallery.locator('button:not(.r58-photo-detail)').count()==0,(w,section,'duplicate image controls')
     for figure in gallery.locator('.r21-panel').all():
      button=figure.locator('.r58-photo-detail')
      source=figure.locator('img')
@@ -3502,12 +3503,12 @@ checks="""   # Exercise all six original-image controls at every configured widt
      if not detail_results: page.screenshot(path=f'qa-r6-{w}-r58-campaign-detail.png')
      detail_dialog.locator('button').click()
      assert not detail_dialog.is_visible()
-     assert button.evaluate("e=>document.activeElement===e")
+     assert button.evaluate("e=>new Promise(resolve=>requestAnimationFrame(()=>resolve(document.activeElement===e)))")
      button.press('Enter')
      assert detail_dialog.is_visible()
      page.keyboard.press('Escape')
      assert not detail_dialog.is_visible()
-     assert button.evaluate("e=>document.activeElement===e")
+     assert button.evaluate("e=>new Promise(resolve=>requestAnimationFrame(()=>resolve(document.activeElement===e)))")
      detail_results.append({'section':section,'source':expected,'pointer':True,'keyboard':True,'escape':True,'focus_restored':True})
    assert len(detail_results)==6
    data['campaign_detail_interactions']=detail_results
@@ -3515,3 +3516,20 @@ checks="""   # Exercise all six original-image controls at every configured widt
 q=q.replace(anchor,checks+anchor)
 compile(q,str(qa),'exec')
 qa.write_text(q,encoding='utf-8')
+
+
+# R58 regression repair: the actual Chromium gate found v24-library.jpg
+# alone retaining a legacy cover rule. Keep the entire original photo,
+# rather than weakening the existing editorial acceptance assertion.
+assert sha(p)==m['index_sha256']
+library_fit=r"""<style id="r58-library-native-fit">
+#web-story #wl-1.r25-library-panel .atelier-visual img[src$="v24-library.jpg"]{object-fit:contain!important;object-position:center!important;background:#f7f5f0!important}
+</style><script id="r58-library-native-fit-js">
+(()=>{const apply=()=>{const i=document.querySelector('#wl-1 .atelier-visual img[src$="v24-library.jpg"]');if(!i)return false;i.style.setProperty('object-fit','contain','important');i.style.setProperty('object-position','center','important');return true};if(!apply()){const observer=new MutationObserver(()=>{if(apply())observer.disconnect()});observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['src']})}window.addEventListener('load',apply,{once:true})})();
+</script>"""
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1 and 'r58-library-native-fit' not in s
+p.write_text(s.replace('</body>',library_fit+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),library_native_fit_revision='r58-original-photo-contain')
+r.write_text(json.dumps(m,indent=2)+'\n')
