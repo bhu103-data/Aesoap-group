@@ -3299,3 +3299,46 @@ checks='''   interludes=[]
 q=q.replace(anchor,checks+anchor)
 qa.write_text(q,encoding='utf-8')
 compile(q,str(qa),'exec')
+
+
+
+# R57: the actual image audit found 504x377 and 244x208 concept photographs
+# enlarged to full-page mounts. Present the complete original photographs
+# as quiet warm-white editorial plates, without inventing a new source or
+# changing the wide original Campaign exhibit.
+assert sha(p)==m['index_sha256']
+library_plates="""<style id="r57-native-library-plates">
+#web-story :is(#wl-1,#wl-11).r25-library-panel .atelier-visual{display:flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;position:relative!important;height:auto!important;min-height:0!important;max-height:none!important;aspect-ratio:auto!important;padding:clamp(16px,3vw,40px)!important;background:#f7f5f0!important;border:1px solid #d4cec3!important}
+#web-story :is(#wl-1,#wl-11).r25-library-panel .atelier-visual::before,#web-story :is(#wl-1,#wl-11).r25-library-panel .atelier-visual::after{display:none!important}
+#web-story #wl-1.r25-library-panel .atelier-visual img[src$="v24-library.jpg"],#web-story #wl-11.r25-library-panel .atelier-visual img[src$="v24-closing.jpg"]{display:block!important;position:relative!important;inset:auto!important;width:auto!important;height:auto!important;min-width:0!important;min-height:0!important;max-height:none!important;aspect-ratio:auto!important;object-fit:contain!important;object-position:center!important;transform:none!important;scale:none!important;filter:none!important;opacity:1!important;mask-image:none!important;-webkit-mask-image:none!important;border:0!important}
+#web-story #wl-1.r25-library-panel .atelier-visual img[src$="v24-library.jpg"]{max-width:min(100%,504px)!important}
+#web-story #wl-11.r25-library-panel .atelier-visual img[src$="v24-closing.jpg"]{max-width:min(100%,244px)!important}
+</style>"""
+s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
+p.write_text(s.replace('</body>',library_plates+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),library_native_plate_revision='r57-warm-white-complete-original-photographs')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks='''   native_library=[]
+   for cid,source,dims in [('wl-1','v24-library.jpg',[504,377]),('wl-11','v24-closing.jpg',[244,208])]:
+    chapter=page.locator('#'+cid)
+    photo=chapter.locator('.atelier-visual img[src$="'+source+'"]')
+    assert photo.count()==1 and photo.is_visible()
+    photo.evaluate("(i)=>{i.loading='eager';return i.decode()}")
+    rec=photo.evaluate("""i=>{const b=i.getBoundingClientRect(),p=i.parentElement.getBoundingClientRect(),s=getComputedStyle(i);return {native:[i.naturalWidth,i.naturalHeight],display:[b.width,b.height],fit:s.objectFit,scale:[b.width/i.naturalWidth,b.height/i.naturalHeight],bounds:[b.left,b.top,b.right,b.bottom],parent:[p.left,p.top,p.right,p.bottom]}}""")
+    assert rec['native']==dims and rec['fit']=='contain' and min(rec['display'])>0,rec
+    assert max(rec['scale'])<=1.01 and abs(rec['scale'][0]/rec['scale'][1]-1)<.025,rec
+    b,p=rec['bounds'],rec['parent']
+    assert b[0]>=p[0]-1 and b[2]<=p[2]+1 and b[1]>=p[1]-1 and b[3]<=p[3]+1,rec
+    chapter.evaluate("(e)=>e.scrollIntoView({block:'start',behavior:'instant'})")
+    page.screenshot(path=f'qa-r6-{w}-r57-{cid}-native-plate.png')
+    native_library.append(rec)
+   data['native_library_plates']=native_library
+   print('R57 complete native library plates:',w,json.dumps(native_library),flush=True)
+'''
+q=q.replace(anchor,checks+anchor)
+qa.write_text(q,encoding='utf-8')
+compile(q,str(qa),'exec')
