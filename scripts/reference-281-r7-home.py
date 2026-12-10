@@ -440,7 +440,7 @@ legacy="location.pathname+'?release=281-r1#ac-home'"
 # The first legacy script may use an escaped literal in the Python source,
 # but its emitted HTML contains this exact expression.
 assert s.count(legacy)==2, 'Expected exactly two legacy entry redirects'
-revision='281-r32-entry-candidate'
+revision='281-r34-entry-candidate'
 replacement="(()=>{const u=new URL(location.href);u.searchParams.set('release','"+revision+"');u.hash='ac-home';return u.pathname+u.search+u.hash})()"
 s=s.replace(legacy,replacement)
 # Mark the assembled revision without adding another user-visible heading.
@@ -525,7 +525,7 @@ qa.write_text(q,encoding='utf-8')
 
 # Living botanical scene: correct actual on-screen insect size, animate
 # independent optical layers and add local foliage shadows to every chapter.
-assert m['entry_revision']=='281-r32-entry-candidate' and m['product_detail_revision']=='281-r12-candidate' and sha(p)==m['index_sha256']
+assert m['entry_revision']=='281-r34-entry-candidate' and m['product_detail_revision']=='281-r12-candidate' and sha(p)==m['index_sha256']
 assert (site/'media/v240-dapple-shadow.webp').is_file()
 living = r"""<style id="r11-living-scenes">
 #art-catalogue .r8-scene{--living-butterfly-scale:1.0}
@@ -2040,19 +2040,21 @@ assert sha(p)==m['index_sha256']
 first_paint=r"""<style id="r32-critical-first-paint">
 html[data-aesoap-boot="pending"],html[data-aesoap-boot="failed"]{background:#211b12!important;min-height:100%;color-scheme:dark}
 html[data-aesoap-boot="pending"] body{opacity:0!important;pointer-events:none!important;transition:none!important;animation:none!important}
+html[data-aesoap-boot="pending"][data-aesoap-preview="ready"]::before{content:"";position:fixed;inset:0;z-index:2147483646;pointer-events:none;background:#211b12 url("media/home-reading-plate-r7.webp") center/cover no-repeat}
+@media(max-width:599px){html[data-aesoap-boot="pending"][data-aesoap-preview="ready"]::before{background-position:center 24%;background-size:100% auto}}
 html[data-aesoap-boot="failed"] body{background:#211b12!important;color:#f6e9d1!important}
 html[data-aesoap-boot="failed"] body>*:not(#r32-retry){display:none!important}
 #r32-retry{display:grid;min-height:100svh;place-content:center;justify-items:center;text-align:center;padding:24px;box-sizing:border-box;font:18px/1.5 Georgia,serif;gap:18px}
 #r32-retry a{color:#f6e9d1;border:1px solid #958367;padding:12px 22px;text-decoration:none}
 </style><link rel="preload" as="image" href="media/home-reading-plate-r7.webp" fetchpriority="high"><script id="r32-first-paint-head">
-(()=>{'use strict';const root=document.documentElement;root.dataset.aesoapBoot='pending';const start=performance.now();window.__aesoapBoot={start,ready:null,reason:null};const fail=reason=>{if(root.dataset.aesoapBoot!=='pending')return;root.dataset.aesoapBoot='failed';window.__aesoapBoot.reason=reason;if(!document.body)return;const fallback=document.createElement('section');fallback.id='r32-retry';fallback.setAttribute('role','status');const h=document.createElement('h1');h.textContent='Aesoap';const p=document.createElement('p');p.textContent='The latest experience could not load.';const a=document.createElement('a');a.href=location.href;a.textContent='Reload';fallback.append(h,p,a);document.body.append(fallback);};const timer=setTimeout(()=>fail('initialization timeout'),15000);function ready(){if(root.dataset.aesoapBoot!=='pending')return;const check=()=>{if(root.dataset.aesoapBoot!=='pending')return;const hero=document.querySelector('#art-catalogue .ac-hero'),photo=hero?.querySelector('.r7-frame .ac-concept-scene');const valid=!!(photo&&photo.naturalWidth>=1600&&hero.querySelector('.r8-scene')&&hero.querySelector('.r22-page')&&document.querySelector('.r20-reading-study .r22-page')&&document.querySelector('body > header .r22-global-tools')&&document.querySelectorAll('.r21-panel-gallery').length===3&&window.__aesoapDecorativeAudit?.remaining().length===0);if(!valid){setTimeout(check,50);return;}const reveal=()=>requestAnimationFrame(()=>{if(root.dataset.aesoapBoot!=='pending')return;clearTimeout(timer);window.__aesoapBoot.ready=performance.now();root.dataset.aesoapBoot='ready';});if(photo.decode)photo.decode().then(reveal,()=>setTimeout(check,100));else reveal();};check();}document.addEventListener('DOMContentLoaded',()=>queueMicrotask(ready),{once:true});})();
+(()=>{'use strict';const root=document.documentElement;root.dataset.aesoapBoot='pending';const start=performance.now();window.__aesoapBoot={start,ready:null,reason:null};const preview=new Image();preview.fetchPriority='high';preview.src='media/home-reading-plate-r7.webp';const showPreview=()=>{if(root.dataset.aesoapBoot==='pending'&&preview.naturalWidth>=1600)root.dataset.aesoapPreview='ready'};if(preview.decode)preview.decode().then(showPreview,()=>{});else preview.addEventListener('load',showPreview,{once:true});const fail=reason=>{if(root.dataset.aesoapBoot!=='pending')return;root.dataset.aesoapBoot='failed';window.__aesoapBoot.reason=reason;if(!document.body)return;const fallback=document.createElement('section');fallback.id='r32-retry';fallback.setAttribute('role','status');const h=document.createElement('h1');h.textContent='Aesoap';const p=document.createElement('p');p.textContent='The latest experience could not load.';const a=document.createElement('a');a.href=location.href;a.textContent='Reload';fallback.append(h,p,a);document.body.append(fallback);};const timer=setTimeout(()=>fail('initialization timeout'),15000);function ready(){if(root.dataset.aesoapBoot!=='pending')return;const check=()=>{if(root.dataset.aesoapBoot!=='pending')return;const hero=document.querySelector('#art-catalogue .ac-hero'),photo=hero?.querySelector('.r7-frame .ac-concept-scene');const valid=!!(photo&&photo.naturalWidth>=1600&&hero.querySelector('.r8-scene')&&hero.querySelector('.r22-page')&&document.querySelector('.r20-reading-study .r22-page')&&document.querySelector('body > header .r22-global-tools')&&document.querySelectorAll('.r21-panel-gallery').length===3&&window.__aesoapDecorativeAudit?.remaining().length===0);if(!valid){setTimeout(check,50);return;}const reveal=()=>requestAnimationFrame(()=>{if(root.dataset.aesoapBoot!=='pending')return;clearTimeout(timer);window.__aesoapBoot.ready=performance.now();root.dataset.aesoapBoot='ready';});if(photo.decode)photo.decode().then(reveal,()=>setTimeout(check,100));else reveal();};check();}document.addEventListener('DOMContentLoaded',()=>queueMicrotask(ready),{once:true});})();
 </script>"""
 s=p.read_text(encoding='utf-8')
 head=re.search(r'<head\b[^>]*>',s,re.I);assert head and s.count('id="r32-first-paint-head"')==0
 s=s[:head.end()]+first_paint+s[head.end():]
 p.write_text(s,encoding='utf-8')
 assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
-m.update(index_sha256=sha(p),first_paint_revision='281-r32-candidate')
+m.update(index_sha256=sha(p),first_paint_revision='281-r34-current-photo-candidate')
 r.write_text(json.dumps(m,indent=2)+'\n')
 q=qa.read_text(encoding='utf-8')
 anchor=" def log_message(self,*args): pass"
@@ -2085,6 +2087,7 @@ probe="""  # Deliberately stream legacy HTML first and hold back the upgrade scr
    probe.goto(base+'?r32slow=1#intro',wait_until='commit')
    probe.wait_for_function("()=>document.body&&document.documentElement.dataset.aesoapBoot==='pending'")
    assert probe.evaluate("()=>getComputedStyle(document.body).opacity")== '0'
+   probe.wait_for_function("()=>document.documentElement.dataset.aesoapPreview==='ready'",timeout=2500)
    during=f'qa-r6-{w}-r32-before-init.png'
    # Capture the compositor directly; Playwright screenshot waits for fonts.
    import base64
@@ -2092,11 +2095,27 @@ probe="""  # Deliberately stream legacy HTML first and hold back the upgrade scr
    capture=cdp.send('Page.captureScreenshot',{'format':'png','fromSurface':True,'captureBeyondViewport':False})
    Path(during).write_bytes(base64.b64decode(capture['data']))
    assert probe.evaluate("()=>document.documentElement.dataset.aesoapBoot")== 'pending'
+   # The safe first frame may be the new approved photo, never the legacy DOM.
+   # Compare the compositor to a second frame with the entire legacy body
+   # made invisible; the pixels must be identical.
+   preview=probe.evaluate("()=>document.documentElement.dataset.aesoapPreview||'loading'")
+   probe.evaluate("()=>document.body.style.setProperty('visibility','hidden','important')")
+   reference=f'qa-r6-{w}-r34-safe-reference.png'
+   capture=cdp.send('Page.captureScreenshot',{'format':'png','fromSurface':True,'captureBeyondViewport':False})
+   Path(reference).write_bytes(base64.b64decode(capture['data']))
+   assert probe.evaluate("()=>document.documentElement.dataset.aesoapBoot")== 'pending'
+   assert probe.evaluate("()=>document.documentElement.dataset.aesoapPreview||'loading'")==preview
+   probe.evaluate("()=>document.body.style.removeProperty('visibility')")
    cdp.detach()
    pixels=subprocess.check_output(['ffmpeg','-v','error','-i',during,'-f','rawvideo','-pix_fmt','rgb24','-'])
-   expected=bytes([33,27,18])
-   ratio=sum(pixels[i:i+3]==expected for i in range(0,len(pixels),3))/(len(pixels)//3)
-   assert ratio>.99,(w,ratio)
+   ref=subprocess.check_output(['ffmpeg','-v','error','-i',reference,'-f','rawvideo','-pix_fmt','rgb24','-'])
+   assert len(pixels)==len(ref)
+   ratio=sum(pixels[i:i+3]==ref[i:i+3] for i in range(0,len(pixels),3))/(len(pixels)//3)
+   assert ratio>.99,(w,ratio,preview)
+   if preview=='ready':
+    pure=sum(pixels[i:i+3]==bytes([33,27,18]) for i in range(0,len(pixels),3))/(len(pixels)//3)
+    assert pure<.90,(w,pure)
+   print('R34 approved preview parity:',w,preview,ratio,flush=True)
    probe.wait_for_function("()=>document.documentElement.dataset.aesoapBoot==='ready'",timeout=16000)
    assert probe.evaluate("()=>getComputedStyle(document.body).opacity")=='1'
    assert probe.locator('.r7-frame .ac-concept-scene').evaluate("(i)=>i.naturalWidth>=1600")
