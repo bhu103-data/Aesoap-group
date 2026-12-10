@@ -2819,3 +2819,58 @@ qa.write_text(q,encoding='utf-8')
 assert sha(p)==m['index_sha256']
 m.update(native_product_scene_revision='r40-distinct-introduction-not-hidden-opening')
 r.write_text(json.dumps(m,indent=2)+'\n')
+
+
+# R49: preserve the complete desktop photographic plate instead of cropping
+# the foreground right candle through the edge of the canvas. Mobile retains
+# its separately validated art direction. Keep all co-registered SVG layers.
+assert sha(p)==m['index_sha256']
+composition=r"""<style id="r49-complete-photographic-frame">
+@media(min-width:1050px){
+#web-story #art-catalogue .ac-hero{aspect-ratio:1672/941!important;min-height:0!important;height:auto!important}
+#web-story #art-catalogue .ac-hero .r7-frame{width:100%!important;height:auto!important;aspect-ratio:1672/941!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important}
+#web-story #art-catalogue .ac-hero .ac-copy{padding-top:clamp(30px,5.6vw,80px)!important;padding-bottom:64px!important}
+#web-story #art-catalogue .ac-hero .ac-copy h1{font-size:clamp(38px,4.15vw,68px)!important}
+}
+</style>"""
+s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
+p.write_text(s.replace('</body>',composition+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),desktop_composition_revision='r49-complete-native-photographic-frame-candidate')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
+assert q.count(anchor)==1
+gate="""   if w>=1050:
+    hero.scroll_into_view_if_needed()
+    geometry=hero.evaluate('''e=>{const scene=e.querySelector('.ac-scene').getBoundingClientRect(),frame=e.querySelector('.r7-frame').getBoundingClientRect(),flame=e.querySelector('.r39-flame[data-r42-wick="2"]').getBoundingClientRect(),receiver=e.querySelector('.r39-light-receiver[data-r42-wick="2"]').getBoundingClientRect();const rect=r=>[r.left,r.top,r.right,r.bottom];return {scene:rect(scene),frame:rect(frame),flame:rect(flame),receiver:rect(receiver),ratio:frame.width/frame.height}}''')
+    scene,frame,flame,receiver=[geometry[k] for k in ('scene','frame','flame','receiver')]
+    assert abs(geometry['ratio']-1672/941)<.02,geometry
+    assert all(abs(scene[i]-frame[i])<=2 for i in range(4)),geometry
+    for roi in [flame,receiver]:
+     assert roi[0]>=scene[0]+1 and roi[2]<=scene[2]-1 and roi[1]>=scene[1] and roi[3]<=scene[3],geometry
+    assert not page.evaluate("document.documentElement.scrollWidth>innerWidth+2")
+    print('R49 complete photograph and candle bounds:',w,geometry,flush=True)
+    page.screenshot(path=f'qa-r6-{w}-r49-complete-photographic-frame.png')
+    receiver=hero.locator('.r39-light-receiver[data-r42-wick="2"]')
+    hero.evaluate("e=>{e.__r49Frozen=e.getAnimations({subtree:true}).map(a=>[a,a.playState]);for(const [a] of e.__r49Frozen)a.pause()}")
+    rect=receiver.bounding_box();assert rect and rect['width']>8 and rect['height']>8
+    vp=page.viewport_size
+    x=max(scene[0],rect['x'],0);y=max(scene[1],rect['y'],0)
+    clip={'x':x,'y':y,'width':min(scene[2],rect['x']+rect['width'],vp['width'])-x,'height':min(scene[3],rect['y']+rect['height'],vp['height'])-y}
+    assert clip['width']>=rect['width']-2 and clip['height']>=rect['height']-2,clip
+    frames=[]
+    import subprocess
+    for phase in [0,.39]:
+     receiver.evaluate("(e,p)=>{const a=e.getAnimations()[0],t=a.effect.getTiming();a.currentTime=Number(t.delay)+Number(t.duration)*(1+p)}",phase)
+     fn=f'qa-r6-{w}-r49-unclipped-candle-{phase}.png'
+     page.screenshot(path=fn,clip=clip)
+     frames.append(subprocess.check_output(['ffmpeg','-v','error','-i',fn,'-f','rawvideo','-pix_fmt','rgb24','-']))
+    assert len(frames[0])==len(frames[1]) and len(frames[0])>0
+    delta=sum(abs(a-b) for a,b in zip(*frames))/len(frames[0])
+    assert delta>=.8,(w,delta)
+    print('R49 candle RGB exclusively within native photograph:',w,delta,flush=True)
+    hero.evaluate("e=>{for(const [a,s] of e.__r49Frozen)if(s==='running')a.play();delete e.__r49Frozen}")
+"""
+q=q.replace(anchor,gate+anchor)
+qa.write_text(q,encoding='utf-8')
