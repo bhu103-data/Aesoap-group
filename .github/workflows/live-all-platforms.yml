@@ -39,7 +39,7 @@ jobs:
             mode: mac
           - runner: windows-latest
             mode: windows
-          - runner: ubuntu-latest
+          - runner: ubuntu-24.04
             mode: mobile
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 15
