@@ -365,7 +365,7 @@ editorial_checks="""   exhibition=page.locator('#ac-compare .ac-exhibition')
    assert max(x['h'] for x in sizes if x['featured'])>max(x['h'] for x in sizes if not x['featured']),sizes
    assert exhibition.locator('.ac-feature .ac-plinth').evaluate("(e)=>getComputedStyle(e).backgroundColor")=='rgb(61, 72, 48)'
    assert not page.evaluate("document.documentElement.scrollWidth>innerWidth+2")
-   exhibition.screenshot(path=f'qa-r10-{w}-product-exhibition.png')
+   exhibition.screenshot(path=f'qa-r6-{w}-r10-product-exhibition.png')
    hero.scroll_into_view_if_needed()
 """
 q=q.replace(anchor,editorial_checks+anchor)
@@ -428,7 +428,7 @@ checks="""   rock=hero.locator('.r11-landscape .r11-rockery')
    assert dims['w']>=w*.10 and dims['h']>=w*.045,dims
    assert hero.locator('.r8-scene .r11-stream .water').count()==1
    assert hero.locator('#r9-insect .r9-rest').get_attribute('width')=='94'
-   page.screenshot(path=f'qa-r11-{w}-visible-landscape.png')
+   page.screenshot(path=f'qa-r6-{w}-r14-visible-landscape.png')
 """
 q=q.replace(anchor,checks+anchor)
 anchor2="   assert not errors,errors"
@@ -443,7 +443,7 @@ legacy="location.pathname+'?release=281-r1#ac-home'"
 # The first legacy script may use an escaped literal in the Python source,
 # but its emitted HTML contains this exact expression.
 assert s.count(legacy)==2, 'Expected exactly two legacy entry redirects'
-revision='281-r16-entry-candidate'
+revision='281-r18-entry-candidate'
 replacement="(()=>{const u=new URL(location.href);u.searchParams.set('release','"+revision+"');u.hash='ac-home';return u.pathname+u.search+u.hash})()"
 s=s.replace(legacy,replacement)
 # Mark the assembled revision without adding another user-visible heading.
@@ -528,7 +528,7 @@ qa.write_text(q,encoding='utf-8')
 
 # Living botanical scene: correct actual on-screen insect size, animate
 # independent optical layers and add local foliage shadows to every chapter.
-assert m['entry_revision']=='281-r16-entry-candidate' and m['product_detail_revision']=='281-r12-candidate' and sha(p)==m['index_sha256']
+assert m['entry_revision']=='281-r18-entry-candidate' and m['product_detail_revision']=='281-r12-candidate' and sha(p)==m['index_sha256']
 assert (site/'media/v240-dapple-shadow.webp').is_file()
 living = r"""<style id="r11-living-scenes">
 #art-catalogue .r8-scene{--living-butterfly-scale:1.0}
@@ -609,7 +609,7 @@ checks="""   # Measure real changes in photo-space, not only presence of animati
    wing=hero.locator('#r9-insect .r9-near')
    wing.evaluate("(e)=>{e.getAnimations()[0].currentTime=180}")
    first=insect.evaluate("(e)=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height}}")
-   page.screenshot(path=f'qa-r11-{w}-motion-a.png')
+   page.screenshot(path=f'qa-r6-{w}-r14-motion-a.png')
    page.wait_for_timeout(850)
    second=insect.evaluate("(e)=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height}}")
    assert first['w']>=max(27,w*.035),first
@@ -619,7 +619,7 @@ checks="""   # Measure real changes in photo-space, not only presence of animati
    page.wait_for_timeout(350)
    b=water.evaluate("(e)=>getComputedStyle(e).strokeDashoffset")
    assert a!=b,(a,b)
-   page.screenshot(path=f'qa-r11-{w}-motion-b.png')
+   page.screenshot(path=f'qa-r6-{w}-r14-motion-b.png')
    assert hero.locator('.r11-water-glint').count()==1
    chapter_count=page.evaluate("()=>['site-opening','intro','compare','retail','parody','value','reviews','audience','ac-craft','ac-compare','ac-library','ac-finale',...Array.from({length:11},(_,i)=>'wl-'+(i+1))].filter(id=>document.getElementById(id)).length")
    assert chapter_count>=19
@@ -814,4 +814,77 @@ evidence="""   for chapter in chapters:
    data['visual_review_status']='pending human or actual screenshot review; geometry and asset inventory are not aesthetic approval'
 """
 q=q.replace(anchor,evidence+anchor)
+qa.write_text(q,encoding='utf-8')
+
+
+# Product-detail responsive editorial polish. Keep the approved source image
+# and copy; only improve composition, safe-area controls and modal semantics.
+assert m['product_detail_revision']=='281-r12-candidate' and sha(p)==m['index_sha256']
+detail_polish=r"""<style id="r13-product-detail-polish">
+#r12-product-dialog{width:min(940px,calc(100% - 32px));max-height:calc(100% - 32px);max-height:calc(100dvh - 32px);overscroll-behavior:contain}
+#r12-product-dialog .r12-grid{grid-template-columns:minmax(0,1.08fr) minmax(0,1fr)}
+#r12-product-dialog .r12-photo{background:radial-gradient(ellipse at 49% 40%,#f3e8d0 0%,#e2d0ad 48%,#baa481 100%);border-right:1px solid #b9a787;overflow:hidden;min-height:340px}
+#r12-product-dialog .r12-photo img{height:clamp(220px,34vw,440px);max-width:100%;object-fit:contain;filter:none;transform:none;animation:none}
+#r12-product-dialog .r12-copy{padding:clamp(34px,4.5vw,58px)}
+#r12-product-dialog .r12-close{top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));border-radius:50%;display:grid;place-items:center;line-height:1}
+#r12-product-dialog .r12-done{width:100%;min-height:48px;letter-spacing:.015em}
+#r12-product-dialog .r12-done:hover{background:#343d29}
+#r12-product-dialog .r12-note{color:#534938;line-height:1.65}
+#r12-product-dialog :is(.r12-close,.r12-done):focus-visible{outline:2px solid #765331;outline-offset:3px}
+html:has(#r12-product-dialog[open]){overflow:hidden}
+@media(max-width:640px){
+ #r12-product-dialog{width:calc(100% - 24px);max-height:calc(100% - 24px);max-height:calc(100dvh - 24px)}
+ #r12-product-dialog .r12-grid{grid-template-columns:minmax(0,1fr)}
+ #r12-product-dialog .r12-photo{min-height:0;padding:20px 48px;border-right:0;border-bottom:1px solid #b9a787}
+ #r12-product-dialog .r12-photo img{height:clamp(156px,49vw,235px)}
+ #r12-product-dialog .r12-copy{padding:24px 24px 28px}
+ #r12-product-dialog h2{font-size:clamp(28px,8vw,36px);margin-bottom:12px}
+ #r12-product-dialog p{font-size:14px;line-height:1.6;margin-bottom:14px}
+ #r12-product-dialog .r12-note{font-size:12px}
+}
+@media(max-height:480px) and (orientation:landscape){
+ #r12-product-dialog .r12-photo{min-height:0}
+ #r12-product-dialog .r12-photo img{height:min(220px,55vh)}
+ #r12-product-dialog .r12-copy{padding:24px}
+}
+@media(prefers-reduced-motion:reduce){#r12-product-dialog,#r12-product-dialog *{scroll-behavior:auto;animation:none!important;transition:none!important}}
+</style><script id="r13-product-detail-polish-js">
+(()=>{'use strict';function init(){
+ const dialog=document.getElementById('r12-product-dialog');if(!dialog)return;
+ const note=dialog.querySelector('.r12-note'),close=dialog.querySelector('.r12-close');
+ if(note){note.id='r13-product-concept-note';dialog.setAttribute('aria-describedby',note.id)}
+ if(close)close.setAttribute('autofocus','');
+}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init()})();
+</script>"""
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1 and 'r13-product-detail-polish' not in s
+p.write_text(s.replace('</body>',detail_polish+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),product_detail_polish='r13-responsive-candidate')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
+assert q.count(anchor)==1
+gate="""   # Inspect the actual product detail at every existing viewport.
+   trigger=page.locator('.r12-detail-trigger')
+   trigger.click()
+   modal=page.locator('#r12-product-dialog')
+   assert modal.is_visible()
+   assert modal.get_attribute('aria-describedby')=='r13-product-concept-note'
+   assert modal.locator('#r13-product-concept-note').inner_text().strip()
+   assert modal.locator('.r12-close').evaluate('(e)=>document.activeElement===e')
+   geometry=modal.evaluate('''(e)=>{const r=e.getBoundingClientRect(),i=e.querySelector('img'),p=i.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,iw:innerWidth,ih:innerHeight,image:[i.naturalWidth,i.naturalHeight],display:[p.width,p.height],overflow:e.scrollWidth>e.clientWidth+2}}''')
+   assert geometry['x']>=0 and geometry['y']>=0 and geometry['x']+geometry['w']<=geometry['iw']+2 and geometry['y']+geometry['h']<=geometry['ih']+2,geometry
+   assert not geometry['overflow'] and min(geometry['image'])>0,geometry
+   assert modal.locator('.r12-done').evaluate('(e)=>e.getBoundingClientRect().height>=44')
+   assert page.locator('html').evaluate('(e)=>getComputedStyle(e).overflowY')=='hidden'
+   page.screenshot(path=f'qa-r6-{w}-r18-product-detail-polish.png')
+   page.keyboard.press('Tab')
+   assert modal.locator('.r12-done').evaluate('(e)=>document.activeElement===e')
+   page.keyboard.press('Escape')
+   assert not modal.is_visible() and trigger.evaluate('(e)=>document.activeElement===e')
+   print('R13 product detail geometry:',w,geometry,flush=True)
+   hero.scroll_into_view_if_needed()
+"""
+q=q.replace(anchor,gate+anchor)
 qa.write_text(q,encoding='utf-8')
