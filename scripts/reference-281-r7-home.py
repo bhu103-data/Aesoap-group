@@ -3136,3 +3136,44 @@ checks="""   assert page.evaluate("()=>!(/Minji\\\\s+Kim/i.test(document.body.in
 q=q.replace(anchor,checks+anchor)
 compile(q,str(qa),'exec')
 qa.write_text(q,encoding='utf-8')
+
+
+# R53: default raster images to proportional rendering; repair explicit
+# fill declarations only. Preserve intentional cover crops and SVG animation.
+# Do not resize the actual image box, change original assets or claim upscaling.
+assert sha(p)==m['index_sha256']
+ratio_guard=r"""<style id="r53-raster-proportions">
+html body img{object-fit:contain}
+</style><script id="r53-raster-proportions-js">
+(()=>{'use strict';
+const seen=new WeakSet();
+function protect(i){if(!(i instanceof HTMLImageElement))return;
+ if(getComputedStyle(i).objectFit==='fill'){i.style.setProperty('object-fit','contain','important');i.dataset.r53Fit='contain'}
+}
+function bind(i){if(seen.has(i))return;seen.add(i);i.addEventListener('load',()=>protect(i));protect(i)}
+function scan(){for(const i of document.images){bind(i);protect(i)}}
+function init(){scan();new MutationObserver(es=>{for(const e of es){if(e.type==='attributes'){protect(e.target);continue}for(const n of e.addedNodes){if(n.nodeType!==1)continue;if(n.matches('img'))bind(n);for(const i of n.querySelectorAll('img'))bind(i)}}}).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['src','srcset','sizes','class','style']});let pending=false;addEventListener('resize',()=>{if(!pending){pending=true;requestAnimationFrame(()=>{pending=false;scan()})}},{passive:true});addEventListener('pageshow',scan)}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();
+</script>"""
+s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
+p.write_text(s.replace('</body>',ratio_guard+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),image_proportion_revision='r53-proportional-raster-rendering-candidate')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks="""   # R53: inspect every currently laid-out HTML raster image, not just one gallery.
+   page.evaluate("()=>{for(const i of document.images){if(i.getClientRects().length)i.loading='eager'}}")
+   page.wait_for_function("()=>[...document.images].filter(i=>i.getClientRects().length&&getComputedStyle(i).visibility!=='hidden').every(i=>i.complete)",timeout=30000)
+   image_geometry=page.evaluate('''()=>[...document.images].filter(i=>{const s=getComputedStyle(i);return i.getClientRects().length&&i.clientWidth>0&&i.clientHeight>0&&s.visibility!=='hidden'}).map(i=>{const s=getComputedStyle(i),px=v=>parseFloat(v)||0,w=i.clientWidth-px(s.paddingLeft)-px(s.paddingRight),h=i.clientHeight-px(s.paddingTop)-px(s.paddingBottom),nw=i.naturalWidth,nh=i.naturalHeight,f=s.objectFit;return {source:(i.currentSrc||i.src).startsWith('data:')?'inline':i.currentSrc||i.src,native:[nw,nh],content:[w,h],fit:f,decoded:i.complete&&nw>0&&nh>0,boxRatioError:nw&&nh&&w>0&&h>0?Math.abs((w/h)/(nw/nh)-1):null}})''')
+   assert len(image_geometry)>10,(w,len(image_geometry))
+   failures=[v for v in image_geometry if not v['decoded'] or v['content'][0]<=0 or v['content'][1]<=0 or v['fit']=='fill']
+   assert not failures,(w,failures)
+   data['r53_all_raster_proportions']=image_geometry
+   print('R53 proportional HTML images:',w,len(image_geometry),'intentional cover crops:',sum(v['fit']=='cover' for v in image_geometry),flush=True)
+"""
+q=q.replace(anchor,checks+anchor)
+compile(q,str(qa),'exec')
+qa.write_text(q,encoding='utf-8')
