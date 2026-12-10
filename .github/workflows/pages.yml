@@ -9,6 +9,8 @@ on:
       - 'styles/reference-281-r2.css'
       - 'styles/reference-281-r3.html'
       - 'scripts/reference-281-r4.py'
+      - 'styles/reference-281-r5.html'
+      - 'scripts/reference-281-r5-film.py'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 permissions:
@@ -174,6 +176,32 @@ jobs:
               effective.update(visual_revision='281-r4', index_sha256=sha(p))
               f.write_text(json.dumps(effective, indent=2) + '\n')
               print('Verified V281-R4: adaptive optical effects and preserved media.')
+          else:
+              print('Revision-specific repair skipped for release', m['release'])
+          PY
+      - name: Apply V281-R5 consolidated product exhibition and complete film grading
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, subprocess, sys
+          from pathlib import Path
+          m = json.loads(Path('aesoap-release.json').read_text())
+          if m['release'] == 281:
+              site = Path('site')
+              p = site / 'index.html'
+              sha = lambda path: hashlib.sha256(path.read_bytes()).hexdigest()
+              fragment = Path('styles/reference-281-r5.html')
+              film_script = Path('scripts/reference-281-r5-film.py')
+              assert sha(p) == '6454f21539f343d0c6b9bf6488ca03b93ae511da19416fe2790a798dd6aaf52a'
+              assert sha(fragment) == '41bc92e7c561fd9c87732d934d5fcb3be67b1cc74125c8dcf461613a92983677'
+              assert sha(film_script) == '461c7c5348796936401b477d6fddef450e6b1b6be1586808ac350bfff04922b4'
+              s = p.read_text()
+              assert s.count('</body>') == 1
+              p.write_text(s.replace('</body>', fragment.read_text() + '</body>'))
+              assert sha(p) == 'fb518bc1c10e9e254ed6a842d9cc5e9e1e3316886aeb636573bf85e7aba42158'
+              subprocess.run([sys.executable, str(film_script), str(site), 'aesoap-release.json'], check=True)
+              assert sha(p) == '82e74706712b41699839c9715f42989d316261b41206ab7fb76440b24889bf21'
+              assert sha(site / m['caption']) == m['caption_sha256']
+              print('Verified V281-R5: one product exhibition, complete price evidence, unchanged audio, exact video timeline.')
           else:
               print('Revision-specific repair skipped for release', m['release'])
           PY
