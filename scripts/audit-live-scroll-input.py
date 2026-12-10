@@ -1,5 +1,5 @@
 """Independent exact-live audit; headless lab observations, not field CWV or physical devices."""
-import hashlib,json,statistics,time,os
+import hashlib,json,statistics,time,os,platform
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 BASE='https://bhu103-data.github.io/Aesoap-group/'
@@ -47,9 +47,13 @@ with sync_playwright() as p:
     (OUT/'manifest.json').write_text(json.dumps(manifest,indent=2))
     results=[];failures=[]
     profiles=[('desktop-chromium',p.chromium,1440,900,False),('tablet-chromium',p.chromium,768,1024,True),('mobile-chromium',p.chromium,390,844,True),('desktop-webkit',p.webkit,1440,900,False),('mobile-webkit',p.webkit,390,844,True)]
+    mac=os.environ.get('SCROLL_LAB_PLATFORM')=='mac'
+    if mac:
+        assert platform.system()=='Darwin'
+        profiles=[('mac-retina-webkit-1440',p.webkit,1440,900,False),('mac-retina-webkit-1280',p.webkit,1280,800,False),('mac-retina-chromium-1440',p.chromium,1440,900,False)]
     for name,engine,w,h,touch in profiles:
         browser=engine.launch()
-        ctx=browser.new_context(viewport={'width':w,'height':h},is_mobile=touch,has_touch=touch,device_scale_factor=2 if touch else 1)
+        ctx=browser.new_context(viewport={'width':w,'height':h},is_mobile=touch,has_touch=touch,device_scale_factor=2 if touch or mac else 1)
         page=ctx.new_page();errors=[]
         page.on('pageerror',lambda e:errors.append(str(e)))
         page.add_init_script('('+INIT+')()')
@@ -64,7 +68,7 @@ with sync_playwright() as p:
                 injected.append(digest(changed))
                 route.fulfill(response=original,body=changed)
             page.route(BASE,rewrite)
-        record={'profile':name,'viewport':[w,h],'physical_device':False,'variant':VARIANT,'index_sha256':expected,'sections':[]}
+        record={'profile':name,'viewport':[w,h],'physical_device':False,'os':platform.platform(),'arch':platform.machine(),'native_safari_app':False,'variant':VARIANT,'index_sha256':expected,'sections':[]}
         try:
             response=page.goto(BASE,wait_until='load',timeout=60000)
             assert response and response.ok and digest(response.body())==(injected[0] if patch and injected else expected),'release changed or response mismatch'
@@ -73,6 +77,8 @@ with sync_playwright() as p:
                 assert injected and page.locator('#scroll-input-lab-candidate').count()==1
                 assert page.evaluate("()=>document.documentElement.dataset.aesoapInputScroll!=='true'")
                 record['candidate_html_sha256']=injected[0]
+            record['dpr']=page.evaluate('()=>devicePixelRatio')
+            if mac: assert record['dpr']==2
             before=page.evaluate('()=>window.__lab')
             record['lcp_ms']=before['lcp'][-1]['v'] if before['lcp'] else None
             record['initial_cls']=cls_max(before['cls']) if 'layout-shift' in before['supported'] else None
@@ -107,6 +113,8 @@ with sync_playwright() as p:
                 r=page.evaluate(STOP);f=r.pop('frames');header=r.pop('header')
                 r.update(section=cid,input=mode,samples=len(f),p50_ms=percentile(f,.5),p95_ms=percentile(f,.95),max_ms=round(max(f),2) if f else None,over_50ms=sum(x>50 for x in f),header_top_max=max([abs(x[0]) for x in header],default=None),header_height_range=[min([x[1] for x in header],default=0),max([x[1] for x in header],default=0)])
                 r['horizontal_overflow']=page.evaluate('document.documentElement.scrollWidth>innerWidth+2')
+                if mac:
+                    r['retina_images']=locator.evaluate("""async e=>{const images=[...e.querySelectorAll('img')].filter(i=>i.getBoundingClientRect().width>1&&i.getBoundingClientRect().height>1&&getComputedStyle(i).visibility!=='hidden');await Promise.all(images.map(i=>i.decode().catch(()=>{})));return images.map(i=>{const s=getComputedStyle(i),b=i.getBoundingClientRect(),nw=i.naturalWidth,nh=i.naturalHeight,scale=s.objectFit==='cover'?Math.max(b.width/nw,b.height/nh):Math.min(b.width/nw,b.height/nh);return {src:(i.currentSrc||i.src).split('/').pop(),native:[nw,nh],css:[Math.round(b.width),Math.round(b.height)],fit:s.objectFit,source_pixels_per_rendered_device_pixel:scale>0&&Number.isFinite(scale)?1/(scale*devicePixelRatio):null}})}""")
                 record['sections'].append(r)
                 page.screenshot(path=str(OUT/f'{name}-{cid}.png'))
                 if patch:
