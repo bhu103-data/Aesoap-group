@@ -3247,3 +3247,55 @@ qa.write_text(q,encoding='utf-8')
 compile(q,str(qa),'exec')
 m.update(scroll_lifecycle_qa_revision='r52-page-owned-motion-recovery')
 r.write_text(json.dumps(m,indent=2)+'\n')
+
+
+# R51: actual R50 screenshot review shows hard empty wings around narrow
+# image strips, an intrinsically blurred window crop, and a nearly black
+# texture. Use the one genuinely legible botanical photo as a complete
+# restrained editorial inset. Preserve the two redundant source files in
+# the archive; their former decorative slots become architectural rules.
+assert sha(p)==m['index_sha256']
+for name in ['r9-blossom.webp','r9-foreground.webp','v240-dapple-shadow.webp']:
+ assert (site/'media'/name).is_file(),name
+botanical_insets="""<style id="r51-botanical-editorial-restraint">
+#web-story #art-catalogue .r9-botanical{position:relative!important;box-sizing:border-box!important;isolation:isolate;overflow:hidden!important;pointer-events:none;background:none!important;line-height:0}
+#web-story #art-catalogue .r9-botanical::after{display:none!important}
+#web-story #art-catalogue .r9-botanical.r9-blossom{display:block!important;width:min(100%,672px)!important;max-width:672px!important;height:auto!important;aspect-ratio:672/248!important;margin:clamp(12px,2vw,28px) auto!important;padding:0!important;border:1px solid #736d53!important}
+#web-story #art-catalogue .r9-botanical.r9-blossom .r9-photo{display:block!important;position:relative!important;inset:auto!important;width:100%!important;max-width:100%!important;height:100%!important;object-fit:contain!important;object-position:center!important;filter:none!important;transform:none!important;animation:none!important;opacity:1!important;mask-image:none!important;-webkit-mask-image:none!important}
+#web-story #art-catalogue .r9-botanical:is(.r9-foreground,.r9-shadows){display:block!important;width:100%!important;max-width:100%!important;height:1px!important;min-height:1px!important;margin:0!important;padding:0!important;border:0!important;background:#736d53!important}
+#web-story #art-catalogue .r9-botanical:is(.r9-foreground,.r9-shadows) .r9-photo{display:none!important;animation:none!important}
+</style>"""
+s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
+p.write_text(s.replace('</body>',botanical_insets+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),botanical_interlude_revision='r51-botanical-editorial-restraint',botanical_retired_decorative_sources=['r9-foreground.webp','v240-dapple-shadow.webp'])
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks='''   interludes=[]
+   for kind,size in [('blossom',[672,248]),('foreground',[360,360]),('shadows',[640,320])]:
+    band=page.locator('.r9-botanical.r9-'+kind)
+    assert band.count()==1 and band.is_visible()
+    im=band.locator('.r9-photo')
+    im.evaluate("(i)=>{i.loading='eager';return i.decode()}")
+    actual=im.evaluate("""i=>{const r=i.getBoundingClientRect(),s=getComputedStyle(i),b=i.parentElement.getBoundingClientRect();return {native:[i.naturalWidth,i.naturalHeight],width:r.width,height:r.height,bandWidth:b.width,bandHeight:b.height,scale:Math.min(r.width/i.naturalWidth,r.height/i.naturalHeight),fit:s.objectFit,display:s.display,filter:s.filter,animation:s.animationName}}""")
+    assert actual['native']==size,actual
+    if kind=='blossom':
+     assert actual['display']!='none' and actual['width']>100 and actual['height']>35 and actual['scale']<=1.01,actual
+     assert actual['fit']=='contain' and actual['filter']=='none' and actual['animation']=='none',actual
+     assert abs(actual['bandWidth']-actual['width'])<=3 and abs(actual['bandHeight']-actual['height'])<=3,actual
+     assert abs(actual['width']/actual['height']-672/248)<=.04,actual
+     band.scroll_into_view_if_needed()
+     band.screenshot(path=f'qa-r6-{w}-r51-complete-botanical.png')
+    else:
+     assert actual['display']=='none' and actual['bandHeight']<=2,actual
+    assert band.evaluate("e=>getComputedStyle(e,'::after').display")=='none'
+    interludes.append(actual)
+   assert page.locator('#ac-library .r20-reading-study svg').is_visible()
+   data['native_botanical_interludes']=interludes
+   print('R51 complete botanical inset and restrained separators:',w,json.dumps(interludes),flush=True)
+'''
+q=q.replace(anchor,checks+anchor)
+qa.write_text(q,encoding='utf-8')
+compile(q,str(qa),'exec')
