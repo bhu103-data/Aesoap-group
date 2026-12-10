@@ -1583,7 +1583,7 @@ server_probe=""" def do_GET(self):
   self.send_header('Cache-Control','no-store')
   self.end_headers()
   self.wfile.write(raw[:split]);self.wfile.flush()
-  time.sleep(2)
+  time.sleep(4)
   try:self.wfile.write(raw[split:]);self.wfile.flush()
   except (BrokenPipeError,ConnectionResetError):pass
 """
@@ -1600,7 +1600,13 @@ probe="""  # Deliberately stream legacy HTML first and hold back the upgrade scr
    probe.wait_for_function("()=>document.body&&document.documentElement.dataset.aesoapBoot==='pending'")
    assert probe.evaluate("()=>getComputedStyle(document.body).opacity")== '0'
    during=f'qa-r6-{w}-r32-before-init.png'
-   probe.screenshot(path=during,timeout=1000)
+   # Capture the compositor directly; Playwright screenshot waits for fonts.
+   import base64
+   cdp=probe.context.new_cdp_session(probe)
+   capture=cdp.send('Page.captureScreenshot',{'format':'png','fromSurface':True,'captureBeyondViewport':False})
+   Path(during).write_bytes(base64.b64decode(capture['data']))
+   assert probe.evaluate("()=>document.documentElement.dataset.aesoapBoot")== 'pending'
+   cdp.detach()
    pixels=subprocess.check_output(['ffmpeg','-v','error','-i',during,'-f','rawvideo','-pix_fmt','rgb24','-'])
    expected=bytes([33,27,18])
    ratio=sum(pixels[i:i+3]==expected for i in range(0,len(pixels),3))/(len(pixels)//3)
