@@ -3433,3 +3433,71 @@ gate=gate.replace("!i.checkVisibility?.({checkOpacity:true,checkVisibilityCSS:tr
 q=q.replace(anchor,gate+anchor)
 compile(q,str(qa),'exec')
 qa.write_text(q,encoding='utf-8')
+
+
+# Original campaign photography: a restrained, accessible image-detail
+# action on the six existing campaign exhibits. No new image sources,
+# no synthetic upscale and no alteration of the existing card dimensions.
+assert sha(p)==m['index_sha256']
+campaign_detail=r"""<style id="campaign-original-photo-detail">
+#web-story :is(#wl-4,#wl-7) .campaign-photo-open{display:inline-flex;min-height:44px;align-items:center;align-self:flex-start;padding:0 8px;border:0;background:transparent;color:#5b5144;font:500 13px/1.4 system-ui,sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+#web-story :is(#wl-4,#wl-7) .campaign-photo-open:focus-visible,#campaign-photo-dialog button:focus-visible{outline:2px solid #665947;outline-offset:3px}
+#campaign-photo-dialog{box-sizing:border-box;width:min(92vw,760px);max-width:calc(100vw - 24px);max-height:90dvh;margin:auto;padding:clamp(12px,3vw,24px);border:1px solid #c8c1b5;background:#faf9f6;color:#292823;overflow:auto}
+#campaign-photo-dialog::backdrop{background:rgba(35,30,24,.58)}
+#campaign-photo-dialog header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px;position:static;background:transparent}
+#campaign-photo-dialog h2{font:500 19px/1.3 Georgia,serif;margin:0;color:#292823}
+#campaign-photo-dialog button{min-height:44px;min-width:44px;padding:8px 12px;background:#fff;border:1px solid #c8c1b5;color:#292823;cursor:pointer}
+#campaign-photo-dialog img{display:block;width:auto!important;height:auto!important;max-width:100%!important;max-height:58dvh!important;object-fit:contain!important;transform:none!important;scale:none!important;margin:0 auto}
+#campaign-photo-dialog p{font:400 14px/1.5 system-ui,sans-serif;color:#292823;margin:12px 0 0;overflow-wrap:anywhere}
+</style><script id="campaign-original-photo-detail-js">
+(()=>{'use strict';function init(){
+const cards=[...document.querySelectorAll('#wl-4 .r21-panel-gallery .r21-panel,#wl-7 .r21-panel-gallery .r21-panel')];if(cards.length!==6||document.getElementById('campaign-photo-dialog'))return;
+const dialog=document.createElement('dialog');if(typeof dialog.showModal!=='function')return;dialog.id='campaign-photo-dialog';dialog.setAttribute('aria-labelledby','campaign-photo-title');
+dialog.innerHTML='<header><h2 id="campaign-photo-title">Original photograph</h2><button type="button" class="campaign-photo-close">Close</button></header><img alt=""><p class="campaign-photo-caption"></p>';
+document.body.append(dialog);const photo=dialog.querySelector('img'),caption=dialog.querySelector('p'),close=dialog.querySelector('button');let opener=null;
+for(const [index,card] of cards.entries()){const source=card.querySelector('img');if(!source)continue;const button=document.createElement('button');button.type='button';button.className='campaign-photo-open';button.textContent='View original';button.setAttribute('aria-label','View original campaign image '+(index+1));button.addEventListener('click',()=>{opener=button;photo.src=source.currentSrc||source.src;photo.alt=source.alt||'Original campaign image';caption.textContent=card.querySelector('figcaption')?.textContent.trim()||'';dialog.showModal();close.focus({preventScroll:true})});card.append(button)}
+close.addEventListener('click',()=>dialog.close());dialog.addEventListener('close',()=>{if(opener?.isConnected)opener.focus({preventScroll:true});opener=null;photo.removeAttribute('src')})
+}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();window.addEventListener('load',init,{once:true})})();
+</script>"""
+s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
+p.write_text(s.replace('</body>',campaign_detail+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),campaign_photo_detail_revision='original-source-keyboard-dialog-candidate')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks="""   # Every original campaign photo has a non-distorting, keyboard operable detail.
+   dialog=page.locator('#campaign-photo-dialog')
+   assert dialog.count()==1
+   for cid in ['wl-4','wl-7']:
+    cards=page.locator('#'+cid+' .r21-panel-gallery .r21-panel')
+    assert cards.count()==3
+    for index,card in enumerate(cards.all()):
+     im=card.locator('img')
+     im.evaluate("i=>i.decode()")
+     source=im.evaluate("i=>i.currentSrc||i.src")
+     trigger=card.locator('.campaign-photo-open')
+     assert trigger.count()==1
+     trigger.scroll_into_view_if_needed()
+     trigger.focus()
+     page.keyboard.press('Enter')
+     assert dialog.is_visible()
+     shown=dialog.locator('img')
+     shown.evaluate("i=>i.decode()")
+     assert shown.evaluate("i=>i.currentSrc||i.src")==source
+     geometry=shown.evaluate("i=>{const r=i.getBoundingClientRect();return {w:r.width,h:r.height,nw:i.naturalWidth,nh:i.naturalHeight,fit:getComputedStyle(i).objectFit}}")
+     assert geometry['w']>0 and geometry['h']>0 and geometry['fit']=='contain',geometry
+     assert geometry['w']<=geometry['nw']+1 and abs((geometry['w']/geometry['h'])/(geometry['nw']/geometry['nh'])-1)<.025,geometry
+     assert dialog.evaluate("e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=innerHeight+1}")
+     assert dialog.locator('.campaign-photo-close').evaluate("e=>document.activeElement===e")
+     if index==0:page.screenshot(path=f'qa-r6-{w}-{cid}-original-photo-detail.png')
+     if index%2==0:page.keyboard.press('Escape')
+     else:dialog.locator('.campaign-photo-close').click()
+     assert not dialog.is_visible()
+     assert trigger.evaluate("e=>document.activeElement===e")
+   print('Original campaign image detail: six sources, proportional native sizing, focus return',w,flush=True)
+"""
+q=q.replace(anchor,checks+anchor)
+compile(q,str(qa),'exec')
+qa.write_text(q,encoding='utf-8')
