@@ -1,0 +1,45 @@
+name: Candidate source integrity (no deployment)
+on:
+  push:
+    branches:
+      - qa/editorial-image-fidelity-r54-r55
+    paths:
+      - 'scripts/reference-281-r7-home.py'
+      - 'scripts/verify-live-all-platforms.py'
+      - '.github/workflows/candidate-source-integrity.yml'
+permissions:
+  contents: read
+concurrency:
+  group: aesoap-candidate-source-integrity
+  cancel-in-progress: true
+jobs:
+  source-integrity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile candidate source without modifying release assets
+        run: |
+          python3 - <<'PY'
+          import ast
+          from pathlib import Path
+          for name in ['scripts/reference-281-r7-home.py','scripts/verify-live-all-platforms.py']:
+              src=Path(name).read_text(encoding='utf-8')
+              tree=ast.parse(src,filename=name)
+              compile(tree,name,'exec')
+              print('Compiled',name)
+          PY
+      - name: Verify protected production and candidate requirements
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          s=Path('scripts/reference-281-r7-home.py').read_text()
+          p=Path('scripts/verify-live-all-platforms.py').read_text()
+          for key in ['r57-verified-native-and-svg-aspect','r55-warm-white-optical-scroll-budget','warm-white-editorial-detail','landscape-phone-single-column','butterfly_pose_transition','reading_scroll_lifecycle_revision','visible_optics_after_scroll']:
+              assert key in s,key
+          for key in ['high_density_resolution_review','editorial_crops','initial_voices_sources','EXPECTED_INDEX_SHA']:
+              assert key in p,key
+          assert "sha(site/m['film'])==m['film_sha256']" in s
+          assert "sha(site/manifest['caption'])==manifest['caption_sha256']" in s
+          print('Candidate source markers present; full browser and media gates remain mandatory.')
+          PY
