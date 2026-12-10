@@ -538,14 +538,14 @@ living = r"""<style id="r11-living-scenes">
 #art-catalogue .r8-scene #r9-insect .r9-flight{animation:r11-flight-visible 18s linear infinite}
 #art-catalogue .r8-scene #r9-insect .r9-rest{animation:r11-rest-visible 18s linear infinite}
 @keyframes r11-flight-path{
-0%,100%{transform:translate(1460px,325px) rotate(-16deg) scale(var(--living-butterfly-scale))}
-10%{transform:translate(1365px,285px) rotate(-22deg) scale(var(--living-butterfly-scale))}
-20%{transform:translate(1240px,240px) rotate(-8deg) scale(var(--living-butterfly-scale))}
-30%{transform:translate(1330px,177px) rotate(14deg) scale(var(--living-butterfly-scale))}
-42%{transform:translate(1450px,182px) rotate(7deg) scale(var(--living-butterfly-scale))}
-50%,68%{transform:translate(1490px,220px) rotate(-12deg) scale(var(--living-butterfly-scale))}
-78%{transform:translate(1390px,246px) rotate(-20deg) scale(var(--living-butterfly-scale))}
-90%{transform:translate(1430px,300px) rotate(12deg) scale(var(--living-butterfly-scale))}}
+0%,100%{transform:translate(1500px,123px) rotate(-16deg) scale(var(--living-butterfly-scale));animation-timing-function:ease-in-out}
+10%{transform:translate(1410px,96px) rotate(-22deg) scale(var(--living-butterfly-scale));animation-timing-function:ease-out}
+20%{transform:translate(1335px,109px) rotate(-8deg) scale(var(--living-butterfly-scale));animation-timing-function:ease-in-out}
+30%{transform:translate(1392px,133px) rotate(14deg) scale(var(--living-butterfly-scale));animation-timing-function:ease-in-out}
+42%{transform:translate(1460px,135px) rotate(7deg) scale(var(--living-butterfly-scale));animation-timing-function:ease-out}
+50%,68%{transform:translate(1490px,142px) rotate(-12deg) scale(var(--living-butterfly-scale));animation-timing-function:ease-in}
+78%{transform:translate(1432px,110px) rotate(-20deg) scale(var(--living-butterfly-scale));animation-timing-function:ease-in-out}
+90%{transform:translate(1475px,105px) rotate(12deg) scale(var(--living-butterfly-scale))}}
 @keyframes r11-wingbeat{from{transform:scaleX(.46) rotate(-5deg)}to{transform:scaleX(1) rotate(5deg)}}
 @keyframes r11-flight-visible{0%,47%,71%,100%{opacity:1}50%,68%{opacity:0}}
 @keyframes r11-rest-visible{0%,47%,71%,100%{opacity:0}50%,68%{opacity:1}}
@@ -592,7 +592,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
 p.write_text(s.replace('</body>',living+'</body>'),encoding='utf-8')
 assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
-m.update(index_sha256=sha(p),living_revision='281-r14-candidate')
+m.update(index_sha256=sha(p),living_revision='281-r19-candidate')
 r.write_text(json.dumps(m,indent=2)+'\n')
 q=qa.read_text(encoding='utf-8')
 # Existing R8 animation-name test must follow the new independent water animation.
@@ -814,4 +814,67 @@ evidence="""   for chapter in chapters:
    data['visual_review_status']='pending human or actual screenshot review; geometry and asset inventory are not aesthetic approval'
 """
 q=q.replace(anchor,evidence+anchor)
+qa.write_text(q,encoding='utf-8')
+
+
+# R17 regression: use the same SVG scene coordinate system as the plate.
+# The foreground flight is restricted to the upper botanical area rather
+# than traversing the pump or label. Preserve all earlier motion tests.
+assert sha(p)==m['index_sha256']
+q=qa.read_text(encoding='utf-8')
+anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
+assert q.count(anchor)==1
+checks="""   insect=hero.locator('#r9-insect')
+   samples=insect.evaluate("(e)=>{const a=e.getAnimations()[0];const old=a.currentTime;a.pause();const out=[];for(let t=0;t<18000;t+=300){a.currentTime=t;const m=new DOMMatrix(getComputedStyle(e).transform);out.push([m.e,m.f]);}a.currentTime=old;a.play();return out}")
+   assert len(samples)==60
+   assert all(1315<=x<=1515 and 90<=y<=150 for x,y in samples),samples
+   scene=hero.locator('.r8-scene')
+   scene.evaluate("(s)=>{for(const a of s.getAnimations({subtree:true})){a.pause();a.currentTime=1800}}")
+   page.screenshot(path=f'qa-r6-{w}-r17-flight-clearance.png')
+   scene.evaluate("(s)=>{for(const a of s.getAnimations({subtree:true})){a.currentTime=10800}}")
+   page.screenshot(path=f'qa-r6-{w}-r17-rest-clearance.png')
+   scene.evaluate("(s)=>{for(const a of s.getAnimations({subtree:true})){a.currentTime=0;a.play()}}")
+"""
+q=q.replace(anchor,checks+anchor)
+qa.write_text(q,encoding='utf-8')
+
+
+# Mobile art direction: preserve one continuous photographic plane, enlarge the
+# scene in its own frame, and keep every existing navigation link visible.
+# The source plate and all co-registered SVG layers share the same transform.
+assert sha(p)==m['index_sha256']
+mobile="""<style id="r16-mobile-composition">
+@media(max-width:599px){
+#web-story #art-catalogue .ac-hero .ac-scene{aspect-ratio:4/3!important}
+#web-story #art-catalogue .ac-hero .r7-frame{width:133.4%!important;left:-27.5%!important;top:0!important;transform:none!important}
+#web-story #art-catalogue .ac-hero .ac-copy{padding-top:23px!important}
+}
+</style>"""
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1
+p.write_text(s.replace('</body>',mobile+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),mobile_composition_revision='281-r19-candidate')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
+assert q.count(anchor)==1
+checks="""   if w<600:
+    page.evaluate('window.scrollTo(0,0)')
+    nav=page.locator('body > header nav').first
+    if nav.count()==0: nav=page.locator('header nav').first
+    assert nav.is_visible()
+    links=nav.locator('a').evaluate_all("(nodes)=>nodes.filter(n=>n.getBoundingClientRect().width>0).map(n=>{const r=n.getBoundingClientRect();return {text:n.textContent,left:r.left,right:r.right,top:r.top,bottom:r.bottom}})")
+    assert len(links)>=6,links
+    assert all(x['left']>=-1 and x['right']<=w+1 for x in links),links
+    scene=hero.locator('.ac-scene')
+    geom=scene.evaluate("(e)=>{const a=e.getBoundingClientRect(),b=e.querySelector('.r7-frame').getBoundingClientRect(),c=e.querySelector('.r11-rockery').getBoundingClientRect();return {sceneH:a.height,sceneW:a.width,frameW:b.width,rockL:c.left,rockR:c.right,sceneL:a.left,sceneR:a.right}}")
+    assert geom['sceneH']>=geom['sceneW']*.72,geom
+    assert geom['frameW']>=geom['sceneW']*1.3,geom
+    assert geom['rockL']>=geom['sceneL'] and geom['rockR']<=geom['sceneR'],geom
+    assert not page.evaluate("document.documentElement.scrollWidth>innerWidth+2")
+    page.screenshot(path=f'qa-r6-{w}-r19-mobile-composition.png')
+   hero.scroll_into_view_if_needed()
+"""
+q=q.replace(anchor,checks+anchor)
 qa.write_text(q,encoding='utf-8')
