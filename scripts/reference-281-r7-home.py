@@ -974,9 +974,11 @@ meta=json.loads(route.read_text())
 assert meta['width']==640 and meta['height']==560 and len(meta['points'])==7
 path_data='M'+' L'.join(f'{x} {y}' for x,y in meta['points'])
 garden=r"""<style id="r20-independent-garden">
-#web-story #art-catalogue .r7-frame .r20-independent-garden{display:none;position:absolute;left:5.2%;top:56%;width:24%;aspect-ratio:640/560;pointer-events:none;z-index:2;isolation:isolate}
+#web-story #art-catalogue .r7-frame .r20-independent-garden{display:none;position:absolute;left:7.5%;top:51.5%;width:22%;aspect-ratio:640/560;pointer-events:none;z-index:2;isolation:isolate}
+#web-story #art-catalogue .r20-independent-garden::before{content:'';position:absolute;left:12%;right:10%;top:79%;height:12%;background:radial-gradient(ellipse,#120d07bd 0%,#120d0754 45%,transparent 74%);transform:scaleX(1.03);filter:blur(3px);pointer-events:none}
+#web-story #art-catalogue .r20-independent-garden img{filter:brightness(.86) saturate(.79) sepia(.08)}
 #web-story #art-catalogue .r20-independent-garden img,#web-story #art-catalogue .r20-independent-garden svg{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:contain;pointer-events:none}
-#web-story #art-catalogue .r20-garden-stream{fill:none;stroke:#ffefc5;stroke-width:2;stroke-linecap:round;stroke-dasharray:4 17;opacity:.7;animation:r20-garden-flow 1.8s linear infinite;filter:drop-shadow(0 0 1px #e6e0bd)}
+#web-story #art-catalogue .r20-garden-stream{fill:none;stroke:#ffefc5;stroke-width:1.4;stroke-linecap:round;stroke-dasharray:3 15;opacity:.48;animation:r20-garden-flow 1.8s linear infinite;filter:drop-shadow(0 0 1px #e6e0bd)}
 @keyframes r20-garden-flow{to{stroke-dashoffset:-42}}
 #web-story #art-catalogue .ac-hero:not([data-r7-active=true]) .r20-garden-stream,#web-story #art-catalogue .ac-hero[data-r8-paused=true] .r20-garden-stream{animation-play-state:paused}
 @media(min-width:1050px){#web-story #art-catalogue .r7-frame .r20-independent-garden{display:block}}
