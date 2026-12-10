@@ -2002,7 +2002,7 @@ s=re.sub(library_entry,lambda x:x.group(1)+'#wl-2'+x.group(3),s,flags=re.I)
 # Run after all DOM builders so the existing CTA is repaired even when its
 # markup originated inside a JavaScript string or was built using DOM APIs.
 entry_bridge=r"""<script id="classroom-library-entry-bridge">
-(()=>{'use strict';function sync(){for(const a of document.querySelectorAll('#ac-library a, #art-catalogue .ac-rail a, body > header nav a, #parody a')){if(a.hash==='#wl-1'&&/^(?:explore the library|continue to the women.s library|women.s library|library)(?:\\s|$)/i.test(a.textContent.trim()))a.setAttribute('href','#wl-2')}}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',sync,{once:true});else sync();window.addEventListener('pageshow',sync);})();
+(()=>{'use strict';function sync(){for(const a of document.querySelectorAll('#ac-library a, #art-catalogue .ac-rail a, body > header nav a, #parody a')){const label=a.textContent.trim().toLowerCase().replaceAll('’',"'");if(a.hash==='#wl-1'&&['explore the library',"continue to the women's library","women's library",'library'].some(x=>label===x||label.startsWith(x+' ')))a.setAttribute('href','#wl-2')}}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',sync,{once:true});else sync();window.addEventListener('pageshow',sync);window.addEventListener('load',sync,{once:true});new MutationObserver(sync).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['href']});})();
 </script>"""
 assert s.count('</body>')==1
 s=s.replace('</body>',entry_bridge+'</body>')
