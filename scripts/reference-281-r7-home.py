@@ -2291,18 +2291,18 @@ for frame in range(1,5):
     pose_files[name]=sha(site/'media'/name)
 assert len(set(pose_files.values()))==4
 reference_motion=r"""<style id="r38-reference-hand-motion">
-#web-story .r22-page[data-r38-source=reference]{animation-name:r38-reference-cycle!important;animation-timing-function:linear!important;transform:none!important;transform-origin:0 0!important}
-@keyframes r38-reference-cycle{0%,21%,35%,100%{opacity:0}22%,34%{opacity:1}}
+#web-story .r22-page[data-r38-source=reference]{animation-name:r38-reference-cycle!important;animation-duration:6s!important;animation-timing-function:linear!important;transform:none!important;transform-origin:0 0!important}
+@keyframes r38-reference-cycle{0%,10%,55%,100%{opacity:0}12%,52%{opacity:1}}
 #web-story .r22-page[data-r38-source=reference]>g{animation-play-state:inherit}
-#web-story .r22-page .r38-pose{opacity:0;animation-duration:9s;animation-iteration-count:infinite;animation-timing-function:step-end;animation-play-state:inherit;pointer-events:none}
+#web-story .r22-page .r38-pose{opacity:0;animation-duration:6s;animation-iteration-count:infinite;animation-timing-function:step-end;animation-play-state:inherit;pointer-events:none}
 #web-story .r38-pose[data-pose="1"]{animation-name:r38-pose1}
 #web-story .r38-pose[data-pose="2"]{animation-name:r38-pose2}
 #web-story .r38-pose[data-pose="3"]{animation-name:r38-pose3}
 #web-story .r38-pose[data-pose="4"]{animation-name:r38-pose4}
-@keyframes r38-pose1{0%,25.2%,100%{opacity:0}22%{opacity:1}}
-@keyframes r38-pose2{0%,28.4%,100%{opacity:0}25.2%{opacity:1}}
-@keyframes r38-pose3{0%,31.6%,100%{opacity:0}28.4%{opacity:1}}
-@keyframes r38-pose4{0%,34.8%,100%{opacity:0}31.6%{opacity:1}}
+@keyframes r38-pose1{0%,22%,100%{opacity:0}12%{opacity:1}}
+@keyframes r38-pose2{0%,34%,100%{opacity:0}22%{opacity:1}}
+@keyframes r38-pose3{0%,45%,100%{opacity:0}34%{opacity:1}}
+@keyframes r38-pose4{0%,53%,100%{opacity:0}45%{opacity:1}}
 @media(prefers-reduced-motion:reduce){#web-story .r22-page[data-r38-source=reference],#web-story .r38-pose{animation:none!important;opacity:0!important}}
 </style><script id="r38-reference-hand-js">
 (()=>{'use strict';const ns='http://www.w3.org/2000/svg';function init(){for(const group of document.querySelectorAll('.r22-page')){if(group.dataset.r38Source==='reference')continue;const layer=document.createElementNS(ns,'g');layer.setAttribute('transform','matrix(2.20935226 -0.00479371 0.00479371 2.20935226 613.45 554.35)');for(let i=1;i<=4;i++){const pose=document.createElementNS(ns,'image');pose.setAttribute('href','media/r38-reference-hand-'+i+'.png');pose.setAttribute('x','0');pose.setAttribute('y','0');pose.setAttribute('width','154');pose.setAttribute('height','104');pose.setAttribute('class','r38-pose');pose.setAttribute('data-pose',String(i));pose.setAttribute('aria-hidden','true');layer.append(pose)}group.replaceChildren(layer);group.dataset.r38Source='reference';}}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();window.addEventListener('load',init,{once:true});})();
@@ -2311,7 +2311,7 @@ s=p.read_text(encoding='utf-8')
 assert s.count('</body>')==1
 p.write_text(s.replace('</body>',reference_motion+'</body>'),encoding='utf-8')
 assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
-m.update(index_sha256=sha(p),reading_reference_revision='r38-reference-hand-pose-composite',reading_hand_motion_status='reference GIF hand/book frames composited locally; limited native source resolution, not live-action footage',reading_reference_source_sha256=sha(source),reading_reference_pose_files=pose_files)
+m.update(index_sha256=sha(p),reading_reference_revision='r38-reference-hand-pose-visible-six-second-cycle',reading_hand_motion_status='reference GIF hand/book frames composited locally; limited native source resolution, not live-action footage',reading_reference_source_sha256=sha(source),reading_reference_pose_files=pose_files)
 r.write_text(json.dumps(m,indent=2)+'\n')
 q=qa.read_text(encoding='utf-8')
 anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
@@ -2337,7 +2337,7 @@ checks="""   for sel,label in [('#art-catalogue .ac-hero','home'),('.r20-reading
      x=max(0,box['x']);y=max(0,box['y']);cw=min(vp['width'],box['x']+box['width'])-x;ch=min(vp['height'],box['y']+box['height'])-y
      if cw>30 and ch>30:crop={'x':x,'y':y,'width':cw,'height':ch}
     if crop:page.screenshot(path=f'qa-r6-{w}-r38-{label}-rest.png',clip=crop)
-    for phase,active_pose in [(2100,'1'),(2400,'2'),(2700,'3'),(3000,'4')]:
+    for phase,active_pose in [(900,'1'),(1600,'2'),(2300,'3'),(2900,'4')]:
      reference_phase(phase)
      active=group.locator('.r38-pose').evaluate_all("(nodes)=>nodes.filter(n=>Number(getComputedStyle(n).opacity)>.8).map(n=>n.dataset.pose)")
      assert active==[active_pose],(w,label,phase,active)
@@ -2351,6 +2351,9 @@ checks="""   for sel,label in [('#art-catalogue .ac-hero','home'),('.r20-reading
      print('R38 actual rendered hand and page region:',w,label,diff,flush=True)
     reference_phase(0)
     area.evaluate("e=>{for(const [a,state] of e.__r38Frozen)if(state==='running')a.play();delete e.__r38Frozen}")
+    group.evaluate("g=>{for(const a of g.getAnimations({subtree:true})){a.currentTime=0;a.play()}}")
+    page.wait_for_function("(sel)=>{const g=document.querySelector(sel+' .r22-page');return Number(getComputedStyle(g).opacity)>.9&&Array.from(g.querySelectorAll('.r38-pose')).some(n=>Number(getComputedStyle(n).opacity)>.9)}",arg=sel,timeout=2400)
+    page.screenshot(path=f'qa-r6-{w}-r38-{label}-natural-playback.png')
    hero.scroll_into_view_if_needed()
    page.wait_for_function("()=>!document.querySelector('.r20-reading-study').classList.contains('r20-reading-active')")
    assert page.locator('.r20-reading-study .r38-pose').first.evaluate("e=>getComputedStyle(e).animationPlayState")=='paused'
