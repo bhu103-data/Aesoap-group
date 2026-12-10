@@ -2616,6 +2616,14 @@ smooth_css="""<style id="r40-scroll-performance">
 #web-story .ac-hero:not([data-r7-active=true]) .r7-frame *,
 #web-story .r20-reading-study:not(.r20-reading-active) .r22-page,
 #web-story .r20-reading-study:not(.r20-reading-active) .r22-candle-light{animation-play-state:paused!important}
+/* The blurred full-photo receiver masks are expensive even when paused.
+   During active scrolling only, retain the actual photo and use inexpensive
+   local optical fallbacks. The full masked lighting returns on settle. */
+html[data-aesoap-scrolling=true] #art-catalogue .r8-scene #window-light .r23-receiver-photo,
+html[data-aesoap-scrolling=true] #art-catalogue .r8-scene #window-light .r23-glass-luminance{display:none!important}
+html[data-aesoap-scrolling=true] #art-catalogue .r8-scene #window-light .r23-air-rays{filter:none!important;opacity:.34!important}
+html[data-aesoap-scrolling=true] #art-catalogue .ac-hero .ac-photo-shadow{visibility:hidden!important}
+html[data-aesoap-scrolling=true] #art-catalogue .r8-scene #window-light{mix-blend-mode:normal!important}
 /* Keep the currently painted composition while scrolling; resume only
    decorative motion after a short idle interval. Video, navigation and
    functional controls are not affected. */
@@ -2651,6 +2659,9 @@ checks='''   perf=[]
     assert sample['scrollDistance']>=100 and max(sample['longTasks'] or [0])<=300,(w,sample)
     assert sample['pausedFrames']>=sample['samples']-4,(w,sample)
     page.wait_for_function("()=>document.documentElement.dataset.aesoapScrolling!=='true'",timeout=3000)
+    if cid=='ac-home':
+     assert page.locator('#window-light .r23-receiver-photo').evaluate("(e)=>getComputedStyle(e).display")!='none'
+     assert page.locator('#window-light .r23-glass-luminance').evaluate("(e)=>getComputedStyle(e).display")!='none'
     perf.append(sample)
     print('R40 actual scroll frame budget:',w,json.dumps(sample),flush=True)
    data['scroll_frame_budget']=perf
