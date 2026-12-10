@@ -3608,3 +3608,36 @@ checks="""   # Exercise all six original-image controls at every configured widt
 q=q.replace(anchor,checks+anchor)
 compile(q,str(qa),'exec')
 qa.write_text(q,encoding='utf-8')
+
+
+# R72: measured R71 desktop intro care image was 207x194 rendered in a
+# 296x181 cover box. Keep the grid geometry but render the whole source
+# without interpolation above native CSS size. No source or film changes.
+assert sha(p)==m['index_sha256']
+intro_native=r"""<style id="r72-intro-native-care">
+#web-story #intro img[src$="v24-care.jpg"]{object-fit:scale-down!important;object-position:center!important;filter:none!important;transform:none!important;scale:none!important;background:#f7f5f0!important}
+</style>"""
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1 and 'r72-intro-native-care' not in s
+p.write_text(s.replace('</body>',intro_native+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),intro_care_photo_revision='r72-original-native-scale-down')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks="""   intro_care=page.locator('#intro img[src$="v24-care.jpg"]:visible')
+   if w>=1050: assert intro_care.count()>=1,(w,'missing original intro care image')
+   for original in intro_care.all():
+    original.evaluate("async i=>{i.loading='eager';await i.decode()}")
+    actual=original.evaluate('''i=>{const s=getComputedStyle(i),r=i.getBoundingClientRect(),k=Math.min(1,i.clientWidth/i.naturalWidth,i.clientHeight/i.naturalHeight);return {native:[i.naturalWidth,i.naturalHeight],box:[r.width,r.height],fit:s.objectFit,rendered:[i.naturalWidth*k,i.naturalHeight*k],transform:s.transform}}''')
+    assert actual['native']==[207,194] and actual['fit']=='scale-down' and actual['transform']=='none',actual
+    assert min(actual['rendered'])>0 and actual['rendered'][0]<=207 and actual['rendered'][1]<=194,actual
+    print('R72 original intro image without crop or enlargement:',w,json.dumps(actual),flush=True)
+   if intro_care.count():
+    intro_care.first.scroll_into_view_if_needed()
+    page.screenshot(path=f'qa-r6-{w}-r72-intro-native-care.png')
+"""
+q=q.replace(anchor,checks+anchor)
+compile(q,str(qa),'exec')
+qa.write_text(q,encoding='utf-8')
