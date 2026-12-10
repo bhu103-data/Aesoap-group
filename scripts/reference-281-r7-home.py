@@ -443,7 +443,7 @@ legacy="location.pathname+'?release=281-r1#ac-home'"
 # The first legacy script may use an escaped literal in the Python source,
 # but its emitted HTML contains this exact expression.
 assert s.count(legacy)==2, 'Expected exactly two legacy entry redirects'
-revision='281-r17-entry-candidate'
+revision='281-r20-entry-candidate'
 replacement="(()=>{const u=new URL(location.href);u.searchParams.set('release','"+revision+"');u.hash='ac-home';return u.pathname+u.search+u.hash})()"
 s=s.replace(legacy,replacement)
 # Mark the assembled revision without adding another user-visible heading.
@@ -528,7 +528,7 @@ qa.write_text(q,encoding='utf-8')
 
 # Living botanical scene: correct actual on-screen insect size, animate
 # independent optical layers and add local foliage shadows to every chapter.
-assert m['entry_revision']=='281-r17-entry-candidate' and m['product_detail_revision']=='281-r12-candidate' and sha(p)==m['index_sha256']
+assert m['entry_revision']=='281-r20-entry-candidate' and m['product_detail_revision']=='281-r12-candidate' and sha(p)==m['index_sha256']
 assert (site/'media/v240-dapple-shadow.webp').is_file()
 living = r"""<style id="r11-living-scenes">
 #art-catalogue .r8-scene{--living-butterfly-scale:1.0}
@@ -859,4 +859,83 @@ q=q.replace(old,"""   light=hero.locator('#daylight-beams')
    b=light.evaluate("(e)=>getComputedStyle(e).opacity")
    assert a!=b,(a,b)""")
 q=q.replace('qa-r11-{w}-','qa-r6-{w}-r11-').replace('qa-r10-{w}-','qa-r6-{w}-r10-')
+qa.write_text(q,encoding='utf-8')
+
+
+# R20: preserve the intact approved photograph and refine candlelight only.
+# A real turning hand requires a verified motion asset, not a drawn hand.
+assert sha(p)==m['index_sha256']
+assert m['rockery_visual_status']=='rejected-overlay-hidden-pending-real-asset'
+reading=r"""<style id="r20-candle-reading">
+#art-catalogue .r8-scene .local-candle{animation:r20-candle-pool 5.4s ease-in-out infinite}
+#art-catalogue .r8-scene .local-candle:nth-child(2){animation-delay:-1.3s;animation-duration:4.6s}
+#art-catalogue .r8-scene .local-candle:nth-child(3){animation-delay:-2.2s;animation-duration:6.3s}
+@keyframes r20-candle-pool{0%,100%{opacity:.71}19%{opacity:.82}37%{opacity:.68}59%{opacity:.77}81%{opacity:.73}}
+#art-catalogue .r8-scene .local-candle>ellipse:last-child{animation:r20-candle-flame 2.6s ease-in-out infinite}
+@keyframes r20-candle-flame{0%,100%{opacity:.83;transform:scale(.97,1)}25%{opacity:.95;transform:scale(1.03,1.08) rotate(1deg)}54%{opacity:.87;transform:scale(.98,.96) rotate(-1deg)}76%{opacity:.91;transform:scale(1.01,1.04)}}
+#web-story #art-catalogue #ac-library .r20-reading-study{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,.7fr);align-items:center;gap:clamp(16px,4vw,64px);margin:clamp(16px,2vw,32px) 0 0;padding:clamp(12px,2vw,28px);border-top:1px solid #918365;background:#292d20;color:#f2e5cf;min-width:0}
+#web-story #art-catalogue .r20-reading-study svg{display:block;width:100%;height:auto;aspect-ratio:640/400;border:1px solid #81775f}
+#web-story #art-catalogue .r20-reading-study figcaption{font:400 clamp(19px,2vw,31px)/1.35 Georgia,serif;color:#f2e5cf;max-width:22ch}
+#web-story .r20-reading-glow{mix-blend-mode:screen;animation:r20-candle-pool 5.4s ease-in-out infinite;animation-play-state:paused}
+#web-story .r20-reading-active .r20-reading-glow{animation-play-state:running}
+@media(max-width:599px){#web-story #art-catalogue #ac-library .r20-reading-study{grid-template-columns:minmax(0,1fr);padding:12px;gap:12px}}
+@media(prefers-reduced-motion:reduce){#web-story .r20-reading-glow{animation:none!important;opacity:.71}}
+</style><script id="r20-candle-reading-js">
+(()=>{'use strict';function init(){
+const root=document.getElementById('art-catalogue'),hero=root?.querySelector('.ac-hero'),library=root?.querySelector('#ac-library');
+if(!hero||!library||library.querySelector('.r20-reading-study'))return;
+const figure=document.createElement('figure');figure.className='r20-reading-study';
+figure.innerHTML='<svg viewBox="420 430 640 400" role="img" aria-label="A woman reading by a softly glowing candle"><defs><radialGradient id="r20-study-candle"><stop stop-color="#ffd18c" stop-opacity=".27"/><stop offset=".45" stop-color="#eeb970" stop-opacity=".10"/><stop offset="1" stop-color="#eeb970" stop-opacity="0"/></radialGradient></defs><image href="media/home-reading-plate-r7.webp" width="1672" height="941"/><ellipse class="r20-reading-glow" cx="474" cy="753" rx="46" ry="55" fill="url(#r20-study-candle)" aria-hidden="true"/></svg><figcaption>A quiet moment for herself.</figcaption>';
+library.append(figure);
+const mq=matchMedia('(prefers-reduced-motion: reduce)');let visible=false;
+const sync=()=>figure.classList.toggle('r20-reading-active',visible&&!document.hidden&&!mq.matches&&hero.dataset.r8Paused!=='true');
+if('IntersectionObserver'in window)new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;sync()},{threshold:.02}).observe(figure);else visible=true;
+document.addEventListener('visibilitychange',sync);mq.addEventListener?.('change',sync);new MutationObserver(sync).observe(hero,{attributes:true,attributeFilter:['data-r8-paused']});sync();
+}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();})();
+</script>"""
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1
+p.write_text(s.replace('</body>',reading+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),reading_motion_revision='281-r20-candle-candidate',reading_hand_motion_status='unverified; no synthetic paper or hand layer published')
+r.write_text(json.dumps(m,indent=2)+'\n')
+# Inventory actual unpacked existing video assets and extract one frame per
+# candidate at three timestamps. Evidence is for later visual selection;
+# no asset is classified as reading merely from its filename.
+media_inventory=[]
+for clip in sorted(site.rglob('*')):
+ if clip.suffix.lower() not in ('.mp4','.webm','.mov','.m4v') or not clip.is_file():continue
+ probe=subprocess.run(['ffprobe','-v','error','-show_entries','format=duration:stream=codec_type,width,height','-of','json',str(clip)],capture_output=True,text=True)
+ if probe.returncode:continue
+ info=json.loads(probe.stdout)
+ duration=float(info.get('format',{}).get('duration') or 0)
+ video=next((x for x in info.get('streams',[]) if x.get('codec_type')=='video'),None)
+ if not video or duration<=0:continue
+ n=len(media_inventory)
+ record={'path':str(clip.relative_to(site)),'duration':duration,'width':video.get('width'),'height':video.get('height'),'frames':[]}
+ if n<24:
+  for j,fraction in enumerate((.2,.5,.8)):
+   stamp=f'qa-r6-reading-source-{n:02d}-{j}.png'
+   result=subprocess.run(['ffmpeg','-hide_banner','-loglevel','error','-y','-ss',str(duration*fraction),'-i',str(clip),'-frames:v','1','-vf','scale=480:-2',stamp],capture_output=True)
+   if result.returncode==0 and Path(stamp).is_file():record['frames'].append(stamp)
+ media_inventory.append(record)
+Path('qa-r6-reading-source-inventory.json').write_text(json.dumps(media_inventory,indent=2)+'\n')
+print('Reading source inventory:',json.dumps(media_inventory),flush=True)
+q=qa.read_text(encoding='utf-8')
+anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
+assert q.count(anchor)==1
+checks="""   assert hero.locator('.local-candle').count()==3
+   candle=hero.locator('.local-candle').first
+   assert candle.evaluate("(e)=>getComputedStyle(e).animationName")=='r20-candle-pool'
+   study=page.locator('.r20-reading-study')
+   study.scroll_into_view_if_needed()
+   page.wait_for_function("()=>document.querySelector('.r20-reading-study').classList.contains('r20-reading-active')")
+   assert study.evaluate('(e)=>e.scrollWidth<=e.clientWidth+2')
+   glow=study.locator('.r20-reading-glow')
+   levels=glow.evaluate('''(e)=>{const a=e.getAnimations()[0];a.pause();a.currentTime=0;const x=getComputedStyle(e).opacity;a.currentTime=1000;const y=getComputedStyle(e).opacity;a.play();return [x,y]}''')
+   assert levels[0]!=levels[1],levels
+   page.screenshot(path=f'qa-r6-{w}-r20-library-candle.png')
+   hero.scroll_into_view_if_needed()
+"""
+q=q.replace(anchor,checks+anchor)
 qa.write_text(q,encoding='utf-8')
