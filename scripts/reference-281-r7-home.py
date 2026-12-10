@@ -317,3 +317,56 @@ anchor2="   assert not errors,errors"
 assert q.count(anchor2)==1
 q=q.replace(anchor2,"   assert page.locator('.r9-botanical img').first.evaluate('(e)=>getComputedStyle(e).animationName')=='none'\n"+anchor2)
 qa.write_text(q,encoding='utf-8')
+
+
+# R10 editorial product presentation candidate (technical revision, not maturity V10).
+# Preserve the five original product assets, links, pricing, all motion controls,
+# complete film, captions and original templates. No new media or dependencies.
+assert m['nature_revision']=='281-r9-candidate'
+assert sha(p)==m['index_sha256']
+luxury_css="""<style id="reference-281-r10-editorial">
+#web-story #art-catalogue #ac-compare{background:#eee4d1!important;padding-block:clamp(24px,4vw,72px)!important}
+#web-story #art-catalogue #ac-compare .ac-exhibition{align-items:end;gap:clamp(8px,1.2vw,22px)!important;padding-block:20px 12px!important;min-width:0}
+#web-story #art-catalogue #ac-compare .ac-product{border-radius:0!important;padding:8px 4px 0!important;min-width:0;box-shadow:none!important}
+#web-story #art-catalogue #ac-compare .ac-pack{height:clamp(115px,11vw,198px)!important;display:flex;align-items:flex-end;justify-content:center;overflow:hidden}
+#web-story #art-catalogue #ac-compare .ac-pack img{max-width:100%!important;max-height:100%!important;object-fit:contain!important}
+#web-story #art-catalogue #ac-compare .ac-feature .ac-pack{height:clamp(150px,14vw,246px)!important}
+#web-story #art-catalogue #ac-compare .ac-plinth{min-height:74px!important;padding:12px 5px!important;border:0!important;border-top:1px solid #aa9879!important;border-radius:0!important;background:#e1d4b9!important;color:#383225!important;box-shadow:none!important}
+#web-story #art-catalogue #ac-compare .ac-feature .ac-plinth{border-top:2px solid #bcb28e!important;background:#3d4830!important;color:#fff4df!important}
+#web-story #art-catalogue #ac-compare .ac-plinth strong{font:500 clamp(13px,1.02vw,17px)/1.3 Georgia,serif!important;white-space:normal!important;overflow-wrap:anywhere}
+#web-story #art-catalogue #ac-compare .ac-plinth small{font:400 11px/1.45 system-ui,sans-serif!important;white-space:normal!important;overflow-wrap:anywhere}
+#web-story #art-catalogue #ac-compare .ac-product:focus-visible{outline:2px solid #566143!important;outline-offset:4px}
+#web-story #art-catalogue #ac-compare .ac-feature .ac-plinth :is(strong,small,.ac-price){color:inherit!important}
+#web-story #art-catalogue :is(#ac-craft,#ac-compare,#ac-finale) .ac-bandcopy h2{font-weight:400!important;font-size:clamp(27px,2.6vw,43px)!important;line-height:1.12!important;letter-spacing:-.025em!important}
+#web-story #art-catalogue .r9-botanical .r9-photo{transform:none!important;animation:none!important}
+/* A crop is a stationary editorial photograph, not moving foliage. Real
+   scene-layer animation remains in the existing homepage SVG. */
+@media(max-width:599px){
+#web-story #art-catalogue #ac-compare .ac-pack{height:clamp(112px,29vw,168px)!important}
+#web-story #art-catalogue #ac-compare .ac-feature .ac-pack{height:clamp(148px,37vw,205px)!important}
+#web-story #art-catalogue #ac-compare .ac-plinth{min-height:66px!important}
+}
+</style>"""
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1
+p.write_text(s.replace('</body>',luxury_css+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),editorial_revision='281-r10-candidate')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
+assert q.count(anchor)==1
+editorial_checks="""   exhibition=page.locator('#ac-compare .ac-exhibition')
+   assert exhibition.locator('.ac-product').count()==5
+   assert exhibition.locator('.ac-feature').count()==1
+   exhibition.scroll_into_view_if_needed()
+   sizes=exhibition.locator('.ac-product').evaluate_all("(cards)=>cards.map(c=>({featured:c.classList.contains('ac-feature'),h:c.querySelector('.ac-pack').getBoundingClientRect().height,w:c.getBoundingClientRect().width}))")
+   assert all(x['w']>0 and x['h']>=110 for x in sizes),sizes
+   assert max(x['h'] for x in sizes if x['featured'])>max(x['h'] for x in sizes if not x['featured']),sizes
+   assert exhibition.locator('.ac-feature .ac-plinth').evaluate("(e)=>getComputedStyle(e).backgroundColor")=='rgb(61, 72, 48)'
+   assert not page.evaluate("document.documentElement.scrollWidth>innerWidth+2")
+   exhibition.screenshot(path=f'qa-r10-{w}-product-exhibition.png')
+   hero.scroll_into_view_if_needed()
+"""
+q=q.replace(anchor,editorial_checks+anchor)
+qa.write_text(q,encoding='utf-8')
