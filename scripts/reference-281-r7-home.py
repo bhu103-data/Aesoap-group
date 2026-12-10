@@ -2838,6 +2838,43 @@ m.update(native_product_scene_revision='r40-distinct-introduction-not-hidden-ope
 r.write_text(json.dumps(m,indent=2)+'\n')
 
 
+# R54 original campaign media from Aesop_Proposal_Revised.pdf page 4.
+# The verified assets can be added independently to assets/campaign-native.
+# Do not invent resolution or upscale a thumbnail if the originals are absent.
+assert sha(p)==m['index_sha256']
+campaign_originals=[
+ ('e5c4bf2ca0d38e655dd8.jpg','campaign-shanghai.jpeg',990,1265,'c477dcdd708d59cb894245c594958bd7de47e11dac99a20267f55e005539849b'),
+ ('3be01d9f591d4bb2ef14.jpg','campaign-sisterhood.jpeg',2048,1150,'c492b5c05a23442a9b5a2fac4c1b9edf8f3dc68f3a0c6b26093bc29273506eb0'),
+ ('be411f914dcb6084a72a.jpg','campaign-malaysia.jpeg',411,735,'c673675a54ec593832eb223da400045f26be09a3672f58b5664585d406b7c3aa')]
+campaign_dir=Path('assets/campaign-native')
+campaign_present=[(campaign_dir/name).is_file() for old,name,w,h,digest in campaign_originals]
+assert all(campaign_present),'Production integration requires all three verified original campaign images'
+if all(campaign_present):
+ s=p.read_text(encoding='utf-8')
+ for old,name,w,h,digest in campaign_originals:
+  source=campaign_dir/name
+  assert sha(source)==digest,(name,'Unexpected source bytes')
+  actual=json.loads(subprocess.check_output(['ffprobe','-v','error','-select_streams','v:0','-show_entries','stream=width,height','-of','json',str(source)]))['streams'][0]
+  assert (actual['width'],actual['height'])==(w,h),(name,actual)
+  assert 'media/'+old in s,(old,'Original campaign link missing')
+  # The runtime presentation reconstructs campaign cards from legacy URLs.
+  # Keep the archived thumbnail separately; serve the exact native JPEG
+  # at both the canonical name and the legacy generated media address.
+  legacy=site/'media'/old
+  assert legacy.is_file(),old
+  archived=site/'media'/('archived-campaign-thumbnail-'+old)
+  archived.write_bytes(legacy.read_bytes())
+  for destination in [site/'media'/name,legacy]:
+   destination.write_bytes(source.read_bytes())
+   assert sha(destination)==digest,(destination,'Native asset not written')
+  s=s.replace('media/'+old,'media/'+name)
+ p.write_text(s,encoding='utf-8')
+ m.update(index_sha256=sha(p),campaign_source_revision='pdf-native-three-images-verified',campaign_original_dimensions={name:[w,h] for old,name,w,h,digest in campaign_originals})
+else:
+ m.update(campaign_source_revision='original-thumbnail-fallback-assets-not-yet-uploaded')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+r.write_text(json.dumps(m,indent=2)+'\n')
+
 # Campaign exhibition: user-approved penultimate mockup, three large original
 # campaign illustrations across the desktop, with every original caption and
 # bullet retained. Intentional display enlargement, not claimed super-resolution.
@@ -2852,7 +2889,9 @@ campaign_scale=r"""<style id="r50-campaign-presentation-scale">
 #web-story #wl-4 .r21-panel-gallery{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:clamp(8px,1.25vw,18px)!important;width:100%!important;max-width:none!important;margin-top:clamp(12px,2vw,26px)!important;align-items:stretch!important}
 #web-story #wl-4 .r21-panel-gallery .r21-panel{grid-column:auto!important;align-items:stretch!important;justify-content:flex-start!important;gap:10px!important;padding:clamp(7px,1vw,14px)!important;background:#fff!important;border:1px solid #c8c1b5!important;color:#292823!important}
 #web-story #wl-4 .r21-panel-gallery .r21-panel :is(a,button,div,span):has(>img){width:100%!important;max-width:none!important;min-width:0!important;height:auto!important;max-height:none!important;min-height:0!important;aspect-ratio:auto!important;box-sizing:border-box;display:block!important;padding:0!important;overflow:visible!important}
-#web-story #wl-4 .r21-panel-gallery .r21-panel img{display:block!important;width:100%!important;max-width:100%!important;height:auto!important;max-height:none!important;min-height:0!important;aspect-ratio:auto!important;object-fit:contain!important;object-position:center!important;margin:0!important;padding:0!important;filter:none!important;transform:none!important}
+#web-story #wl-4 .r21-panel-gallery .r21-panel :is(a,button,div,span):has(>img){height:clamp(170px,23vw,330px)!important;display:flex!important;align-items:center!important;justify-content:center!important;background:#f7f5f0!important}
+#web-story #wl-4 .r21-panel-gallery .r21-panel img{display:block!important;width:100%!important;max-width:100%!important;height:100%!important;max-height:100%!important;min-height:0!important;aspect-ratio:auto!important;object-fit:contain!important;object-position:center!important;margin:0!important;padding:0!important;filter:none!important;transform:none!important;image-rendering:auto!important}
+@media(max-width:699px){#web-story #wl-4 .r21-panel-gallery .r21-panel :is(a,button,div,span):has(>img){height:auto!important;min-height:0!important}#web-story #wl-4 .r21-panel-gallery .r21-panel img{height:auto!important;width:auto!important;max-width:100%!important;max-height:450px!important;margin-inline:auto!important}}
 #web-story #wl-4 .r21-panel-gallery .r21-panel figcaption{color:#292823!important;padding-top:10px!important;margin-top:0!important;line-height:1.45!important}
 #web-story #wl-4 .r21-panel-gallery .r21-panel :is(figcaption,figcaption *,h3,h4,p,ul,li){color:#292823!important;text-shadow:none!important;opacity:1!important;border-top-color:#c8c1b5!important}
 @media(max-width:699px){#web-story #wl-4 .r21-panel-gallery{grid-template-columns:minmax(0,1fr)!important;gap:14px!important}#web-story #wl-4 .r21-panel-gallery .r21-panel{padding:10px!important}}
@@ -2861,7 +2900,7 @@ s=p.read_text(encoding='utf-8')
 assert s.count('</body>')==1
 p.write_text(s.replace('</body>',campaign_scale+'</body>'),encoding='utf-8')
 assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
-m.update(index_sha256=sha(p),campaign_presentation_revision='r51-penultimate-three-original-images-white-style')
+m.update(index_sha256=sha(p),campaign_presentation_revision='r54-aligned-native-proportion-media-mounts')
 r.write_text(json.dumps(m,indent=2)+'\n')
 q=qa.read_text(encoding='utf-8')
 anchor="   data['chapters']=chapters"
@@ -2876,13 +2915,25 @@ checks="""   exhibition=page.locator('#wl-4 .r21-panel-gallery')
     im=card.locator('img')
     im.evaluate("(i)=>{i.loading='eager';return i.decode()}")
     geometry=card.evaluate('''c=>{const i=c.querySelector('img'),r=i.getBoundingClientRect(),b=c.getBoundingClientRect();return {image:[r.width,r.height],card:b.width,native:[i.naturalWidth,i.naturalHeight],fit:getComputedStyle(i).objectFit,source:i.getAttribute('src'),caption:c.textContent.trim()}}''')
-    assert geometry['native'][0]>0 and geometry['image'][0]>=geometry['card']*.89,geometry
-    assert abs(geometry['image'][0]/geometry['image'][1]-geometry['native'][0]/geometry['native'][1])<.035,geometry
+    assert min(geometry['native'])>0 and min(geometry['image'])>0 and geometry['image'][0]<=geometry['card']+1,geometry
+    if w>=700: assert geometry['image'][0]>=geometry['card']*.89,geometry
+    else: assert abs((geometry['image'][0]/geometry['image'][1])/(geometry['native'][0]/geometry['native'][1])-1)<.035,geometry
     assert geometry['fit']=='contain' and len(geometry['caption'])>25,geometry
+    if page.evaluate("async()=> (await (await fetch('release.json')).json()).campaign_source_revision==='pdf-native-three-images-verified'"):
+     expected={'campaign-shanghai.jpeg':[990,1265],'campaign-sisterhood.jpeg':[2048,1150],'campaign-malaysia.jpeg':[411,735],'e5c4bf2ca0d38e655dd8.jpg':[990,1265],'3be01d9f591d4bb2ef14.jpg':[2048,1150],'be411f914dcb6084a72a.jpg':[411,735]}
+     hashes={'campaign-shanghai.jpeg':'c477dcdd708d59cb894245c594958bd7de47e11dac99a20267f55e005539849b','campaign-sisterhood.jpeg':'c492b5c05a23442a9b5a2fac4c1b9edf8f3dc68f3a0c6b26093bc29273506eb0','campaign-malaysia.jpeg':'c673675a54ec593832eb223da400045f26be09a3672f58b5664585d406b7c3aa'}
+     hashes.update({'e5c4bf2ca0d38e655dd8.jpg':hashes['campaign-shanghai.jpeg'],'3be01d9f591d4bb2ef14.jpg':hashes['campaign-sisterhood.jpeg'],'be411f914dcb6084a72a.jpg':hashes['campaign-malaysia.jpeg']})
+     source_name=geometry['source'].split('/')[-1]
+     assert source_name in expected and geometry['native']==expected[source_name],geometry
+     served=im.evaluate('''async i=>{const response=await fetch(i.currentSrc||i.src,{cache:'no-store'});if(!response.ok)throw Error(response.status);const b=await response.arrayBuffer(),digest=await crypto.subtle.digest('SHA-256',b);return Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join('')}''')
+     assert served==hashes[source_name],(w,source_name,served)
+     print('R60 decoded original Campaign bytes verified:',w,source_name,geometry['native'],served,flush=True)
     assert card.evaluate("e=>e.scrollWidth<=e.clientWidth+2"),geometry
     print('R51 white original campaign exhibit:',w,geometry,flush=True)
    grid=exhibition.evaluate('''e=>[...e.querySelectorAll('.r21-panel')].map(c=>{const r=c.getBoundingClientRect();return [r.left,r.top,r.right,r.bottom]})''')
    if w>=700:
+    mounts=exhibition.locator('.r21-panel').evaluate_all('''cards=>cards.map(c=>{const i=c.querySelector('img').getBoundingClientRect(),t=c.querySelector('figcaption').getBoundingClientRect();return {top:i.top,height:i.height,caption:t.top}})''')
+    assert max(x['top'] for x in mounts)-min(x['top'] for x in mounts)<=2 and max(x['height'] for x in mounts)-min(x['height'] for x in mounts)<=2 and max(x['caption'] for x in mounts)-min(x['caption'] for x in mounts)<=3,mounts
     assert len(set(round(r[1]) for r in grid))==1 and grid[0][2]<=grid[1][0]+1 and grid[1][2]<=grid[2][0]+1,grid
    else:
     assert grid[0][3]<=grid[1][1]+1 and grid[1][3]<=grid[2][1]+1,grid
