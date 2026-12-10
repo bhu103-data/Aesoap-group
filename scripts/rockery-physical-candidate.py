@@ -20,13 +20,13 @@ def textured(name,colors,scale,roughness,bump_strength,bump_distance):
     fine=n.new('ShaderNodeTexNoise');fine.inputs['Scale'].default_value=95;fine.inputs['Detail'].default_value=3;l.new(coord.outputs['Object'],fine.inputs['Vector'])
     bump=n.new('ShaderNodeBump');bump.inputs['Strength'].default_value=bump_strength;bump.inputs['Distance'].default_value=bump_distance;l.new(fine.outputs['Fac'],bump.inputs['Height']);l.new(bump.outputs['Normal'],p.inputs['Normal'])
     return m
-stone=textured('Weathered natural slate and sandstone',[(.085,.068,.044),(.38,.28,.17)],5.8,.84,.65,.035)
+stone=textured('Weathered natural slate and sandstone',[(.043,.040,.031),(.25,.22,.16)],5.8,.84,.47,.017)
 moss=textured('Living moss with organic tonal variation',[(.018,.038,.008),(.14,.20,.027)],35,.94,.8,.018)
 soil=textured('Damp earth',[(.024,.018,.01),(.10,.075,.032)],24,.95,.6,.02)
-water=material('Dark transparent water',(.12,.19,.125),.09)
+water=material('Clear reflective water',(.68,.80,.74),.055)
 p=water.node_tree.nodes.get('Principled BSDF')
 for k in ('Transmission Weight','Transmission'):
-    if k in p.inputs:p.inputs[k].default_value=.86
+    if k in p.inputs:p.inputs[k].default_value=.96
 p.inputs['IOR'].default_value=1.333
 def rock(name,loc,dim,seed,mat=stone,detail=5,irregular=.18):
     bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=detail,radius=1,location=loc)
@@ -34,7 +34,7 @@ def rock(name,loc,dim,seed,mat=stone,detail=5,irregular=.18):
     for v in o.data.vertices:
         c=v.co.normalized()
         q=noise.fractal(c*3.2+Vector((seed,.37*seed,.83*seed)),1.05,2.1,4)
-        z=math.copysign(abs(c.z)**.67,c.z)
+        z=math.copysign(abs(c.z)**.86,c.z)
         factor=1+irregular*q
         v.co=Vector((c.x*dim[0]*factor,c.y*dim[1]*factor,z*dim[2]*factor))
     o.data.materials.append(mat)
@@ -58,21 +58,23 @@ for i,(x,y,z,sx,sy,sz) in enumerate(spec):
     o=rock(f'Weathered stone {i+1}',(x,y,z),(sx,sy,sz),12+i)
     o.rotation_euler.z=random.uniform(-.32,.32);rocks.append(o)
 bpy.context.view_layer.update()
-# Moss grows on the upper surfaces, not through the pool. Scatter small
-# irregular volumes on evaluated upper-facing stone triangles.
-for i,o in enumerate(rocks):
-    count=0
-    for poly in o.data.polygons:
-        if count>=95:break
-        if poly.normal.z<.47 or random.random()>.035:continue
-        center=o.matrix_world@poly.center
-        if center.z<.26 or (-.5<center.x<.4 and center.y<.12):continue
-        s=random.uniform(.035,.085)
-        tuft=rock('Moss cluster',center+Vector((0,0,.014)),(s,s*random.uniform(.6,1.4),s*.33),random.random()*50,moss,2,.31)
-        count+=1
+# Surface-bound moss: continuous irregular patches on upward-facing stone, not
+# detached green pebbles. Blend a second BSDF by orientation and multiscale noise.
+n=stone.node_tree.nodes;l=stone.node_tree.links
+p=n.get('Principled BSDF');outnode=n.get('Material Output')
+geo=n.new('ShaderNodeNewGeometry');sep=n.new('ShaderNodeSeparateXYZ');l.new(geo.outputs['Normal'],sep.inputs[0])
+orient=n.new('ShaderNodeMapRange');orient.inputs['From Min'].default_value=.16;orient.inputs['From Max'].default_value=.83;l.new(sep.outputs['Z'],orient.inputs['Value'])
+coord=n.new('ShaderNodeTexCoord');pattern=n.new('ShaderNodeTexNoise');pattern.inputs['Scale'].default_value=8.5;pattern.inputs['Detail'].default_value=4.0;pattern.inputs['Roughness'].default_value=.72;l.new(coord.outputs['Object'],pattern.inputs['Vector'])
+mask=n.new('ShaderNodeMath');mask.operation='MULTIPLY';l.new(orient.outputs[0],mask.inputs[0]);l.new(pattern.outputs['Fac'],mask.inputs[1])
+edge=n.new('ShaderNodeMapRange');edge.inputs['From Min'].default_value=.18;edge.inputs['From Max'].default_value=.38;l.new(mask.outputs[0],edge.inputs['Value'])
+green=n.new('ShaderNodeBsdfPrincipled');green.inputs['Roughness'].default_value=.95
+palette=n.new('ShaderNodeValToRGB');palette.color_ramp.elements[0].color=(.014,.027,.006,1);palette.color_ramp.elements[1].color=(.10,.16,.028,1)
+grain=n.new('ShaderNodeTexNoise');grain.inputs['Scale'].default_value=115;grain.inputs['Detail'].default_value=3;l.new(coord.outputs['Object'],grain.inputs['Vector']);l.new(grain.outputs['Fac'],palette.inputs[0]);l.new(palette.outputs['Color'],green.inputs['Base Color'])
+bump=n.new('ShaderNodeBump');bump.inputs['Strength'].default_value=.72;bump.inputs['Distance'].default_value=.007;l.new(grain.outputs['Fac'],bump.inputs['Height']);l.new(bump.outputs['Normal'],green.inputs['Normal'])
+blend=n.new('ShaderNodeMixShader');l.new(edge.outputs[0],blend.inputs[0]);l.new(p.outputs[0],blend.inputs[1]);l.new(green.outputs[0],blend.inputs[2]);l.new(blend.outputs[0],outnode.inputs['Surface'])
 # Pool is recessed between rocks and bounded by the low stone rim.
-bpy.ops.mesh.primitive_uv_sphere_add(segments=64,ring_count=24,location=(.12,-.33,.148))
-pool=bpy.context.object;pool.name='Recessed clear pool';pool.scale=(.78,.41,.018);pool.data.materials.append(water)
+bpy.ops.mesh.primitive_uv_sphere_add(segments=64,ring_count=24,location=(.12,-.33,.229))
+pool=bpy.context.object;pool.name='Recessed clear pool';pool.scale=(.78,.41,.023);pool.data.materials.append(water)
 for poly in pool.data.polygons:poly.use_smooth=True
 # Directional connected water channel, from high rear rock toward pool.
 # Static geometry preview, not a fluid simulation or verified animation.
@@ -81,7 +83,7 @@ def curve(name,points,radius,mat):
     s=c.splines.new('BEZIER');s.bezier_points.add(len(points)-1)
     for b,p in zip(s.bezier_points,points):b.co=p;b.handle_left_type='AUTO';b.handle_right_type='AUTO'
     o=bpy.data.objects.new(name,c);bpy.context.collection.objects.link(o);o.data.materials.append(mat);return o
-curve('Narrow water channel preview',[(-.23,.20,1.16),(-.21,.12,1.02),(-.12,.07,.83),(-.07,-.02,.62),(.08,-.11,.41),(.14,-.27,.18)],.023,water)
+curve('Narrow water channel preview',[(-.23,.20,1.16),(-.21,.12,1.02),(-.12,.07,.83),(-.07,-.02,.62),(.08,-.11,.41),(.14,-.27,.253)],.014,water)
 # Neutral warm stone surface for contact-shadow and scale review.
 ground=material('Warm stone review surface',(.25,.19,.12),.8)
 bpy.ops.mesh.primitive_plane_add(size=200,location=(0,0,-.055));bpy.context.object.name='Ground for contact shadow';bpy.context.object.data.materials.append(ground)
