@@ -105,6 +105,40 @@ with sync_playwright() as pw:
                 assert p.count()==1 and p.is_visible(),(name,state,'missing distinct photo')
                 assert p.evaluate("(i)=>i.decode().then(()=>i.naturalWidth===530&&i.naturalHeight===690)")
             page.screenshot(path=str(out/f'{name}-{state}.png'),timeout=30000)
+
+            # Validate the actual approved white gallery, not merely the HTML hash.
+            if m.get('campaign_presentation_revision')=='r51-penultimate-three-original-images-white-style':
+                campaign=page.locator('#wl-4')
+                gallery=campaign.locator('.r21-panel-gallery')
+                assert gallery.locator('.r21-panel').count()==3,(name,state,'missing campaign')
+                for im in gallery.locator('.r21-panel img').all():
+                    im.evaluate("i=>{i.loading='eager';return i.decode()}")
+                campaign.evaluate("e=>e.scrollIntoView({block:'start',behavior:'instant'})")
+                campaign_visual_parity=campaign.evaluate("""e=>{const g=e.querySelector('.r21-panel-gallery'),t=e.querySelector('.visual-heading');return {background:getComputedStyle(e).backgroundColor,heading:getComputedStyle(t).color,cards:[...g.querySelectorAll('.r21-panel')].map(c=>{const i=c.querySelector('img'),p=i.getBoundingClientRect(),r=c.getBoundingClientRect();return {background:getComputedStyle(c).backgroundColor,caption:getComputedStyle(c.querySelector('figcaption')).color,source:i.getAttribute('src'),native:[i.naturalWidth,i.naturalHeight],image:[p.width,p.height],bounds:[r.left,r.top,r.right,r.bottom],fit:getComputedStyle(i).objectFit,text:c.textContent.trim()}})}}""")
+                assert campaign_visual_parity['background']=='rgb(250, 249, 246)' and campaign_visual_parity['heading']=='rgb(41, 40, 35)',(name,state,campaign_visual_parity)
+                cards=campaign_visual_parity['cards']
+                for c in cards:
+                    assert c['background']=='rgb(255, 255, 255)' and c['caption']=='rgb(41, 40, 35)',(name,state,c)
+                    assert c['native'][0]>0 and c['native'][1]>0 and c['image'][1]>0 and c['image'][0]>=(c['bounds'][2]-c['bounds'][0])*.89,(name,state,c)
+                    assert c['fit']=='contain' and abs(c['image'][0]/c['image'][1]-c['native'][0]/c['native'][1])<.035 and len(c['text'])>25,(name,state,c)
+                if w>=700:
+                    assert max(c['bounds'][1] for c in cards)-min(c['bounds'][1] for c in cards)<=2,(name,state,cards)
+                else:
+                    assert all(cards[i]['bounds'][3]<=cards[i+1]['bounds'][1]+1 for i in range(2)),(name,state,cards)
+                if state=='fresh': campaign_sources=[c['source'] for c in cards]
+                else: assert [c['source'] for c in cards]==campaign_sources,(name,state,'campaign source changed')
+                assert not page.evaluate('document.documentElement.scrollWidth>innerWidth+2'),(name,state)
+                page.screenshot(path=str(out/f'{name}-{state}-three-campaigns.png'),timeout=30000)
+                print('White three-campaign parity:',name,state,json.dumps(campaign_visual_parity),flush=True)
+            if m.get('voices_palette_revision')=='original-warm-white-all-viewports':
+                voices=page.locator('#wl-7')
+                assert voices.evaluate("e=>getComputedStyle(e).backgroundColor")=='rgb(250, 249, 246)',(name,state,'voices background')
+                assert voices.locator('.r21-panel-gallery .r21-panel').count()==3
+                assert voices.locator('.r21-panel-gallery .r21-panel').evaluate_all("cards=>cards.every(c=>getComputedStyle(c).backgroundColor==='rgb(255, 255, 255)'&&getComputedStyle(c.querySelector('figcaption')).color==='rgb(41, 40, 35)')"),(name,state,'voices cards')
+                voices.evaluate("e=>e.scrollIntoView({block:'start',behavior:'instant'})")
+                page.screenshot(path=str(out/f'{name}-{state}-voices-white.png'),timeout=30000)
+            page.evaluate("()=>window.scrollTo({top:0,behavior:'instant'})")
+
         page.locator('.r22-global-tools .r22-bag').click()
         assert page.locator('#r8-bag-dialog').is_visible()
         page.screenshot(path=str(out/f'{name}-bag.png'))
