@@ -40,6 +40,7 @@ jobs:
                           options.update(is_mobile=True,has_touch=True)
                       ctx=browser.new_context(**options)
                       page=ctx.new_page()
+                      page.add_init_script("""(()=>{const frames=[];window.__livePaintFrames=frames;const tick=()=>{const root=document.documentElement,b=document.body;if(b&&frames.length<900){const boot=root.dataset.aesoapBoot||null;const opacity=getComputedStyle(b).opacity;const photo=b.querySelector('.r7-frame .ac-concept-scene');frames.push({ms:Math.round(performance.now()),boot,opacity,photo:!!photo&&photo.naturalWidth>=1600,preview:root.dataset.aesoapPreview||null});if(boot==='ready')return}requestAnimationFrame(tick)};requestAnimationFrame(tick)})();""")
                       errors=[]
                       page.on('pageerror',lambda e:errors.append(str(e)))
                       for kind in ('cold','reload','legacy'):
@@ -52,6 +53,17 @@ jobs:
                           if manifest.get('first_paint_revision'):
                               page.wait_for_function("()=>document.documentElement.dataset.aesoapBoot==='ready'",timeout=20000)
                           info=page.evaluate("""()=>({revision:document.querySelector('meta[name=aesoap-home-revision]').content,boot:document.documentElement.dataset.aesoapBoot||null,controls:window.__aesoapDecorativeAudit.remaining(),panels:document.querySelectorAll('.r21-panel-gallery').length,photo:document.querySelector('.r7-frame .ac-concept-scene').naturalWidth,captionCount:document.querySelectorAll('template[id^=wl-original]').length,overflow:document.documentElement.scrollWidth>innerWidth+2,href:location.href})""")
+                          if manifest.get('first_paint_revision'):
+                              frames=page.evaluate("()=>window.__livePaintFrames")
+                              assert frames and all(x['opacity']=='0' for x in frames if x['boot']=='pending'),frames
+                              assert all(x['boot'] in ('pending','ready') for x in frames),frames
+                              assert all(x['photo'] for x in frames if x['boot']=='ready'),frames
+                              assert any(x['boot']=='ready' for x in frames),frames
+                              info['firstPaintFrames']=len(frames)
+                              info['pendingFrames']=sum(x['boot']=='pending' for x in frames)
+                              Path(f'live-paint-{engine}-{width}-{kind}.json').write_text(json.dumps(frames,indent=2))
+                          else:
+                              info['firstPaintAudit']='not yet deployed; baseline only'
                           print(engine,width,kind,json.dumps(info),flush=True)
                           assert info['revision']==rev and info['controls']==[] and info['panels']==3 and info['captionCount']==11 and not info['overflow'],info
                           if kind=='legacy':
@@ -66,6 +78,7 @@ jobs:
           Path('live-results.json').write_text(json.dumps(results,indent=2))
           assert len(results)==18
           print('LIVE AUDIT PASSED',rev,flush=True)
+          print('FIRST PAINT AUDIT', 'PASS' if manifest.get('first_paint_revision') else 'NOT DEPLOYED', flush=True)
           PY
       - uses: actions/upload-artifact@v4
         if: always()
@@ -74,5 +87,6 @@ jobs:
           path: |
             live-*.png
             live-results.json
+            live-paint-*.json
           if-no-files-found: ignore
           retention-days: 7
