@@ -3505,6 +3505,12 @@ card_alignment=r"""<style id="r65-campaign-card-alignment">
 #web-story #wl-4 .r21-panel-gallery .r21-panel figcaption{min-height:3.1em!important;margin:0!important}
 #web-story #wl-4 .r21-panel-gallery .r21-panel .library-topic{min-height:2.2em!important;margin:0!important}
 }
+/* At 768 CSS px the middle caption wraps to a third line. Reserve a
+   common three-line minimum only in narrow desktop/split-view layouts;
+   keep natural growth, no clipping, and the existing wide desktop rhythm. */
+@media(min-width:700px) and (max-width:900px){
+#web-story #wl-4 .r21-panel-gallery .r21-panel figcaption{min-height:4.65em!important}
+}
 </style><script id="r65-campaign-image-hint">
 (()=>{'use strict';const apply=()=>{const gallery=document.querySelector('#wl-4 .r21-panel-gallery');if(!gallery)return false;if(!gallery.previousElementSibling?.classList.contains('r65-image-hint')){const hint=document.createElement('p');hint.className='r65-image-hint';hint.textContent='Select an image to view the original.';hint.style.cssText='margin:12px 0 0;color:#665947;font:13px/1.5 system-ui,sans-serif';gallery.before(hint)}return true};if(!apply()){const observer=new MutationObserver(()=>{if(apply())observer.disconnect()});observer.observe(document.body,{childList:true,subtree:true})}})();
 </script>"""
@@ -3512,7 +3518,7 @@ s=p.read_text(encoding='utf-8')
 assert s.count('</body>')==1
 p.write_text(s.replace('</body>',card_alignment+'</body>'),encoding='utf-8')
 assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
-m.update(index_sha256=sha(p),campaign_alignment_revision='r65-aligned-card-baselines-no-artwork-overlay')
+m.update(index_sha256=sha(p),campaign_alignment_revision='r67-narrow-window-caption-baselines-no-artwork-overlay')
 r.write_text(json.dumps(m,indent=2)+'\n')
 q=qa.read_text(encoding='utf-8')
 anchor="   data['chapters']=chapters"
