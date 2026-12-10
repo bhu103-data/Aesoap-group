@@ -1,18 +1,20 @@
-name: R58 campaign candidate browser verification
+name: R59 full-site campaign candidate verification
 on:
   push:
-    branches: ['candidate/r58-campaign-photo-detail']
+    branches: ['candidate/r59-campaign-live-parity']
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: aesoap-r58-candidate
+  group: aesoap-r59-candidate
   cancel-in-progress: false
 jobs:
   build:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      - name: Compile build and exact-live verification scripts
+        run: python3 -m py_compile scripts/reference-281-r7-home.py scripts/reference-281-r6-qa.py scripts/verify-live-all-platforms.py
       - name: Verify and assemble approved release without re-rendering film
         run: |
           python3 - <<'PY'
@@ -255,5 +257,6 @@ jobs:
           path: |
             qa-r6-*.png
             qa-r6.json
+            site/release.json
           if-no-files-found: ignore
           retention-days: 7
