@@ -1,0 +1,36 @@
+<style id="r19-rockery-matcha">
+#art-catalogue .r7-frame .r19-matcha{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:block}
+#art-catalogue .r19-matcha .r19-powder{filter:saturate(1.17) brightness(1.055)}
+#art-catalogue .r11-landscape .r19-stone-contact{fill:#221e12;opacity:.48}
+#art-catalogue .r8-scene .r19-pool-dark{fill:#332b1c;opacity:.73}
+#art-catalogue .r8-scene .r19-pool-rim{fill:none;stroke:#d6b77c;stroke-width:.8;opacity:.46}
+#art-catalogue .r8-scene .r19-ripple{fill:none;stroke:#ead7a1;stroke-width:.65;opacity:.36;transform-box:fill-box;transform-origin:center;animation:r19-ripple 3.6s ease-out infinite}
+#art-catalogue .r8-scene .r19-ripple.r19-second{animation-delay:-1.8s}
+@keyframes r19-ripple{0%{transform:scale(.38);opacity:.44}100%{transform:scale(1.22);opacity:0}}
+@media(prefers-reduced-motion:reduce){#art-catalogue .r19-ripple{animation:none!important;opacity:.22}}
+</style>
+<script id="r19-rockery-matcha-js">
+(()=>{'use strict';
+function init(){
+ const hero=document.querySelector('#art-catalogue .ac-hero'),frame=hero?.querySelector('.r7-frame'),scene=frame?.querySelector('.r8-scene'),rock=frame?.querySelector('.r11-rockery'),stream=scene?.querySelector('.r11-stream'),photo=frame?.querySelector('.ac-concept-scene');
+ if(!rock||!stream||!photo||frame.querySelector('.r19-matcha'))return;
+ // Photo-space: original bowl is x=907..1118 near y=740. The rockery belongs
+ // in the left foreground, never on top of the bowl or its powdered tea.
+ const transform='translate(285 920) scale(2.60) translate(-1010 -742)';
+ rock.setAttribute('transform',transform);stream.setAttribute('transform',transform);
+ rock.setAttribute('data-r19-placement','left-foreground');stream.setAttribute('data-r19-placement','left-foreground');
+ const ns='http://www.w3.org/2000/svg',el=(name,attrs)=>{const e=document.createElementNS(ns,name);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);return e};
+ rock.prepend(el('ellipse',{class:'r19-stone-contact',cx:1010,cy:742,rx:53,ry:6,filter:'url(#r11-contact)'}));
+ stream.prepend(el('ellipse',{class:'r19-pool-dark',cx:1026,cy:740,rx:14,ry:3.1}));
+ stream.append(el('ellipse',{class:'r19-pool-rim',cx:1026,cy:740,rx:14,ry:3.1}));
+ for(const cl of ['r19-ripple','r19-ripple r19-second'])stream.append(el('ellipse',{class:cl,cx:1026,cy:740,rx:11,ry:2.1}));
+ // Restore the original photograph of the tea bowl. Feathered correction only
+ // on the powder itself; no invented replacement, no extra green glow.
+ const svg=el('svg',{class:'r19-matcha',viewBox:'0 0 1672 941','aria-hidden':'true'});
+ svg.innerHTML='<defs><radialGradient id="r19-tea-mask"><stop stop-color="white"/><stop offset=".65" stop-color="white" stop-opacity=".9"/><stop offset="1" stop-color="white" stop-opacity="0"/></radialGradient><mask id="r19-powder-mask" maskUnits="userSpaceOnUse"><ellipse cx="1018" cy="729" rx="61" ry="19" fill="url(#r19-tea-mask)"/></mask></defs>';
+ const img=el('image',{class:'r19-powder',href:photo.getAttribute('src'),width:1672,height:941,mask:'url(#r19-powder-mask)'});
+ svg.append(img);photo.after(svg);
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();
+</script>
