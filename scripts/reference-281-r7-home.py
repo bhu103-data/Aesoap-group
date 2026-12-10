@@ -380,3 +380,29 @@ anchor2="   assert not errors,errors"
 assert q.count(anchor2)==1
 q=q.replace(anchor2,"   assert page.locator('.r9p-light-edge').first.evaluate('(e)=>getComputedStyle(e).animationName')=='none'\n"+anchor2)
 qa.write_text(q,encoding='utf-8')
+
+
+
+# Fix obsolete R1 entry redirects at the final assembly step, after all legacy
+# transforms. Preserve tracking parameters and non-legacy section anchors.
+s=p.read_text(encoding='utf-8')
+legacy="location.pathname+'?release=281-r1#ac-home'"
+# The first legacy script may use an escaped literal in the Python source,
+# but its emitted HTML contains this exact expression.
+assert s.count(legacy)==2, 'Expected exactly two legacy entry redirects'
+revision='281-r9-product-botanical-candidate'
+replacement="(()=>{const u=new URL(location.href);u.searchParams.set('release','"+revision+"');u.hash='ac-home';return u.pathname+u.search+u.hash})()"
+s=s.replace(legacy,replacement)
+# Mark the assembled revision without adding another user-visible heading.
+assert s.count('</head>')==1
+s=s.replace('</head>','<meta name="aesoap-home-revision" content="'+revision+'"></head>')
+p.write_text(s,encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),entry_revision=revision)
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   page.wait_for_selector('#art-catalogue .ac-photo-shadow',state='attached')"
+assert q.count(anchor)==1
+q=q.replace("page.goto(base+'?release=281-r6#intro'", "page.goto(base+'?release=281-r1&utm_source=qa#intro'")
+q=q.replace(anchor,anchor+"\n   page.wait_for_function(\"()=>location.hash==='#ac-home'&&new URLSearchParams(location.search).get('release')==='"+revision+"'\")\n   assert page.evaluate(\"()=>new URLSearchParams(location.search).get('utm_source')\")=='qa'\n   assert page.locator('meta[name=aesoap-home-revision]').get_attribute('content')=='"+revision+"'")
+qa.write_text(q,encoding='utf-8')
