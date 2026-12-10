@@ -3299,3 +3299,60 @@ checks='''   interludes=[]
 q=q.replace(anchor,checks+anchor)
 qa.write_text(q,encoding='utf-8')
 compile(q,str(qa),'exec')
+
+
+
+# Finish light editorial detail: legacy high-specificity dark-theme text,
+# image-edge shading and cropped evidence images must not survive the new
+# warm-white UI. Exclude cinematic hero plates and motion layers.
+assert sha(p)==m['index_sha256']
+editorial_finish=r"""<style id="warm-white-editorial-detail">
+#web-story #intro .atelier-product .atelier-copy,
+#web-story #intro .atelier-product .atelier-copy :is(.atelier-kicker,.atelier-title,.atelier-words,.atelier-credit,.atelier-link,.atelier-rule){color:#292823!important;text-shadow:none!important}
+#web-story #intro .atelier-product .atelier-copy :is(.atelier-kicker,.atelier-credit,.atelier-link){opacity:1!important}
+#web-story #intro .atelier-product .atelier-visual::after,
+#web-story section.r25-library-panel .atelier-visual::after{background:none!important}
+#web-story #intro .atelier-product .atelier-visual,
+#web-story section.r25-library-panel .atelier-visual{background:#f7f5f0!important}
+#web-story #intro .atelier-product .atelier-visual>img,
+#web-story section.r25-library-panel .atelier-visual img,
+#web-story section.r25-library-panel .visual-gallery img,
+#web-story section.r25-library-panel .atelier-tile-image img,
+#web-story #art-catalogue #ac-craft .ac-gallery img,
+#web-story #art-catalogue #ac-library .ac-editorial img{object-fit:contain!important;object-position:center!important}
+#web-story section.r25-library-panel :is(.atelier-kicker,.atelier-credit,.visual-kicker,.visual-keywords,.atelier-campaign-head){color:#292823!important;text-shadow:none!important}
+#web-story section.r25-library-panel :is(.atelier-copy,.visual-copy,.atelier-campaign-head,.r21-panel-gallery){min-width:0;overflow-wrap:break-word}
+#web-story section.r25-library-panel :is(.atelier-credit,.visual-gallery figcaption,.r21-panel figcaption){line-height:1.55!important;opacity:1!important}
+#web-story #art-catalogue #ac-library .ac-editorial a:focus-visible,
+#web-story #intro .atelier-product .atelier-copy a:focus-visible,
+#web-story section.r25-library-panel a:focus-visible{outline:2px solid #665947!important;outline-offset:3px}
+@media(max-width:599px){
+#web-story section.r25-library-panel :is(.visual-heading,.atelier-title){overflow-wrap:break-word;max-width:100%!important}
+#web-story section.r25-library-panel :is(.visual-gallery,.atelier-tiles){min-width:0;max-width:100%}
+#web-story section.r25-library-panel :is(.visual-gallery figcaption,.r21-panel figcaption){font-size:clamp(13px,3.7vw,16px)!important}
+}
+</style>"""
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1 and 'warm-white-editorial-detail' not in s
+p.write_text(s.replace('</body>',editorial_finish+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),editorial_detail_revision='warm-white-contrast-and-native-image-fit')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks="""   # Check actual computed colors and image fitting, not just CSS presence.
+   detail=page.locator('#intro .atelier-product .atelier-copy')
+   assert detail.locator('.atelier-title').evaluate("e=>getComputedStyle(e).color")=='rgb(41, 40, 35)'
+   for part in detail.locator('.atelier-kicker,.atelier-credit,.atelier-link').all():
+    if part.is_visible(): assert part.evaluate("e=>getComputedStyle(e).color")=='rgb(41, 40, 35)'
+   images=page.evaluate("()=>Array.from(document.querySelectorAll('#intro .atelier-product .atelier-visual>img,section.r25-library-panel .atelier-visual img,section.r25-library-panel .visual-gallery img,section.r25-library-panel .atelier-tile-image img,#ac-craft .ac-gallery img,#ac-library .ac-editorial img')).filter(i=>i.getBoundingClientRect().width>0&&i.getBoundingClientRect().height>0&&getComputedStyle(i).visibility!=='hidden').map(i=>({src:i.getAttribute('src'),fit:getComputedStyle(i).objectFit}))")
+   assert len(images)>=10 and all(i['fit']=='contain' for i in images),images
+   data['editorial_image_fit']=images
+   assert not page.evaluate('document.documentElement.scrollWidth>innerWidth+2')
+   page.locator('#intro').evaluate("e=>e.scrollIntoView({block:'start',behavior:'instant'})")
+   page.screenshot(path=f'qa-r6-{w}-warm-white-product-detail.png')
+"""
+q=q.replace(anchor,checks+anchor)
+compile(q,str(qa),'exec')
+qa.write_text(q,encoding='utf-8')
