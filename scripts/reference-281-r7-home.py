@@ -443,7 +443,7 @@ legacy="location.pathname+'?release=281-r1#ac-home'"
 # The first legacy script may use an escaped literal in the Python source,
 # but its emitted HTML contains this exact expression.
 assert s.count(legacy)==2, 'Expected exactly two legacy entry redirects'
-revision='281-r14-entry-candidate'
+revision='281-r15-entry-candidate'
 replacement="(()=>{const u=new URL(location.href);u.searchParams.set('release','"+revision+"');u.hash='ac-home';return u.pathname+u.search+u.hash})()"
 s=s.replace(legacy,replacement)
 # Mark the assembled revision without adding another user-visible heading.
@@ -528,7 +528,7 @@ qa.write_text(q,encoding='utf-8')
 
 # Living botanical scene: correct actual on-screen insect size, animate
 # independent optical layers and add local foliage shadows to every chapter.
-assert m['entry_revision']=='281-r14-entry-candidate' and m['product_detail_revision']=='281-r12-candidate' and sha(p)==m['index_sha256']
+assert m['entry_revision']=='281-r15-entry-candidate' and m['product_detail_revision']=='281-r12-candidate' and sha(p)==m['index_sha256']
 assert (site/'media/v240-dapple-shadow.webp').is_file()
 living = r"""<style id="r11-living-scenes">
 #art-catalogue .r8-scene{--living-butterfly-scale:1.0}
@@ -640,4 +640,56 @@ q=q.replace(anchor,checks+anchor)
 reduced="   assert not errors,errors"
 assert q.count(reduced)==1
 q=q.replace(reduced,"   assert page.locator('#intro > .r11-leaf-shadow').evaluate(\"(e)=>getComputedStyle(e,'::before').animationName\")=='none'\n"+reduced)
+qa.write_text(q,encoding='utf-8')
+
+
+# R13: give material details and library their own spacious editorial compositions.
+# Reuse existing media and content rather than introducing repetitive decorations.
+assert sha(p)==m['index_sha256']
+assert m['product_detail_revision']=='281-r12-candidate'
+editorial="""<style id="reference-281-r13-editorial">
+#web-story #art-catalogue #ac-craft{padding-block:clamp(24px,4vw,68px)!important;min-height:0!important;align-items:center!important}
+#web-story #art-catalogue #ac-craft .ac-gallery{min-width:0;gap:clamp(8px,1.15vw,20px)!important}
+#web-story #art-catalogue #ac-craft .ac-gallery a{height:clamp(175px,18vw,310px)!important;min-width:0;border-radius:0!important;box-shadow:none!important;border-color:#b5a181!important}
+#web-story #art-catalogue #ac-craft .ac-gallery img{object-fit:cover!important;max-width:100%;filter:none!important}
+#web-story #art-catalogue #ac-craft .ac-gallery span:not(.ac-cinema-light){font-size:clamp(11px,1vw,15px)!important;line-height:1.45!important;padding-bottom:12px!important}
+#web-story #art-catalogue #ac-craft .ac-notes{gap:14px!important;line-height:1.55!important}
+#web-story #art-catalogue #ac-library{min-height:0!important;padding-block:clamp(26px,4.5vw,76px)!important;isolation:isolate;align-items:center!important}
+#web-story #art-catalogue #ac-library h2{font-size:clamp(29px,3.2vw,52px)!important;line-height:1.12!important;letter-spacing:-.025em!important;color:#f5e7cc!important}
+#web-story #art-catalogue #ac-library .ac-editorial{position:relative;min-width:0;min-height:0!important;padding:clamp(12px,1.8vw,24px)!important;background:#303727!important;border:1px solid #7e8265!important;box-shadow:none!important;border-radius:0!important}
+#web-story #art-catalogue #ac-library .ac-editorial img{width:100%;max-width:100%;max-height:320px!important;object-fit:cover;object-position:center}
+#web-story #art-catalogue #ac-library .ac-editorial p{line-height:1.65!important;color:#f0e5ce!important}
+#web-story #art-catalogue #ac-library .ac-library-set{opacity:.72}
+#web-story #art-catalogue :is(#ac-library,#ac-craft) a:focus-visible{outline:2px solid #c8a56a!important;outline-offset:3px}
+@media(min-width:1050px){
+#web-story #art-catalogue #ac-library .ac-editorial{align-self:stretch}
+#web-story #art-catalogue #ac-library .ac-library-set{inset:0 29% 0 20%!important}
+}
+@media(max-width:599px){
+#web-story #art-catalogue #ac-craft .ac-gallery a{height:clamp(145px,48vw,250px)!important}
+#web-story #art-catalogue #ac-library .ac-editorial{padding:16px!important}
+}
+</style>"""
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1
+p.write_text(s.replace('</body>',editorial+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),library_material_revision='281-r15-candidate')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
+assert q.count(anchor)==1
+checks="""   for selector,label in [('#ac-craft','material'),('#ac-library','library')]:
+    chapter=page.locator(selector)
+    assert chapter.count()==1 and chapter.is_visible(),label
+    chapter.scroll_into_view_if_needed()
+    assert chapter.evaluate('(e)=>e.scrollWidth<=e.clientWidth+2'),label
+    assert chapter.locator('h2').first.is_visible(),label
+    chapter.screenshot(path=f'qa-r6-{w}-r15-{label}.png')
+   cards=page.locator('#ac-craft .ac-gallery a')
+   assert cards.count()>=3
+   assert all(x>=140 for x in cards.evaluate_all('(nodes)=>nodes.map(e=>e.getBoundingClientRect().height)'))
+   hero.scroll_into_view_if_needed()
+"""
+q=q.replace(anchor,checks+anchor)
 qa.write_text(q,encoding='utf-8')
