@@ -1368,3 +1368,180 @@ checks="""   # Audit the whole rendered document, not just the newly built hero.
 """
 q=q.replace(anchor,checks+anchor)
 qa.write_text(q,encoding='utf-8')
+
+
+# R21: real multi-panel editorial hierarchy; archive photographs retain their
+# native detail instead of being enlarged to fill every card.
+assert sha(p)==m['index_sha256']
+assert m['flower_contact_revision']=='281-r20-candidate' and m['global_shopping_revision']=='281-r25-integrated-candidate' and m['window_light_revision']=='281-r25-translucent-candidate'
+panels=r"""<style id="reference-281-r21-multipanel">
+#web-story :is(#wl-4,#wl-5,#wl-7) .visual-scene{min-height:0!important;gap:clamp(20px,3.5vw,48px)!important;align-items:start!important}
+#web-story :is(#wl-4,#wl-5,#wl-7) .visual-heading{font-weight:400!important;font-size:clamp(32px,4.1vw,64px)!important;line-height:1.09!important;letter-spacing:-.03em!important;max-width:23ch!important}
+#web-story :is(#wl-4,#wl-5,#wl-7) .visual-keywords{gap:4px 20px!important;margin-top:18px!important}
+#web-story :is(#wl-4,#wl-5,#wl-7) .visual-keywords li{font-size:clamp(16px,1.5vw,23px)!important}
+#web-story :is(#wl-4,#wl-5,#wl-7) .r21-panel-gallery{display:grid!important;grid-template-columns:repeat(var(--r21-columns,3),minmax(0,1fr))!important;align-items:stretch!important;gap:clamp(10px,2vw,28px)!important;width:100%;min-width:0}
+#web-story .r21-panel-gallery .r21-panel{box-sizing:border-box;min-width:0;margin:0!important;padding:clamp(12px,2vw,24px)!important;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#eee3cd;color:#37392a;border:1px solid #ac9b7c;border-radius:0!important;box-shadow:none!important}
+#web-story .r21-panel-gallery .r21-panel img{display:block!important;width:auto!important;height:auto!important;max-width:min(100%,var(--r21-source-width,100%))!important;max-height:clamp(180px,30vw,320px)!important;object-fit:contain!important;object-position:center!important;filter:none!important;background:transparent!important;transform:none!important}
+#web-story .r21-panel-gallery .r21-panel figcaption{width:100%;margin:0!important;padding-top:10px!important;border-top:1px solid #b8aa8c;font:400 14px/1.5 Georgia,serif!important;color:#37392a!important;opacity:1!important;overflow-wrap:anywhere}
+#web-story #wl-5 .r21-panel-gallery .r21-panel{background:#e7dbc5;justify-content:flex-start}
+#web-story #wl-5 .r21-panel-gallery .r21-panel img{max-height:270px!important}
+#web-story #wl-7 .r21-panel-gallery .r21-panel{background:#343d2b;color:#f1e5cf;border-color:#777c60}
+#web-story #wl-7 .r21-panel-gallery .r21-panel figcaption{color:#f1e5cf!important;border-top-color:#888b70}
+@media(max-width:850px){#web-story :is(#wl-4,#wl-5,#wl-7) .r21-panel-gallery{grid-template-columns:repeat(2,minmax(0,1fr))!important}#web-story #wl-4 .r21-panel-gallery .r21-panel:last-child{grid-column:1/-1}}
+@media(max-width:599px){#web-story :is(#wl-4,#wl-5,#wl-7) .r21-panel-gallery{grid-template-columns:minmax(0,1fr)!important;gap:10px!important}#web-story .r21-panel-gallery .r21-panel{padding:14px!important}#web-story .r21-panel-gallery .r21-panel img{max-height:220px!important}}
+</style><script id="reference-281-r21-panels-js">
+(()=>{'use strict';function init(){
+for(const [id,count] of [['wl-4',3],['wl-5',2],['wl-7',3]]){
+const section=document.getElementById(id);if(!section)continue;
+const gallery=section.querySelector(id==='wl-7'?'.atelier-campaign .atelier-tiles':'.visual-gallery');if(!gallery||gallery.classList.contains('r21-panel-gallery'))continue;
+const figures=[...gallery.querySelectorAll('figure')];if(figures.length!==count)continue;
+gallery.classList.add('r21-panel-gallery');gallery.style.setProperty('--r21-columns',count);
+for(const figure of figures){figure.classList.add('r21-panel');const im=figure.querySelector('img');if(!im)continue;const sync=()=>{if(im.naturalWidth>0)im.style.setProperty('--r21-source-width',im.naturalWidth+'px')};if(im.complete&&im.naturalWidth>0)sync();else im.addEventListener('load',sync,{once:true});}
+}
+}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();window.addEventListener('load',init,{once:true});})();
+</script>"""
+s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
+p.write_text(s.replace('</body>',panels+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),multipanel_revision='281-r29-integrated-candidate')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks="""   # Check distinct editorial layouts and original image detail on all viewports.
+   for cid,count in [('wl-4',3),('wl-5',2),('wl-7',3)]:
+    gallery=page.locator('#'+cid+' .r21-panel-gallery')
+    assert gallery.count()==1,cid
+    gallery.scroll_into_view_if_needed()
+    assert gallery.locator('.r21-panel').count()==count,cid
+    measurements=[]
+    for card in gallery.locator('.r21-panel').all():
+     im=card.locator('img')
+     im.evaluate("(i)=>i.decode()")
+     record=im.evaluate("(i)=>({natural:i.naturalWidth,display:i.getBoundingClientRect().width})")
+     assert record['natural']>0 and 0<record['display']<=record['natural']+2,record
+     measurements.append(record)
+     assert card.evaluate('(e)=>e.scrollWidth<=e.clientWidth+2'),cid
+    assert gallery.evaluate('(e)=>e.scrollWidth<=e.clientWidth+2'),cid
+    assert not page.evaluate('document.documentElement.scrollWidth>innerWidth+2')
+    page.screenshot(path=f'qa-r6-{w}-r21-{cid}-panels.png')
+    print('R21 panel evidence:',w,cid,measurements,flush=True)
+"""
+q=q.replace(anchor,checks+anchor)
+qa.write_text(q,encoding='utf-8')
+
+
+# Product-detail responsive editorial polish. Keep the approved source image
+# and copy; only improve composition, safe-area controls and modal semantics.
+assert m['product_detail_revision']=='281-r12-candidate' and sha(p)==m['index_sha256']
+detail_polish=r"""<style id="r13-product-detail-polish">
+#r12-product-dialog{width:min(940px,calc(100% - 32px));max-height:calc(100% - 32px);max-height:calc(100dvh - 32px);overscroll-behavior:contain}
+#r12-product-dialog .r12-grid{grid-template-columns:minmax(0,1.08fr) minmax(0,1fr)}
+#r12-product-dialog .r12-photo{background:radial-gradient(ellipse at 49% 40%,#f3e8d0 0%,#e2d0ad 48%,#baa481 100%);border-right:1px solid #b9a787;overflow:hidden;min-height:340px}
+#r12-product-dialog .r12-photo img{height:clamp(220px,34vw,440px);max-width:100%;object-fit:contain;filter:none;transform:none;animation:none}
+#r12-product-dialog .r12-copy{padding:clamp(34px,4.5vw,58px)}
+#r12-product-dialog .r12-close{top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));border-radius:50%;display:grid;place-items:center;line-height:1}
+#r12-product-dialog .r22-detail-add{display:flex;width:100%;min-height:48px;margin:0 0 8px;background:#414b34;color:#fff4df!important;letter-spacing:.015em}
+#r12-product-dialog .r12-done{width:100%;min-height:48px;letter-spacing:.015em;background:transparent;color:#414b34;border:1px solid #72785b}
+#r12-product-dialog .r12-done:hover{background:#e4d7be}
+#r12-product-dialog .r12-note{color:#534938;line-height:1.65}
+#r12-product-dialog :is(.r12-close,.r12-done):focus-visible{outline:2px solid #765331;outline-offset:3px}
+html:has(#r12-product-dialog[open]){overflow:hidden}
+@media(max-width:640px){
+ #r12-product-dialog{width:calc(100% - 24px);max-height:calc(100% - 24px);max-height:calc(100dvh - 24px)}
+ #r12-product-dialog .r12-grid{grid-template-columns:minmax(0,1fr)}
+ #r12-product-dialog .r12-photo{min-height:0;padding:20px 48px;border-right:0;border-bottom:1px solid #b9a787}
+ #r12-product-dialog .r12-photo img{height:clamp(156px,49vw,235px)}
+ #r12-product-dialog .r12-copy{padding:24px 24px 28px}
+ #r12-product-dialog h2{font-size:clamp(28px,8vw,36px);margin-bottom:12px}
+ #r12-product-dialog p{font-size:14px;line-height:1.6;margin-bottom:14px}
+ #r12-product-dialog .r12-note{font-size:12px}
+}
+@media(max-height:480px) and (orientation:landscape){
+ #r12-product-dialog .r12-photo{min-height:0}
+ #r12-product-dialog .r12-photo img{height:min(220px,55vh)}
+ #r12-product-dialog .r12-copy{padding:24px}
+}
+@media(prefers-reduced-motion:reduce){#r12-product-dialog,#r12-product-dialog *{scroll-behavior:auto;animation:none!important;transition:none!important}}
+</style><script id="r13-product-detail-polish-js">
+(()=>{'use strict';function init(){
+ const dialog=document.getElementById('r12-product-dialog');if(!dialog)return;
+ const note=dialog.querySelector('.r12-note'),close=dialog.querySelector('.r12-close');
+ if(note){note.id='r13-product-concept-note';dialog.setAttribute('aria-describedby',note.id)}
+ if(close)close.setAttribute('autofocus','');
+}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init()})();
+</script>"""
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1 and 'r13-product-detail-polish' not in s
+p.write_text(s.replace('</body>',detail_polish+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),product_detail_polish='r13-responsive-candidate')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
+assert q.count(anchor)==1
+gate="""   # Inspect the actual product detail at every existing viewport.
+   trigger=page.locator('.r12-detail-trigger')
+   trigger.click()
+   modal=page.locator('#r12-product-dialog')
+   assert modal.is_visible()
+   assert modal.get_attribute('aria-describedby')=='r13-product-concept-note'
+   assert modal.locator('#r13-product-concept-note').inner_text().strip()
+   assert modal.locator('.r12-close').evaluate('(e)=>document.activeElement===e')
+   geometry=modal.evaluate('''(e)=>{const r=e.getBoundingClientRect(),i=e.querySelector('img'),p=i.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,iw:innerWidth,ih:innerHeight,image:[i.naturalWidth,i.naturalHeight],display:[p.width,p.height],overflow:e.scrollWidth>e.clientWidth+2}}''')
+   assert geometry['x']>=0 and geometry['y']>=0 and geometry['x']+geometry['w']<=geometry['iw']+2 and geometry['y']+geometry['h']<=geometry['ih']+2,geometry
+   assert not geometry['overflow'] and min(geometry['image'])>0,geometry
+   assert modal.locator('.r12-done').evaluate('(e)=>e.getBoundingClientRect().height>=44')
+   assert page.locator('html').evaluate('(e)=>getComputedStyle(e).overflowY')=='hidden'
+   page.screenshot(path=f'qa-r6-{w}-r13-product-detail-polish.png')
+   page.keyboard.press('Tab')
+   assert modal.locator('.r22-detail-add').evaluate('(e)=>document.activeElement===e')
+   page.keyboard.press('Tab')
+   assert modal.locator('.r12-done').evaluate('(e)=>document.activeElement===e')
+   page.keyboard.press('Escape')
+   assert not modal.is_visible() and trigger.evaluate('(e)=>document.activeElement===e')
+   print('R13 product detail geometry:',w,geometry,flush=True)
+   hero.scroll_into_view_if_needed()
+"""
+q=q.replace(anchor,gate+anchor)
+qa.write_text(q,encoding='utf-8')
+
+# R17: the film chapter is a cinematic viewing space rather than a dense slide.
+# Keep all video, audio, caption and custom playback logic unchanged.
+assert sha(p)==m['index_sha256']
+assert m['library_material_revision']=='281-r15-candidate'
+film_editorial="""<style id="reference-281-r17-film">
+#web-story #parody .vd-film{min-width:0;background:#22261e;border:1px solid #827457;box-shadow:none!important;isolation:isolate}
+#web-story #parody .vd-film video{display:block;max-width:100%;object-fit:contain;background:#171a14}
+#web-story #parody .v279-controls{box-sizing:border-box;min-width:0;padding:clamp(8px,1.2vw,16px)!important;gap:8px!important;background:#282e20!important;border-top:1px solid #8b8164!important}
+#web-story #parody .v279-controls button{min-height:44px!important;min-width:44px!important;box-sizing:border-box;flex-shrink:0;border-radius:0!important}
+#web-story #parody .v279-controls button:first-child{background:#eee3cc!important;color:#282e20!important;border:1px solid #eee3cc!important}
+#web-story #parody .v279-controls button:focus-visible,#web-story #parody .v279-controls input:focus-visible{outline:2px solid #ebc78c!important;outline-offset:3px}
+#web-story #parody .v279-controls input[type=range]{accent-color:#dbc59b;min-width:0}
+#web-story #parody .vd-copy .web-scene-title{font-weight:400!important;letter-spacing:-.025em;line-height:1.12}
+@media(max-width:599px){
+#web-story #parody .v279-controls{flex-wrap:wrap!important;gap:6px!important}
+#web-story #parody .v279-seek{min-width:72px!important;max-width:100%}
+}
+</style>"""
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1
+p.write_text(s.replace('</body>',film_editorial+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),film_editorial_revision='281-r17-candidate')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   # Decode and play real frames, rather than treating metadata alone as success."
+assert q.count(anchor)==1
+checks="""   controls=page.locator('#parody .v279-controls')
+   assert controls.count()==1 and controls.is_visible()
+   assert controls.evaluate('(e)=>e.scrollWidth<=e.clientWidth+2')
+   buttons=controls.locator('button').evaluate_all("(nodes)=>nodes.filter(e=>e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden').map(e=>({h:e.getBoundingClientRect().height,w:e.getBoundingClientRect().width}))")
+   assert buttons and all(b['h']>=43 and b['w']>=43 for b in buttons),buttons
+   play=controls.locator('button').first
+   play.focus()
+   assert play.evaluate("(e)=>document.activeElement===e")
+   page.screenshot(path=f'qa-r6-{w}-r17-film-controls.png')
+"""
+q=q.replace(anchor,checks+anchor)
+qa.write_text(q,encoding='utf-8')
