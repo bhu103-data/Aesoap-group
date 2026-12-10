@@ -2299,3 +2299,51 @@ gate="""   # Inspect the actual paper surface in both scenes at three phases.
 """
 q=q.replace(anchor,gate+anchor)
 qa.write_text(q,encoding='utf-8')
+
+
+
+# R41 Campaign book art direction: retain all three actions and original
+# assets, but give the reading card a dedicated landscape exhibition row.
+# Use the existing warm library panorama rather than stretching the
+# 211x194 original campaign thumbnail. Original media stays in the release.
+assert sha(p)==m['index_sha256']
+book=site/'media/v200-library-panorama.webp'
+original_book=site/'media/v24-read.jpg'
+assert book.is_file() and original_book.is_file()
+campaign_wide=r"""<style id="r41-campaign-book">
+#web-story #wl-7 .atelier-tiles.r21-panel-gallery{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:clamp(12px,2vw,26px)!important}
+#web-story #wl-7 .r21-panel-gallery .r41-book-panel{grid-column:1/-1!important;order:-1;align-items:stretch!important;padding:clamp(12px,2vw,24px)!important;background:#292e22!important}
+#web-story #wl-7 .r41-book-panel .atelier-tile-image{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;max-width:100%!important;min-width:0!important;height:auto!important;min-height:0!important;aspect-ratio:auto!important;overflow:hidden!important;background:#241e15!important;border:1px solid #82785e!important;padding:0!important;box-sizing:border-box!important}
+#web-story #wl-7 .r41-book-panel .atelier-tile-image img{display:block!important;width:min(100%,682px)!important;max-width:100%!important;height:auto!important;max-height:none!important;aspect-ratio:682/147!important;object-fit:contain!important;object-position:center!important;filter:none!important;transform:none!important}
+#web-story #wl-7 .r41-book-panel figcaption{font-size:clamp(15px,1.4vw,21px)!important;text-align:left!important}
+#web-story #wl-7 .r41-book-panel .group-narrative{margin:0!important;max-width:66ch;text-align:left!important}
+@media(max-width:599px){#web-story #wl-7 .atelier-tiles.r21-panel-gallery{grid-template-columns:minmax(0,1fr)!important}#web-story #wl-7 .r41-book-panel{padding:12px!important}}
+</style><script id="r41-campaign-book-js">
+(()=>{'use strict';function init(){const gallery=document.querySelector('#wl-7 .atelier-tiles');if(!gallery)return;const image=gallery.querySelector('img[src$="v24-read.jpg"]');if(!image)return;const card=image.closest('figure');if(!card)return;card.classList.add('r41-book-panel');gallery.prepend(card);image.dataset.originalSource=image.getAttribute('src');image.src='media/v200-library-panorama.webp';image.alt='Warm library concept with stacked books, a red flower and candlelight';image.width=682;image.height=147;image.style.setProperty('--r21-source-width','682px');}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();window.addEventListener('pageshow',init);})();
+</script>"""
+s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
+p.write_text(s.replace('</body>',campaign_wide+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),campaign_book_revision='281-r41-wide-native-candidate',campaign_book_source_pixels=[682,147],campaign_original_book_sha256=sha(original_book))
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks="""   campaign=page.locator('#wl-7')
+   book=campaign.locator('.r41-book-panel')
+   assert book.count()==1 and campaign.locator('.r21-panel-gallery .r21-panel').count()==3
+   image=book.locator('img')
+   image.evaluate("(i)=>{i.loading='eager';return i.decode()}")
+   assert image.evaluate("(i)=>[i.naturalWidth,i.naturalHeight]")==[682,147]
+   assert image.get_attribute('data-original-source').endswith('v24-read.jpg')
+   image.evaluate("(i)=>i.scrollIntoView({block:'center',behavior:'instant'})")
+   geo=book.evaluate('''e=>{const i=e.querySelector('img'),a=i.parentElement,g=e.parentElement,r=i.getBoundingClientRect(),b=e.getBoundingClientRect(),c=g.getBoundingClientRect(),t=a.getBoundingClientRect();return {image:[r.width,r.height],card:b.width,gallery:c.width,frame:t.width,fit:getComputedStyle(i).objectFit,links:g.querySelectorAll('figure a').length}}''')
+   assert geo['links']==3 and geo['card']>=geo['gallery']-2 and geo['image'][0]<=682.5 and geo['image'][0]>=min(geo['frame']-3,680),geo
+   assert abs(geo['image'][0]/geo['image'][1]-682/147)<.06 and geo['fit']=='contain',geo
+   assert book.locator('a').get_attribute('href')=='#wl-8'
+   assert not page.evaluate('document.documentElement.scrollWidth>innerWidth+2')
+   page.screenshot(path=f'qa-r6-{w}-r41-wide-campaign-book.png')
+   data['campaign_book_geometry']=geo
+"""
+q=q.replace(anchor,checks+anchor)
+qa.write_text(q,encoding='utf-8')
