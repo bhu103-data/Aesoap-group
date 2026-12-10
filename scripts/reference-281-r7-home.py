@@ -1368,3 +1368,192 @@ checks="""   # Audit the whole rendered document, not just the newly built hero.
 """
 q=q.replace(anchor,checks+anchor)
 qa.write_text(q,encoding='utf-8')
+
+
+# Reader realism: a restrained, photo-registered reflected-light pass.
+# This is the original reader's actual pixel texture, never a new face or
+# simulated hand performance. Keep the lens depth of field and skin texture.
+assert sha(p)==m['index_sha256']
+assert m['reading_visible_revision']=='281-r22-candidate'
+reader=r"""<style id="r24-natural-reader-light">
+#art-catalogue .r8-scene .r24-reader-receiver{pointer-events:none;opacity:.26;animation:r24-bounced-daylight 16s ease-in-out infinite alternate;animation-play-state:paused}
+#art-catalogue .ac-hero[data-r7-active=true]:not([data-r8-paused=true]) .r24-reader-receiver{animation-play-state:running}
+@keyframes r24-bounced-daylight{0%{opacity:.20}43%{opacity:.35}100%{opacity:.52}}
+@media(prefers-reduced-motion:reduce){#art-catalogue .r24-reader-receiver{animation:none!important;opacity:.30}}
+</style><script id="r24-natural-reader-light-js">
+(()=>{'use strict';function init(){
+ const hero=document.querySelector('#art-catalogue .ac-hero'),scene=hero?.querySelector('.r8-scene'),photo=hero?.querySelector('.r7-frame .ac-concept-scene');
+ if(!scene||!photo||scene.querySelector('.r24-reader-receiver'))return;
+ const defs=scene.querySelector('defs'),ns='http://www.w3.org/2000/svg';
+ // Measured against the original 1672x941 photograph, not screen coordinates.
+ // Hair rim, cheek and sweater receive a gentle local lift; the label,
+ // foreground candle and book edges retain their original photographed pixels.
+ defs.insertAdjacentHTML('beforeend','<radialGradient id="r24-reader-soft"><stop stop-color="white"/><stop offset=".60" stop-color="white" stop-opacity=".84"/><stop offset="1" stop-color="white" stop-opacity="0"/></radialGradient><mask id="r24-reader-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="1672" height="941"><rect width="1672" height="941" fill="black"/><g fill="url(#r24-reader-soft)"><ellipse cx="732" cy="535" rx="48" ry="66" transform="rotate(12 732 535)"/><ellipse cx="697" cy="654" rx="79" ry="81" transform="rotate(-17 697 654)"/><ellipse cx="782" cy="697" rx="51" ry="29" transform="rotate(-17 782 697)"/></g></mask><filter id="r24-reader-exposure" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="gamma" amplitude="1" exponent=".91" offset="0"/><feFuncG type="gamma" amplitude="1" exponent=".94" offset="0"/><feFuncB type="gamma" amplitude="1" exponent=".96" offset="0"/></feComponentTransfer></filter>');
+ const receiver=document.createElementNS(ns,'image');receiver.setAttribute('href',photo.getAttribute('src'));receiver.setAttribute('width','1672');receiver.setAttribute('height','941');receiver.setAttribute('mask','url(#r24-reader-mask)');receiver.setAttribute('filter','url(#r24-reader-exposure)');receiver.setAttribute('class','r24-reader-receiver');receiver.setAttribute('aria-hidden','true');
+ const paper=scene.querySelector('.r22-page');
+ if(paper)paper.before(receiver);else scene.append(receiver);
+}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();})();
+</script>"""
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1
+p.write_text(s.replace('</body>',reader+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),reader_light_revision='r24-local-photographic-receiver',reader_asset_status='original 1672x941 plate; no new face resolution or real hand performance claimed')
+r.write_text(json.dumps(m,indent=2)+'\n')
+# Extract a native-pixel portrait study for real visual inspection. No
+# upscaling or sharpening is used to imply nonexistent photographic detail.
+subprocess.run(['ffmpeg','-hide_banner','-loglevel','error','-y','-i',str(site/'media/home-reading-plate-r7.webp'),'-vf','crop=420:350:560:440','-frames:v','1','qa-r6-r24-reader-native-crop.png'],check=True)
+q=qa.read_text(encoding='utf-8')
+anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
+assert q.count(anchor)==1
+gate="""   hero.scroll_into_view_if_needed()
+   page.wait_for_function("()=>document.querySelector('#art-catalogue .ac-hero').dataset.r7Active==='true'")
+   receiver=hero.locator('.r24-reader-receiver')
+   assert receiver.count()==1
+   assert receiver.get_attribute('href')=='media/home-reading-plate-r7.webp'
+   assert receiver.get_attribute('mask')=='url(#r24-reader-mask)'
+   state=receiver.evaluate('''(e)=>{const a=e.getAnimations()[0];a.pause();a.currentTime=0;const x=Number(getComputedStyle(e).opacity);a.currentTime=16000;const y=Number(getComputedStyle(e).opacity);return [x,y]}''')
+   assert state[1]-state[0]>.25,state
+   if w>=1050:
+    hero.evaluate("e=>{e.__readerAnimations=e.getAnimations({subtree:true}).map(a=>[a,a.playState]);for(const [a] of e.__readerAnimations)a.pause()}")
+    receiver.evaluate("(e)=>e.getAnimations()[0].currentTime=0")
+    page.screenshot(path=f'qa-r6-{w}-r24-reader-soft.png')
+    receiver.evaluate("(e)=>e.getAnimations()[0].currentTime=16000")
+    page.screenshot(path=f'qa-r6-{w}-r24-reader-lit.png')
+    hero.evaluate("e=>{for(const [a,s] of e.__readerAnimations)if(s==='running')a.play();delete e.__readerAnimations}")
+   receiver.evaluate("(e)=>e.getAnimations()[0].play()")
+   page.locator('#wl-11').scroll_into_view_if_needed()
+   page.wait_for_function("()=>document.querySelector('#art-catalogue .ac-hero').dataset.r7Active==='false'")
+   assert receiver.evaluate("(e)=>getComputedStyle(e).animationPlayState")=='paused'
+   hero.scroll_into_view_if_needed()
+   print('Original reader light receiver:',w,state,flush=True)
+"""
+q=q.replace(anchor,gate+anchor)
+qa.write_text(q,encoding='utf-8')
+
+
+# Desktop-first composition: keep the original woman, book and bottle unobscured.
+# The reference plate's reader begins at about x=600/1672; keep copy in its
+# dark left-hand negative space, rather than scaling the whole photo or face.
+assert sha(p)==m['index_sha256']
+desktop=r"""<style id="r20-desktop-reading-composition">
+@media(min-width:1050px){
+#web-story #art-catalogue .ac-hero .ac-copy{width:min(34%,570px)!important;max-width:570px!important;padding:clamp(54px,10vh,120px) 0 92px 5.5%!important}
+#web-story #art-catalogue .ac-hero .ac-copy h1{font-size:clamp(42px,4.5vw,79px)!important;line-height:1.04!important;letter-spacing:-.04em!important;max-width:10ch!important}
+#web-story #art-catalogue .ac-hero .ac-deck{font-size:clamp(17px,1.5vw,25px)!important;max-width:23ch!important;margin-bottom:22px!important}
+#web-story #art-catalogue .ac-hero:before{background:linear-gradient(90deg,#17130db3 0%,#17130d65 22%,#17130d16 35%,transparent 48%),linear-gradient(0deg,#18150f59,transparent 16%)!important}
+#web-story #art-catalogue .ac-hero .r8-actions{gap:8px!important;align-items:flex-start}
+#web-story #art-catalogue .ac-hero .r8-actions :is(a,button){white-space:normal;text-align:left;min-height:44px}
+#web-story #art-catalogue .ac-hero .ac-rail{left:5.5%!important;right:5.5%!important;gap:12px 26px!important}
+#web-story #art-catalogue #ac-library .r20-reading-study{grid-template-columns:minmax(0,1.75fr) minmax(0,.7fr);padding:clamp(20px,3vw,52px);gap:clamp(24px,4vw,72px)}
+#web-story #art-catalogue #ac-library .r20-reading-study svg{max-height:600px;object-fit:contain}
+}
+@media(min-width:1050px) and (max-height:700px){
+#web-story #art-catalogue .ac-hero .ac-copy{padding-top:35px!important;padding-bottom:80px!important}
+#web-story #art-catalogue .ac-hero .ac-copy h1{font-size:clamp(39px,3.8vw,64px)!important}
+}
+</style>"""
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1 and 'r20-desktop-reading-composition' not in s
+p.write_text(s.replace('</body>',desktop+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),desktop_composition_revision='r20-reader-desktop-candidate')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
+assert q.count(anchor)==1
+checks="""   if w>=1050:
+    hero.scroll_into_view_if_needed()
+    result=hero.evaluate('''(e)=>{const p=e.querySelector('.r7-frame').getBoundingClientRect(),c=e.querySelector('.ac-copy'),h=c.querySelector('h1').getBoundingClientRect(),d=c.querySelector('.ac-deck').getBoundingClientRect(),a=e.querySelector('.r8-actions').getBoundingClientRect();return {plateWidth:p.width,plateHeight:p.height,readerX:p.left+p.width*600/1672,bookX:p.left+p.width*760/1672,copyRight:Math.max(h.right,d.right,a.right),copyTop:h.top,copyBottom:a.bottom,heroBottom:e.getBoundingClientRect().bottom}}''')
+    assert result['copyRight']<result['bookX'],result
+    assert result['copyBottom']<=result['heroBottom']-35,result
+    assert abs(result['plateWidth']/result['plateHeight']-1672/941)<.03,result
+    print('Desktop reader and copy clearance:',w,result,flush=True)
+    page.screenshot(path=f'qa-r6-{w}-r20-desktop-reader.png')
+"""
+q=q.replace(anchor,checks+anchor)
+qa.write_text(q,encoding='utf-8')
+
+
+# Women's Library editorial de-duplication, based on the actual deployed
+# archive inspection. Each chapter has a different purpose, not another
+# camera crop of the same woman. Retain the original film and all templates.
+assert sha(p)==m['index_sha256']
+for name in ['v24-library.jpg','v24-closing.jpg','v25-access.jpg','v25-reading.jpg','91a6dc0311bd20d8dfae.jpg']:
+ assert (site/'media'/name).is_file(),name
+library_editorial=r"""<style id="r25-library-distinct-editorial">
+#web-story #art-catalogue #ac-library .ac-editorial img{display:none!important}
+#web-story #art-catalogue #ac-library .ac-editorial{display:flex!important;flex-direction:column;justify-content:center;min-height:0!important}
+#web-story #art-catalogue #ac-library .ac-library-set{display:none!important}
+#web-story #art-catalogue #ac-library .r20-reading-study{margin:0!important;border-top:0!important}
+#web-story #art-catalogue #ac-library .ac-cinema-light,#web-story #art-catalogue #ac-library>.r11-leaf-shadow,#web-story .r25-library-panel .r11-leaf-shadow,#web-story .r25-library-panel .director-exhibit-layer{display:none!important}
+#web-story .r25-library-panel :is(.atelier-visual,.atelier-visual img,.visual-gallery figure,.visual-gallery img,.atelier-tile-image,.atelier-tile-image img){animation:none!important;transform:none!important;transition:none!important;opacity:1!important;filter:none!important}
+#web-story .r25-library-panel .atelier-visual img{object-fit:contain!important;background:#25281e}
+#web-story .r25-library-panel .visual-gallery img{object-fit:contain!important}
+#web-story .r25-library-panel :is(.director-material-layer,.ritual-art,.ac-cinema-light,.dir-exhibit-layer){display:none!important}
+#web-story #wl-11.r25-library-panel .atelier-visual{background:#292c21}
+#web-story #wl-11.r25-library-panel .atelier-visual img{max-height:460px!important;object-fit:contain!important}
+#web-story #wl-11.r25-library-panel .atelier-visual::before,#web-story #wl-11.r25-library-panel .atelier-visual::after{animation:none!important;transform:none!important}
+</style><script id="r25-library-distinct-editorial-js">
+(()=>{'use strict';function init(){
+ const lib=document.getElementById('ac-library'),op=document.getElementById('wl-1'),end=document.getElementById('wl-11');
+ if(!lib||!op||!end||!document.body.classList.contains('atelier-realized')||!lib.querySelector('.r20-reading-study'))return false;
+ if(lib.dataset.r25Editorial)return true;
+ const first=op.querySelector('.atelier-visual img'),last=end.querySelector('.atelier-visual img');
+ if(!first||!last)return false;
+ // The original low-resolution portrait is preserved in the archived assets,
+ // but the only active reader scene is the dedicated reading study.
+ const old=lib.querySelector('.ac-editorial img');if(old){old.hidden=true;old.setAttribute('aria-hidden','true')}
+ // Opening: interior architecture; conclusion: distinct vase and books still.
+ // All other campaign photographs, credits and group narratives stay intact.
+ first.src='media/v24-library.jpg';first.removeAttribute('srcset');first.alt='Concept library interior with bookshelves and warm window light';
+ last.src='media/v24-closing.jpg';last.removeAttribute('srcset');last.alt='Concept still life of books, a ceramic vase and warm stone';
+ for(let i=1;i<=11;i++){const el=document.getElementById('wl-'+i);if(el){el.classList.add('r25-library-panel');el.dataset.r25Editorial='distinct-content';}}
+ // Suppress only inherited duplicate decorative motion, not the reading
+ // study itself or the actual commercial. No duplicate video is substituted.
+ lib.dataset.r25Editorial='single-reader-study';return true;
+}
+if(!init()){const ob=new MutationObserver(()=>{if(init())ob.disconnect()});ob.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});}
+})();
+</script>"""
+s=p.read_text(encoding='utf-8');assert s.count('</body>')==1 and 'r25-library-distinct-editorial' not in s
+p.write_text(s.replace('</body>',library_editorial+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),library_editorial_revision='r25-distinct-content-candidate',library_editorial_scope='one dedicated reader scene, distinct opening and closing artwork, original campaign content retained')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
+assert q.count(anchor)==1
+checks="""   page.wait_for_function("()=>document.querySelector('#ac-library').dataset.r25Editorial==='single-reader-study'")
+   library=page.locator('#ac-library')
+   assert library.locator('.ac-editorial img').count()==1 and not library.locator('.ac-editorial img').is_visible()
+   assert library.locator('.r20-reading-study').count()==1
+   assert not library.locator('.ac-library-set').is_visible()
+   assert page.locator('.r25-library-panel').count()==11
+   opening=page.locator('#wl-1 .atelier-visual img')
+   ending=page.locator('#wl-11 .atelier-visual img')
+   assert opening.get_attribute('src')=='media/v24-library.jpg'
+   assert ending.get_attribute('src')=='media/v24-closing.jpg'
+   for section in ['ac-library','wl-1','wl-3','wl-4','wl-7','wl-11']:
+    el=page.locator('#'+section)
+    el.scroll_into_view_if_needed()
+    for im in el.locator('img:visible').all():
+     im.evaluate("(i)=>{i.loading='eager';return i.decode()}")
+     assert im.evaluate("(i)=>i.naturalWidth>0")
+    assert el.locator('.atelier-visual img:visible').count()<=1
+    assert el.locator('h1,h2,h3').count()>0 and el.inner_text().strip()
+    page.screenshot(path=f'qa-r6-{w}-r25-distinct-{section}.png')
+   assert page.locator('template[id^=wl-original]').count()==11
+   hero.scroll_into_view_if_needed()
+"""
+q=q.replace(anchor,checks+anchor)
+qa.write_text(q,encoding='utf-8')
+
+
+# The redesigned library intentionally has no repeated background movement.
+# Keep the actual motion requirements for the unrelated original chapters.
+q=qa.read_text(encoding='utf-8')
+old="    assert before!=after,(cid,before,after)"
+assert q.count(old)==1
+q=q.replace(old,"    if cid=='wl-11':\n     assert leaf.evaluate('(e)=>getComputedStyle(e).display')=='none'\n     assert before==after=='none',(cid,before,after)\n    else:\n     assert before!=after,(cid,before,after)")
+qa.write_text(q,encoding='utf-8')
