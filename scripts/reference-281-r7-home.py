@@ -532,8 +532,8 @@ living = r"""<style id="r11-living-scenes">
 #art-catalogue .r8-scene #r9-insect{animation:r11-flight-path 18s linear infinite;filter:drop-shadow(0 1px 1.5px #37291745)}
 #art-catalogue .r8-scene #r9-insect .r9-wing{animation:r11-wingbeat .24s ease-in-out infinite alternate}
 #art-catalogue .r8-scene #r9-insect .r9-far{animation-delay:-.12s}
-#art-catalogue .r8-scene #r9-insect .r9-flight{animation:r11-flight-visible 18s linear infinite}
-#art-catalogue .r8-scene #r9-insect .r9-rest{animation:r11-rest-visible 18s linear infinite}
+#art-catalogue .r8-scene #r9-insect .r9-flight{animation:r11-flight-visible 18s step-end infinite}
+#art-catalogue .r8-scene #r9-insect .r9-rest{animation:r11-rest-visible 18s step-end infinite}
 @keyframes r11-flight-path{
 0%,100%{transform:translate(1500px,123px) rotate(-16deg) scale(var(--living-butterfly-scale));animation-timing-function:ease-in-out}
 10%{transform:translate(1410px,96px) rotate(-22deg) scale(var(--living-butterfly-scale));animation-timing-function:ease-out}
@@ -544,8 +544,8 @@ living = r"""<style id="r11-living-scenes">
 78%{transform:translate(1432px,110px) rotate(-20deg) scale(var(--living-butterfly-scale));animation-timing-function:ease-in-out}
 90%{transform:translate(1475px,105px) rotate(12deg) scale(var(--living-butterfly-scale))}}
 @keyframes r11-wingbeat{from{transform:scaleX(.46) rotate(-5deg)}to{transform:scaleX(1) rotate(5deg)}}
-@keyframes r11-flight-visible{0%,47%,71%,100%{opacity:1}50%,68%{opacity:0}}
-@keyframes r11-rest-visible{0%,47%,71%,100%{opacity:0}50%,68%{opacity:1}}
+@keyframes r11-flight-visible{0%{opacity:1}50%{opacity:0}68%,100%{opacity:1}}
+@keyframes r11-rest-visible{0%{opacity:0}50%{opacity:1}68%,100%{opacity:0}}
 #art-catalogue .r8-scene #daylight-beams{animation:r11-daylight 9s ease-in-out infinite alternate}
 #art-catalogue .r8-scene #daylight-receiver{animation:r11-receiver 9s ease-in-out infinite alternate}
 @keyframes r11-daylight{from{opacity:.35;transform:translate(-9px,-3px)}to{opacity:.83;transform:translate(10px,4px)}}
@@ -875,6 +875,11 @@ checks="""   insect=hero.locator('#r9-insect')
    page.screenshot(path=f'qa-r6-{w}-r17-flight-clearance.png')
    scene.evaluate("(s)=>{for(const a of s.getAnimations({subtree:true})){a.currentTime=10800}}")
    page.screenshot(path=f'qa-r6-{w}-r17-rest-clearance.png')
+   # R50: one opaque butterfly pose only, with matching photographed petal occlusion.
+   for t,rest in [(0,False),(8480,False),(8999,False),(9001,True),(10800,True),(12239,True),(12241,False),(12780,False),(17999,False)]:
+    scene.evaluate("(s,t)=>{for(const a of s.getAnimations({subtree:true})){a.pause();a.currentTime=t}}",t)
+    opacities=scene.evaluate("s=>['#r9-insect .r9-flight','#r9-insect .r9-rest','.r20-petal'].map(sel=>Number(getComputedStyle(s.querySelector(sel)).opacity))")
+    assert opacities==([0,1,1] if rest else [1,0,0]),(w,t,opacities)
    scene.evaluate("(s)=>{for(const a of s.getAnimations({subtree:true})){a.currentTime=0;a.play()}}")
 """
 q=q.replace(anchor,checks+anchor)
@@ -930,7 +935,7 @@ qa.write_text(q,encoding='utf-8')
 # the resting insect, not an invented vector flower or full-scene overlay.
 assert sha(p)==m['index_sha256']
 contact="""<style id="r20-flower-contact">
-#art-catalogue .r8-scene .r20-petal{pointer-events:none;animation:r11-rest-visible 18s linear infinite}
+#art-catalogue .r8-scene .r20-petal{pointer-events:none;animation:r11-rest-visible 18s step-end infinite}
 </style><script id="r20-flower-contact-js">
 (()=>{'use strict';function init(){const scene=document.querySelector('#art-catalogue .r8-scene'),insect=scene?.querySelector('#r9-insect');if(!insect||scene.querySelector('.r20-petal'))return;
 const photo=document.querySelector('#art-catalogue .r7-frame .ac-concept-scene'),src=photo?.getAttribute('src');if(!src)return;
