@@ -33,9 +33,12 @@ report={'platform':subprocess.check_output(['sw_vers'],text=True),'release':rev,
 with sync_playwright() as p:
  browser=p.webkit.launch()
  for w,h in [(1440,900),(1920,1080),(1280,720)]:
-  ctx=browser.new_context(viewport={'width':w,'height':h},reduced_motion='no-preference')
+  ctx=browser.new_context(viewport={'width':w,'height':h},device_scale_factor=2,reduced_motion='no-preference')
   page=ctx.new_page();errs=[];page.on('pageerror',lambda e:errs.append(str(e)))
-  page.goto(url,wait_until='load',timeout=60000)
+  response=page.goto(url,wait_until='load',timeout=60000)
+  assert response is not None and response.ok, 'Navigation response missing or failed'
+  received=hashlib.sha256(response.body()).hexdigest()
+  assert received==m['index_sha256'],{'expected':m['index_sha256'],'received':received,'viewport':[w,h]}
   page.wait_for_function("()=>document.documentElement.dataset.aesoapBoot==='ready'",timeout=25000)
   v=page.evaluate(checks);verify(v)
   page.screenshot(path=str(out/f'webkit-{w}-home.png'))
@@ -44,11 +47,15 @@ with sync_playwright() as p:
   page.screenshot(path=str(out/f'webkit-{w}-library.png'))
   page.locator('#art-catalogue .ac-hero').scroll_into_view_if_needed()
   page.wait_for_function("()=>!document.querySelector('.r20-reading-study').classList.contains('r20-reading-active')",timeout=15000)
-  page.goto(url,wait_until='load',timeout=60000)
+  response=page.goto(url,wait_until='load',timeout=60000)
+  assert response is not None and response.ok, 'Navigation response missing or failed'
+  received=hashlib.sha256(response.body()).hexdigest()
+  assert received==m['index_sha256'],{'expected':m['index_sha256'],'received':received,'viewport':[w,h]}
   page.wait_for_function("()=>document.documentElement.dataset.aesoapBoot==='ready'",timeout=25000)
   verify(page.evaluate(checks))
   assert not errs,errs
-  report['webkit'].append({'viewport':[w,h],'status':'pass','release':rev})
+  assert page.evaluate('window.devicePixelRatio')==2
+  report['webkit'].append({'viewport':[w,h],'devicePixelRatio':2,'status':'pass','release':rev,'browser_response_sha256':received})
   ctx.close()
  browser.close()
 (out/'report.json').write_text(json.dumps(report,indent=2))
