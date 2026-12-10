@@ -219,7 +219,7 @@ rest=re.search(r'<image\b[^>]*class="bf-rest"[^>]*href="(data:image/webp;base64,
 assert rest
 # Use one butterfly at the right-hand foreground flower arrangement, not
 # a viewport overlay. The whole flight stays to the right of the product.
-insect='<g id="r9-insect" class="r9-insect"><g class="r9-flight"><image class="r9-wing r9-far" href="'+sprites['bf-far']+'" x="-44" y="-35" width="88" height="71"/><image class="r9-wing r9-near" href="'+sprites['bf-near']+'" x="-44" y="-35" width="88" height="71"/><ellipse cx="0" cy="0" rx="2.2" ry="9" fill="#51311d" transform="rotate(18)"/></g><image class="r9-rest" href="'+rest.group(1)+'" x="-18" y="-37" width="36" height="48"/></g>'
+insect='<g id="r9-insect" class="r9-insect"><g class="r9-flight"><image class="r9-wing r9-far" href="'+sprites['bf-far']+'" x="-108" y="-87" width="216" height="174"/><image class="r9-wing r9-near" href="'+sprites['bf-near']+'" x="-108" y="-87" width="216" height="174"/><ellipse cx="0" cy="0" rx="4.5" ry="19" fill="#51311d" transform="rotate(18)"/></g><image class="r9-rest" href="'+rest.group(1)+'" x="-47" y="-116" width="94" height="125"/></g>'
 nature_css="""<style id="reference-281-r9-nature">
 #web-story{--r9-ink:#312d22;--r9-paper:#eee1c9;--r9-olive:#4d5637;--r9-forest:#282e20;--r9-stone:#bda88a;--r9-line:#a48f6c;background-color:var(--r9-paper)}
 body.delivery-v77.web-first:not(.vdeck-on) header{border-bottom-color:#8c805b}
@@ -254,7 +254,7 @@ body.delivery-v77.web-first:not(.vdeck-on) header{border-bottom-color:#8c805b}
 #art-catalogue .r8-scene .r9-flight{animation:r9-flight-visible 30s infinite}
 #art-catalogue .r8-scene .r9-rest{animation:r9-rest-visible 30s infinite}
 @keyframes r9-approach{
-0%,100%{transform:translate(1570px,342px) rotate(-18deg) scale(.96)}
+0%,100%{transform:translate(1530px,342px) rotate(-18deg) scale(.96)}
 12%{transform:translate(1498px,300px) rotate(-24deg) scale(1)}
 24%{transform:translate(1418px,268px) rotate(-8deg) scale(.94)}
 34%{transform:translate(1440px,211px) rotate(7deg) scale(1)}
@@ -303,7 +303,7 @@ assert q.count(anchor)==1
 extra="""   assert page.locator('.r9-botanical').count()==3
    assert hero.locator('#r9-insect').count()==1
    assert hero.locator('.r8-scene .bf').count()==0
-   assert hero.locator('#r9-insect .r9-near').get_attribute('width')=='88'
+   assert hero.locator('#r9-insect .r9-near').get_attribute('width')=='216'
    assert hero.locator('#r9-insect').evaluate("(e)=>e.ownerSVGElement.classList.contains('r8-scene')")
    for band in page.locator('.r9-botanical').all():
     band.scroll_into_view_if_needed()
@@ -371,6 +371,70 @@ editorial_checks="""   exhibition=page.locator('#ac-compare .ac-exhibition')
 q=q.replace(anchor,editorial_checks+anchor)
 qa.write_text(q,encoding='utf-8')
 
+
+
+# Visible rockery and butterfly correction. The original plate contains a
+# shallow moss bowl at x=907..1118. Keep the larger landscape on that bowl,
+# not over the product label, and retain it when motion is disabled.
+assert m['editorial_revision']=='281-r10-candidate'
+assert sha(p)==m['index_sha256']
+rock=re.search(r'<g aria-hidden="true"><ellipse cx="1010"[\s\S]*?</g>',svg)
+assert rock and 'clip-path="url(#rock-shape)"' in rock.group(0)
+rock_body=rock.group(0)
+water=re.search(r'<path class="water"[^>]*/>',rock_body)
+assert water
+rock_body=rock_body.replace(water.group(0),'')
+defs=[]
+for name,tag in [('rock-shape','clipPath'),('rock-light','linearGradient'),('contact','filter')]:
+ pattern=r'<'+tag+r'\b[^>]*id="'+name+r'"[\s\S]*?</'+tag+r'>'
+ match=re.search(pattern,svg)
+ assert match,name
+ defs.append(match.group(0))
+rock_svg='<svg class="r11-landscape" viewBox="0 0 1672 941" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>'+''.join(defs)+'</defs><g class="r11-rockery" transform="translate(1010 742) scale(2.12) translate(-1010 -742)">'+rock_body+'</g></svg>'
+for name in ['rock-shape','rock-light','contact']:
+ rock_svg=rock_svg.replace('id="'+name+'"','id="r11-'+name+'"').replace('url(#'+name+')','url(#r11-'+name+')')
+landscape="""<style id="reference-r11-landscape">
+#art-catalogue .r7-frame .r11-landscape{position:absolute;inset:0;width:100%;height:100%;overflow:hidden;pointer-events:none;display:block}
+#art-catalogue .r8-scene .r11-stream .water{stroke-width:1.35;stroke-linecap:round;opacity:.73;stroke-dasharray:4 13;animation-duration:2.2s}
+#art-catalogue .r8-scene .r11-stream .r11-water-bed{fill:none;stroke:#fff1cd;stroke-width:1.2;opacity:.24}
+#art-catalogue .r8-scene .r11-stream .r11-pool{fill:none;stroke:#eddfbb;stroke-width:.8;opacity:.34;transform-box:fill-box;transform-origin:center;animation:r11-pool 2.2s ease-out infinite}
+@keyframes r11-pool{0%{transform:scale(.6);opacity:.38}100%{transform:scale(1.18);opacity:0}}
+</style>
+<script id="reference-r11-landscape-js">
+(()=>{'use strict';function init(){
+const frame=document.querySelector('#art-catalogue .r7-frame'),scene=frame?.querySelector('.r8-scene');if(!scene||frame.querySelector('.r11-landscape'))return;
+const water=scene.querySelector('.water');if(!water)throw Error('Missing original waterfall');
+const old=water.parentElement;
+const stream=document.createElementNS('http://www.w3.org/2000/svg','g');stream.setAttribute('class','r11-stream');stream.setAttribute('transform','translate(1010 742) scale(2.12) translate(-1010 -742)');
+const bed=water.cloneNode(false);bed.setAttribute('class','r11-water-bed');stream.append(bed,water);
+const pool=document.createElementNS('http://www.w3.org/2000/svg','ellipse');pool.setAttribute('class','r11-pool');pool.setAttribute('cx','1025');pool.setAttribute('cy','739');pool.setAttribute('rx','7');pool.setAttribute('ry','1.6');stream.append(pool);
+old.replaceWith(stream);
+scene.insertAdjacentHTML('beforebegin',__ROCK__);
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();})();
+</script>""".replace('__ROCK__',json.dumps(rock_svg,ensure_ascii=True))
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1
+p.write_text(s.replace('</body>',landscape+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),landscape_revision='r11-visible-rockery-butterfly-candidate')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
+assert q.count(anchor)==1
+checks="""   rock=hero.locator('.r11-landscape .r11-rockery')
+   assert rock.count()==1 and rock.is_visible()
+   dims=rock.evaluate("(e)=>({w:e.getBoundingClientRect().width,h:e.getBoundingClientRect().height})")
+   assert dims['w']>=w*.10 and dims['h']>=w*.045,dims
+   assert hero.locator('.r8-scene .r11-stream .water').count()==1
+   assert hero.locator('#r9-insect .r9-rest').get_attribute('width')=='94'
+   page.screenshot(path=f'qa-r11-{w}-visible-landscape.png')
+"""
+q=q.replace(anchor,checks+anchor)
+anchor2="   assert not errors,errors"
+assert q.count(anchor2)==1
+q=q.replace(anchor2,"   assert hero.locator('.r11-landscape').evaluate('(e)=>getComputedStyle(e).display')!='none'\n"+anchor2)
+qa.write_text(q,encoding='utf-8')
 
 # Fix obsolete R1 entry redirects at the final assembly step, after all legacy
 # transforms. Preserve tracking parameters and non-legacy section anchors.
