@@ -2360,6 +2360,58 @@ for frame in range(1,5):
     name=f'r38-reference-hand-{frame}.png';(site/'media'/name).write_bytes(blob)
     pose_files[name]=sha(site/'media'/name)
 assert len(set(pose_files.values()))==4
+
+# R47: motion-compensated intermediate frames from the actual five reference
+# states. Keep the native photographic plate and the original four poses.
+# Generate strips at build time; no third-party calls, runtime video decoding,
+# or interpolation of the woman's face. The source is still low-resolution.
+reference_frames=[b''.join(rgb[(y*aw+i*fw)*3:(y*aw+(i+1)*fw)*3] for y in range(ah)) for i in range(5)]
+def interpolate_reference(a,b,count):
+    # Pad both endpoints to give the temporal motion estimator a full window.
+    fps=2*(count-1);step=fw*ah*3
+    out=subprocess.run(['ffmpeg','-v','error','-f','rawvideo','-pix_fmt','rgb24','-s',f'{fw}x{ah}','-r','2','-i','-','-vf',f'minterpolate=fps={fps}:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1:mb_size=8:search_param=16','-f','rawvideo','-pix_fmt','rgb24','-'],input=a*3+b*4,stdout=subprocess.PIPE,check=True).stdout
+    start=2*(count-1)
+    frames=[out[i*step:(i+1)*step] for i in range(start,start+count)]
+    assert len(frames)==count and all(len(x)==step for x in frames)
+    frames[0]=a;frames[-1]=b
+    assert len(set(frames))>=max(3,count//2),(count,len(set(frames)))
+    return frames
+stages=[interpolate_reference(reference_frames[0],reference_frames[1],13),
+        interpolate_reference(reference_frames[1],reference_frames[2],15),
+        interpolate_reference(reference_frames[2],reference_frames[3],14),
+        interpolate_reference(reference_frames[3],reference_frames[4],6)[:-1]+interpolate_reference(reference_frames[4],reference_frames[0],6)]
+feathers=[feather(x,y) for y in range(ah) for x in range(fw)]
+rest=reference_frames[0]
+def maxspread(values):
+    horizontal=[max(values[y*fw+max(0,x-2):y*fw+min(fw,x+3)]) for y in range(ah) for x in range(fw)]
+    return [max(horizontal[yy*fw+x] for yy in range(max(0,y-2),min(ah,y+3))) for y in range(ah) for x in range(fw)]
+# A single feather envelope limits all intermediate frames. Retain native
+# stationary details; avoid a moving rectangular patch around the hand.
+envelope=maxspread([max(max(abs(frame[i*3+j]-rest[i*3+j]) for j in range(3)) for frame in reference_frames[1:]) for i in range(fw*ah)])
+def composite_frame(frame):
+    delta=maxspread([max(abs(frame[i*3+j]-rest[i*3+j]) for j in range(3)) for i in range(fw*ah)])
+    weights=[clamp01((d-9)/20)*clamp01((e-8)/20) for d,e in zip(delta,envelope)]
+    # Two separable five-pixel filters avoid temporal noise in the edge mask.
+    h=[sum(weights[y*fw+max(0,x-2):y*fw+min(fw,x+3)])/len(weights[y*fw+max(0,x-2):y*fw+min(fw,x+3)]) for y in range(ah) for x in range(fw)]
+    out=bytearray()
+    for y in range(ah):
+        lo=max(0,y-2);hi=min(ah,y+3)
+        for x in range(fw):
+            i=y*fw+x
+            alpha=round(255*feathers[i]*sum(h[yy*fw+x] for yy in range(lo,hi))/(hi-lo))
+            out.extend([min(255,frame[i*3]+6),min(255,frame[i*3+1]+7),min(255,frame[i*3+2]+10),alpha])
+    return out
+strip_files={}
+for stage,frames in enumerate(stages,1):
+    n=len(frames);composites=[composite_frame(frame) for frame in frames]
+    stride=fw*4
+    rows=[b'\0'+b''.join(frame[y*stride:(y+1)*stride] for frame in composites) for y in range(ah)]
+    name=f'r47-hand-motion-{stage}.png'
+    blob=b'\x89PNG\r\n\x1a\n'+png_chunk(b'IHDR',struct.pack('>IIBBBBB',fw*n,ah,8,6,0,0,0))+png_chunk(b'IDAT',zlib.compress(b''.join(rows),9))+png_chunk(b'IEND',b'')
+    (site/'media'/name).write_bytes(blob)
+    strip_files[name]={'frames':n,'sha256':sha(site/'media'/name),'width':fw*n,'height':ah}
+assert sum(x['frames'] for x in strip_files.values())==53
+assert sum((site/'media'/name).stat().st_size for name in strip_files)<2_500_000
 reference_motion=r"""<style id="r38-reference-hand-motion">
 #web-story .r22-page[data-r38-source=reference]{animation-name:r38-reference-cycle!important;animation-duration:6s!important;animation-timing-function:linear!important;transform:none!important;transform-origin:0 0!important}
 @keyframes r38-reference-cycle{0%,10%,55%,100%{opacity:0}12%,52%{opacity:1}}
@@ -2373,19 +2425,30 @@ reference_motion=r"""<style id="r38-reference-hand-motion">
 @keyframes r38-pose2{0%,34%,100%{opacity:0}22%{opacity:1}}
 @keyframes r38-pose3{0%,45%,100%{opacity:0}34%{opacity:1}}
 @keyframes r38-pose4{0%,53%,100%{opacity:0}45%{opacity:1}}
+#web-story .r38-pose .r47-strip{animation-duration:6s;animation-iteration-count:infinite;animation-play-state:inherit;transform-box:view-box;transform-origin:0 0;pointer-events:none}
+#web-story .r38-pose[data-pose="1"] .r47-strip{animation-name:r47-strip1;animation-timing-function:steps(12,end)}
+#web-story .r38-pose[data-pose="2"] .r47-strip{animation-name:r47-strip2;animation-timing-function:steps(14,end)}
+#web-story .r38-pose[data-pose="3"] .r47-strip{animation-name:r47-strip3;animation-timing-function:steps(13,end)}
+#web-story .r38-pose[data-pose="4"] .r47-strip{animation-name:r47-strip4;animation-timing-function:steps(10,end)}
+@keyframes r47-strip1{0%,12%{transform:translateX(0px)}22%,100%{transform:translateX(-1848px)}}
+@keyframes r47-strip2{0%,22%{transform:translateX(0px)}34%,100%{transform:translateX(-2156px)}}
+@keyframes r47-strip3{0%,34%{transform:translateX(0px)}45%,100%{transform:translateX(-2002px)}}
+@keyframes r47-strip4{0%,45%{transform:translateX(0px)}53%,100%{transform:translateX(-1540px)}}
+@media(prefers-reduced-motion:reduce){#web-story .r47-strip{animation:none!important}}
+
 @media(prefers-reduced-motion:reduce){#web-story .r22-page[data-r38-source=reference],#web-story .r38-pose{animation:none!important;opacity:0!important}}
 </style><script id="r38-reference-hand-js">
 (()=>{'use strict';const ns='http://www.w3.org/2000/svg',mq=matchMedia('(prefers-reduced-motion: reduce)'),groups=new Set();let raf=0;
 function sync(){raf=0;for(const g of groups){const host=g.closest('.ac-hero,.r20-reading-study');if(!host)continue;const r=host.getBoundingClientRect(),onscreen=r.width>0&&r.height>0&&r.bottom>0&&r.top<innerHeight&&r.left<innerWidth&&r.right>0;const active=onscreen&&!document.hidden&&!mq.matches&&document.documentElement.dataset.aesoapPageActive!=='false'&&(host.classList.contains('ac-hero')?host.dataset.r7Active==='true'&&host.dataset.r8Paused!=='true':host.classList.contains('r20-reading-active'));const previous=g.dataset.r38Playing;if(previous===String(active))continue;g.dataset.r38Playing=String(active);for(const a of g.getAnimations({subtree:true})){if(active){if(a.playState==='paused')a.play()}else a.pause()}}}
 function wake(){if(!raf)raf=requestAnimationFrame(sync)}
-function init(){for(const group of document.querySelectorAll('.r22-page')){if(group.dataset.r38Source==='reference')continue;const layer=document.createElementNS(ns,'g');layer.setAttribute('transform','matrix(2.20935226 -0.00479371 0.00479371 2.20935226 613.45 554.35)');for(let i=1;i<=4;i++){const pose=document.createElementNS(ns,'image');pose.setAttribute('href','media/r38-reference-hand-'+i+'.png');pose.setAttribute('x','0');pose.setAttribute('y','0');pose.setAttribute('width','154');pose.setAttribute('height','104');pose.setAttribute('class','r38-pose');pose.setAttribute('data-pose',String(i));pose.setAttribute('aria-hidden','true');layer.append(pose)}group.replaceChildren(layer);group.dataset.r38Source='reference';groups.add(group);const host=group.closest('.ac-hero,.r20-reading-study');if(host){new MutationObserver(wake).observe(host,{attributes:true,attributeFilter:['class','data-r7-active','data-r8-paused']});if('IntersectionObserver'in window)new IntersectionObserver(wake,{threshold:[0,.02]}).observe(host)}}wake()}
+function init(){for(const group of document.querySelectorAll('.r22-page')){if(group.dataset.r38Source==='reference')continue;const layer=document.createElementNS(ns,'g');layer.setAttribute('transform','matrix(2.20935226 -0.00479371 0.00479371 2.20935226 613.45 554.35)');for(let i=1;i<=4;i++){const pose=document.createElementNS(ns,'svg'),n=[13,15,14,11][i-1],strip=document.createElementNS(ns,'image');pose.setAttribute('x','0');pose.setAttribute('y','0');pose.setAttribute('width','154');pose.setAttribute('height','104');pose.setAttribute('viewBox','0 0 154 104');pose.setAttribute('overflow','hidden');pose.setAttribute('class','r38-pose');pose.setAttribute('data-pose',String(i));pose.setAttribute('data-frames',String(n));pose.setAttribute('aria-hidden','true');strip.setAttribute('href','media/r47-hand-motion-'+i+'.png');strip.setAttribute('width',String(154*n));strip.setAttribute('height','104');strip.setAttribute('class','r47-strip');pose.append(strip);layer.append(pose)}group.replaceChildren(layer);group.dataset.r38Source='reference';groups.add(group);const host=group.closest('.ac-hero,.r20-reading-study');if(host){new MutationObserver(wake).observe(host,{attributes:true,attributeFilter:['class','data-r7-active','data-r8-paused']});if('IntersectionObserver'in window)new IntersectionObserver(wake,{threshold:[0,.02]}).observe(host)}}wake()}
 new MutationObserver(wake).observe(document.documentElement,{attributes:true,attributeFilter:['data-aesoap-page-active']});window.addEventListener('scroll',wake,{passive:true});window.addEventListener('resize',wake,{passive:true});document.addEventListener('visibilitychange',()=>{if(document.hidden){for(const g of groups){g.dataset.r38Playing='false';for(const a of g.getAnimations({subtree:true}))a.pause()}}else wake()});mq.addEventListener?.('change',wake);window.addEventListener('pageshow',wake);if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();window.addEventListener('load',init,{once:true});})();
 </script>"""
 s=p.read_text(encoding='utf-8')
 assert s.count('</body>')==1
 p.write_text(s.replace('</body>',reference_motion+'</body>'),encoding='utf-8')
 assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
-m.update(index_sha256=sha(p),reading_reference_revision='r38-reference-hand-pose-visible-six-second-cycle',reading_hand_motion_status='reference GIF hand/book frames composited locally; limited native source resolution, not live-action footage',reading_reference_source_sha256=sha(source),reading_reference_pose_files=pose_files)
+m.update(index_sha256=sha(p),reading_reference_revision='r47-motion-compensated-reference-53-frames',reading_interpolated_strips=strip_files,reading_hand_motion_status='motion-compensated reference GIF hand/book frames; low-resolution source, not live-action footage',reading_reference_source_sha256=sha(source),reading_reference_pose_files=pose_files)
 r.write_text(json.dumps(m,indent=2)+'\n')
 q=qa.read_text(encoding='utf-8')
 anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
@@ -2397,7 +2460,7 @@ checks="""   for sel,label in [('#art-catalogue .ac-hero','home'),('.r20-reading
     assert group.count()==1 and group.locator('.r38-pose').count()==4
     assert group.locator('path').count()==0,'Synthetic paper shape must be replaced'
     for pose in group.locator('.r38-pose').all():
-     assert pose.evaluate('''async e=>{const i=new Image();i.src=e.getAttribute('href');await i.decode();return i.naturalWidth===154&&i.naturalHeight===104}''')
+     assert pose.evaluate('''async e=>{const i=new Image();i.src=e.querySelector('image').getAttribute('href');await i.decode();return i.naturalWidth===154*Number(e.dataset.frames)&&i.naturalHeight===104}''')
     page.wait_for_function("(sel)=>getComputedStyle(document.querySelector(sel+' .r22-page')).animationPlayState==='running'",arg=sel)
     area.evaluate("e=>{e.__r38Frozen=e.getAnimations({subtree:true}).map(a=>[a,a.playState]);for(const [a] of e.__r38Frozen)a.pause()}")
     def reference_phase(ms):
@@ -2411,6 +2474,13 @@ checks="""   for sel,label in [('#art-catalogue .ac-hero','home'),('.r20-reading
      x=max(0,box['x']);y=max(0,box['y']);cw=min(vp['width'],box['x']+box['width'])-x;ch=min(vp['height'],box['y']+box['height'])-y
      if cw>30 and ch>30:crop={'x':x,'y':y,'width':cw,'height':ch}
     if crop:page.screenshot(path=f'qa-r6-{w}-r38-{label}-rest.png',clip=crop)
+    assert group.locator('.r47-strip').count()==4
+    subframes=[]
+    for ms in [800,850,900,950,1000,1050,1100,1150,1200,1250]:
+     reference_phase(ms)
+     subframes.append(group.locator('.r47-strip').first.evaluate("e=>getComputedStyle(e).transform"))
+    assert len(set(subframes))>=7,(w,label,subframes)
+    print('R47 motion-compensated subframes:',w,label,len(set(subframes)),flush=True)
     for phase,active_pose in [(900,'1'),(1600,'2'),(2300,'3'),(2900,'4')]:
      reference_phase(phase)
      active=group.locator('.r38-pose').evaluate_all("(nodes)=>nodes.filter(n=>Number(getComputedStyle(n).opacity)>.8).map(n=>n.dataset.pose)")
