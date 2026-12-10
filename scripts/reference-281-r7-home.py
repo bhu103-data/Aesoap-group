@@ -815,3 +815,84 @@ evidence="""   for chapter in chapters:
 """
 q=q.replace(anchor,evidence+anchor)
 qa.write_text(q,encoding='utf-8')
+
+
+# Independent reading-room motion study on the original 1672x941 plate.
+# This is a localized simulated paper turn, NOT live-action hand footage.
+# The original reader, hand, label, bowl, background and complete film stay fixed.
+assert sha(p)==m['index_sha256']
+reading=r"""<style id="r16-reading-ritual">
+#art-catalogue .r7-frame .r16-reading-motion{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden;z-index:2}
+#art-catalogue .r16-reading-motion .r16-candle-receiver{animation:r16-amber-receiver 3.7s ease-in-out infinite;mix-blend-mode:screen}
+#art-catalogue .r16-reading-motion .r16-candle-receiver:nth-of-type(2){animation-duration:4.9s;animation-delay:-1.4s}
+#art-catalogue .r16-reading-motion .r16-candle-receiver:nth-of-type(3){animation-duration:3.1s;animation-delay:-2.1s}
+#art-catalogue .r16-reading-motion .r16-candle-reflection{animation:r16-amber-receiver 3.1s ease-in-out infinite;animation-delay:-2.1s;mix-blend-mode:screen}
+#art-catalogue .ac-hero:not([data-r16-reading-active=true]) .r16-reading-motion *{animation-play-state:paused!important}
+#art-catalogue .r7-frame:has(.r11-light-layer) .r16-candle-receiver,#art-catalogue .r7-frame:has(.r11-light-layer) .r16-candle-reflection{display:none}
+@keyframes r16-amber-receiver{0%,100%{opacity:.52}24%{opacity:.81}47%{opacity:.61}67%{opacity:.9}84%{opacity:.68}}
+@media(prefers-reduced-motion:reduce){#art-catalogue .r16-reading-motion{display:none!important}}
+</style><script id="r16-reading-ritual-js">
+(()=>{'use strict';
+function init(){
+ const hero=document.querySelector('#art-catalogue .ac-hero'),frame=hero?.querySelector('.r7-frame');if(!frame||frame.querySelector('.r16-reading-motion'))return;
+ frame.insertAdjacentHTML('beforeend','<svg class="r16-reading-motion" viewBox="0 0 1672 941" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="r16-paper" x1="0" y1="0" x2="1" y2=".42"><stop stop-color="#765631"/><stop offset=".24" stop-color="#c2a777"/><stop offset=".59" stop-color="#ebd6ac"/><stop offset="1" stop-color="#aa8b5a"/></linearGradient><radialGradient id="r16-amber"><stop stop-color="#fff4c6" stop-opacity=".58"/><stop offset=".25" stop-color="#ffd58c" stop-opacity=".32"/><stop offset=".65" stop-color="#eaa349" stop-opacity=".12"/><stop offset="1" stop-color="#d78a39" stop-opacity="0"/></radialGradient><radialGradient id="r16-reflected"><stop stop-color="#ffd79b" stop-opacity=".48"/><stop offset="1" stop-color="#d29749" stop-opacity="0"/></radialGradient></defs><g class="r16-candles"><ellipse class="r16-candle-receiver" cx="277" cy="299" rx="27" ry="40" fill="url(#r16-amber)"/><ellipse class="r16-candle-receiver" cx="474" cy="747" rx="41" ry="46" fill="url(#r16-amber)"/><ellipse class="r16-candle-receiver" cx="1537" cy="681" rx="77" ry="91" fill="url(#r16-amber)"/><ellipse class="r16-candle-reflection" cx="1534" cy="818" rx="87" ry="12" fill="url(#r16-reflected)"/></g><g class="r16-paper-turn" opacity="0"><path class="r16-leaf" fill="url(#r16-paper)" stroke="#c6ab7d" stroke-width=".7" stroke-linejoin="round"/><path class="r16-leaf-edge" fill="none" stroke="#f1dcb0" stroke-width="1.1" stroke-linecap="round" opacity=".72"/></g></svg>');
+ const layer=frame.querySelector('.r16-reading-motion'),group=layer.querySelector('.r16-paper-turn'),leaf=group.querySelector('.r16-leaf'),edge=group.querySelector('.r16-leaf-edge');
+ // The spine remains fixed. Only the curved exposed page moves; the
+ // fore-edge arcs above the existing right page before settling left.
+ const poses=[
+ [941,635,928,661,897,701,870,711,846,719],
+ [921,609,922,631,904,677,869,701,846,719],
+ [892,585,912,608,908,657,864,693,846,719],
+ [856,600,878,611,884,656,851,698,846,719],
+ [832,626,848,633,860,669,829,710,846,719]
+ ];
+ const motion=matchMedia('(prefers-reduced-motion: reduce)');
+ let onscreen=false,active=false,raf=0,last=0,elapsed=0;
+ const draw=()=>{const t=elapsed%11500,phase=Math.max(0,Math.min(1,(t-2900)/1850));const visible=t>=2900&&t<=4750;group.setAttribute('opacity',visible?String(Math.min(1,phase*11,(1-phase)*10)):'0');if(!visible)return;
+ const smooth=phase*phase*(3-2*phase),x=smooth*(poses.length-1),i=Math.min(poses.length-2,Math.floor(x)),u=x-i,v=poses[i].map((n,j)=>n+(poses[i+1][j]-n)*u);
+ const [a,b,c,d,e,f,g,h,k,l]=v;
+ leaf.setAttribute('d','M892 649 Q'+c+' '+d+' '+a+' '+b+' Q'+e+' '+f+' '+g+' '+h+' L'+k+' '+l+' Q865 684 892 649 Z');
+ edge.setAttribute('d','M'+a+' '+b+' Q'+e+' '+f+' '+g+' '+h);
+ group.dataset.phase=phase.toFixed(3);
+ };
+ const tick=now=>{if(!active)return;if(last)elapsed+=Math.min(50,now-last);last=now;draw();raf=requestAnimationFrame(tick)};
+ const sync=()=>{const next=onscreen&&!document.hidden&&!motion.matches&&hero.dataset.r8Paused!=='true';if(next===active)return;active=next;hero.dataset.r16ReadingActive=String(active);last=0;if(active)raf=requestAnimationFrame(tick);else{cancelAnimationFrame(raf);group.setAttribute('opacity','0')}};
+ if('IntersectionObserver'in window){new IntersectionObserver(entries=>{onscreen=entries.some(e=>e.isIntersecting);sync()},{threshold:.1}).observe(frame)}else{onscreen=true;sync()}
+ document.addEventListener('visibilitychange',sync);motion.addEventListener?.('change',sync);new MutationObserver(sync).observe(hero,{attributes:true,attributeFilter:['data-r8-paused']});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();
+</script>"""
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1 and 'r16-reading-ritual' not in s
+p.write_text(s.replace('</body>',reading+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),reading_motion_revision='r16-local-paper-candle-candidate',reading_motion_kind='simulated page; stationary reader and hand')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
+assert q.count(anchor)==1
+gate="""   hero.scroll_into_view_if_needed()
+   layer=hero.locator('.r16-reading-motion')
+   assert layer.count()==1 and layer.is_visible()
+   page.wait_for_function("()=>document.querySelector('#art-catalogue .ac-hero').dataset.r16ReadingActive==='true'")
+   photo=hero.locator('.r7-frame .ac-concept-scene')
+   before=photo.bounding_box()
+   page.wait_for_function("()=>{const e=document.querySelector('.r16-paper-turn');return Number(e.getAttribute('opacity'))>.85}",timeout=16000)
+   paper=layer.locator('.r16-leaf')
+   path_a=paper.get_attribute('d')
+   page.screenshot(path=f'qa-r6-{w}-reading-page-a.png')
+   page.wait_for_timeout(280)
+   path_b=paper.get_attribute('d')
+   assert path_a!=path_b,(path_a,path_b)
+   assert photo.bounding_box()==before
+   page.screenshot(path=f'qa-r6-{w}-reading-page-b.png')
+   assert layer.locator('.r16-candle-receiver').count()==3
+   hero.locator('.r8-motion-toggle').click()
+   assert layer.locator('.r16-paper-turn').get_attribute('opacity')=='0'
+   assert layer.locator('.r16-candle-receiver').first.evaluate("(e)=>getComputedStyle(e).animationPlayState")=='paused'
+   hero.locator('.r8-motion-toggle').click()
+   print('Local paper geometry changed; original image fixed:',w,flush=True)
+"""
+q=q.replace(anchor,gate+anchor)
+qa.write_text(q,encoding='utf-8')
