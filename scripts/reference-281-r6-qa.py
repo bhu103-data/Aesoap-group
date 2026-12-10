@@ -48,7 +48,10 @@ base=f'http://127.0.0.1:{server.server_port}/'
 out=[]
 try:
  with sync_playwright() as pw:
-  browser=pw.chromium.launch()
+  # The hosted runner includes Google Chrome with proprietary H.264/AAC support.
+  # Playwright's bundled Chromium may lack these codecs. Never transcode or skip
+  # the film merely to satisfy a test browser.
+  browser=pw.chromium.launch(channel='chrome')
   for w,h in [(1440,900),(768,1024),(390,844)]:
    page=browser.new_page(viewport={'width':w,'height':h})
    errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
@@ -61,8 +64,17 @@ try:
    assert page.locator('#ac-compare .ac-price').first.inner_text()=='$0.58'
    page.locator('#ac-compare button[data-ac-mode=shelf]').click()
    page.screenshot(path=f'qa-r6-{w}-before-film.png')
+   # Inventory every rendered, named chapter at each viewport, not just the hero.
+   chapters=page.evaluate("""()=>Array.from(document.querySelectorAll('main section[id], #web-story section[id], #art-catalogue section[id]')).filter(e=>e.getBoundingClientRect().height>0&&getComputedStyle(e).visibility!=='hidden'&&getComputedStyle(e).display!=='none').map(e=>({id:e.id,title:e.querySelector('h1,h2,h3')?.textContent?.trim()||'',width:Math.round(e.getBoundingClientRect().width),height:Math.round(e.getBoundingClientRect().height)}))""")
+   for n,chapter in enumerate(chapters):
+    page.evaluate("(id)=>document.getElementById(id).scrollIntoView({block:'start',behavior:'instant'})",chapter['id'])
+    page.wait_for_timeout(200)
+    page.screenshot(path=f'qa-r6-{w}-section-{n:02d}.png')
+   data['chapters']=chapters
+   print('Chapter inventory:',w,json.dumps(chapters),flush=True)
    page.locator('#parody').scroll_into_view_if_needed()
    v=page.locator('#parody .vd-film video').first
+   assert v.evaluate("(v)=>!!v.canPlayType('video/mp4; codecs=avc1.640028')"),'QA browser lacks required H.264 support'
    v.evaluate("(v)=>{v.preload='metadata';if(v.readyState===0)v.load()}")
    try:
     page.wait_for_function("()=>{const v=document.querySelector('#parody .vd-film video');return v&&Number.isFinite(v.duration)&&v.readyState>=1}",timeout=30000)
@@ -72,6 +84,10 @@ try:
    assert abs(v.evaluate('(v)=>v.duration')-48.55)<.1
    assert v.evaluate("(v)=>v.videoWidth===1920&&v.videoHeight===1080")
    assert v.evaluate("(v)=>v.querySelector('track')!==null")
+   # Decode and play real frames, rather than treating metadata alone as success.
+   v.evaluate("(v)=>{v.muted=true;return v.play()}")
+   page.wait_for_function("()=>{const v=document.querySelector('#parody .vd-film video');return v.currentTime>.5&&!v.paused}",timeout=15000)
+   v.evaluate("(v)=>v.pause()")
    page.evaluate("window.scrollTo(0,0)")
    page.wait_for_timeout(300)
    page.screenshot(path=f'qa-r6-{w}.png')
