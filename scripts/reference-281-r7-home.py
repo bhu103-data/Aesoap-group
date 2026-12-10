@@ -2120,7 +2120,7 @@ subprocess.run(['ffmpeg','-hide_banner','-loglevel','error','-y','-i',str(asset)
 assert product_plate.stat().st_size>2000
 s=p.read_text(encoding='utf-8')
 old="const src=wide.matches?'media/v24-handwash.jpg':oldSrc;"
-new="const src=wide.matches?'media/native-product-ritual.webp':oldSrc;"
+new="const src='media/native-product-ritual.webp';"
 assert s.count(old)==1, 'Expected actual responsive product image assignment'
 s=s.replace(old,new)
 old="Existing concept amber hand wash bottle on stone with natural"
@@ -2132,20 +2132,22 @@ product_style="""<style id="native-desktop-product-plate">
 assert s.count('</body>')==1
 p.write_text(s.replace('</body>',product_style+'</body>'),encoding='utf-8')
 assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
-m.update(index_sha256=sha(p),native_desktop_product_revision='native-photographic-530x690-candidate',native_desktop_product_sha256=sha(product_plate))
+m.update(index_sha256=sha(p),native_desktop_product_revision='native-photographic-530x690-all-viewports-candidate',native_desktop_product_sha256=sha(product_plate))
 r.write_text(json.dumps(m,indent=2)+'\n')
 q=qa.read_text(encoding='utf-8')
 anchor="   data['chapters']=chapters"
 assert q.count(anchor)==1
-checks='''   if w>=1050:
-    product=page.locator('img[src$="native-product-ritual.webp"]')
-    assert product.count()==1
-    product.evaluate("(i)=>{i.loading='eager';return i.decode()}")
-    assert product.evaluate("(i)=>[i.naturalWidth,i.naturalHeight]")==[530,690]
-    assert product.evaluate("(i)=>getComputedStyle(i).objectFit")=='contain'
-    assert product.evaluate("(i)=>getComputedStyle(i).filter")=='none'
-    product.scroll_into_view_if_needed()
-    product.screenshot(path=f'qa-r6-{w}-native-desktop-product.png')
+checks='''   product=page.locator('img[src$="native-product-ritual.webp"]')
+   assert product.count()==1
+   product.evaluate("(i)=>{i.loading='eager';return i.decode()}")
+   assert product.evaluate("(i)=>[i.naturalWidth,i.naturalHeight]")==[530,690]
+   assert product.evaluate("(i)=>getComputedStyle(i).objectFit")=='contain'
+   assert product.evaluate("(i)=>getComputedStyle(i).filter")=='none'
+   product.evaluate("(i)=>i.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'})")
+   page.wait_for_function("()=>{const i=document.querySelector('img[src$=native-product-ritual.webp]'),r=i.getBoundingClientRect();return r.width>80&&r.height>80&&r.top<innerHeight&&r.bottom>0&&r.left>=-2&&r.right<=innerWidth+2}")
+   # Capture the actually painted viewport, avoiding the locator's endless
+   # stability wait on the animated ancestor. Do not change site animation.
+   page.screenshot(path=f'qa-r6-{w}-native-responsive-product.png')
    assert page.locator('template[id^=wl-original]').count()==11
 '''
 q=q.replace(anchor,checks+anchor)
