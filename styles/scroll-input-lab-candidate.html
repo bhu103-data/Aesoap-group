@@ -6,6 +6,15 @@ html[data-aesoap-input-scroll=true] #web-story #art-catalogue .r8-scene #candle-
 html[data-aesoap-input-scroll=true] #web-story #art-catalogue .r8-scene #r9-insect{filter:none!important}
 html[data-aesoap-input-scroll=true] #web-story :is(.r7-frame,.r20-reading-study,#site-opening .v150-stage) *,
 html[data-aesoap-input-scroll=true] #web-story :is(.r7-frame,.r20-reading-study,#site-opening .v150-stage){animation-play-state:paused!important}
+/* R70 controlled Mac Retina experiment: disable the complete decorative
+   SVG raster/composite surface during active input, not the original photo.
+   display:none is deliberately confined to the independent aria-hidden
+   optical scene; preserve the layout and real media. */
+@media (min-width:1050px) and (min-resolution:1.5dppx){
+html[data-aesoap-input-scroll=true] #web-story #art-catalogue .r8-scene,
+html[data-aesoap-input-scroll=true] #web-story #art-catalogue .ac-photo-shadow{display:none!important}
+html[data-aesoap-input-scroll=true] #web-story #art-catalogue .r7-frame .ac-concept-scene{filter:none!important;transform:none!important}
+}
 </style><script id="scroll-input-lab-candidate-js">
 (()=>{const root=document.documentElement;let timer=0;
 function settle(){clearTimeout(timer);timer=0;delete root.dataset.aesoapInputScroll}
