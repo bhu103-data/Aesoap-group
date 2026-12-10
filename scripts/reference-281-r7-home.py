@@ -3473,3 +3473,34 @@ checks="""     assert len(state['patches'])>=2 and all(x=='hidden' for x in stat
 q=q.replace(anchor,checks+anchor)
 compile(q,str(qa),'exec')
 qa.write_text(q,encoding='utf-8')
+
+
+# R61: R57 production and R59 candidate both identify the same legacy
+# library opening image as cover instead of contain. Override only this
+# exact editorial source; retain the original image and all prior gates.
+assert sha(p)==m['index_sha256']
+library_fit=r"""<style id="r61-library-native-fit">
+#web-story#web-story #wl-1.r25-library-panel .atelier-visual img[src$="v24-library.jpg"]{object-fit:contain!important;object-position:center!important;filter:none!important;transform:none!important}
+</style>"""
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1
+p.write_text(s.replace('</body>',library_fit+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),library_opening_fit_revision='r61-exact-original-image-contain')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks="""   library_opening=page.locator('#wl-1 .atelier-visual img[src$="v24-library.jpg"]')
+   assert library_opening.count()==1
+   library_opening.evaluate("async i=>{i.loading='eager';await i.decode()}")
+   actual=library_opening.evaluate('''i=>{const s=getComputedStyle(i),r=i.getBoundingClientRect();return {native:[i.naturalWidth,i.naturalHeight],box:[r.width,r.height],fit:s.objectFit,position:s.objectPosition}}''')
+   assert min(actual['native'])>0 and min(actual['box'])>0 and actual['fit']=='contain' and actual['position']=='50% 50%',(w,actual)
+   print('R61 exact complete library original:',w,actual,flush=True)
+   page.locator('#wl-1').evaluate("e=>e.scrollIntoView({block:'start',behavior:'instant'})")
+   page.wait_for_function("()=>document.documentElement.dataset.aesoapScrolling!=='true'",timeout=5000)
+   page.screenshot(path=f'qa-r6-{w}-r61-library-native.png')
+"""
+q=q.replace(anchor,checks+anchor)
+compile(q,str(qa),'exec')
+qa.write_text(q,encoding='utf-8')
