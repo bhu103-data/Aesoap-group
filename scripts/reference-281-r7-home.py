@@ -443,7 +443,7 @@ legacy="location.pathname+'?release=281-r1#ac-home'"
 # The first legacy script may use an escaped literal in the Python source,
 # but its emitted HTML contains this exact expression.
 assert s.count(legacy)==2, 'Expected exactly two legacy entry redirects'
-revision='281-r15-entry-candidate'
+revision='281-r17-entry-candidate'
 replacement="(()=>{const u=new URL(location.href);u.searchParams.set('release','"+revision+"');u.hash='ac-home';return u.pathname+u.search+u.hash})()"
 s=s.replace(legacy,replacement)
 # Mark the assembled revision without adding another user-visible heading.
@@ -528,7 +528,7 @@ qa.write_text(q,encoding='utf-8')
 
 # Living botanical scene: correct actual on-screen insect size, animate
 # independent optical layers and add local foliage shadows to every chapter.
-assert m['entry_revision']=='281-r15-entry-candidate' and m['product_detail_revision']=='281-r12-candidate' and sha(p)==m['index_sha256']
+assert m['entry_revision']=='281-r17-entry-candidate' and m['product_detail_revision']=='281-r12-candidate' and sha(p)==m['index_sha256']
 assert (site/'media/v240-dapple-shadow.webp').is_file()
 living = r"""<style id="r11-living-scenes">
 #art-catalogue .r8-scene{--living-butterfly-scale:1.0}
@@ -690,6 +690,47 @@ checks="""   for selector,label in [('#ac-craft','material'),('#ac-library','lib
    assert cards.count()>=3
    assert all(x>=140 for x in cards.evaluate_all('(nodes)=>nodes.map(e=>e.getBoundingClientRect().height)'))
    hero.scroll_into_view_if_needed()
+"""
+q=q.replace(anchor,checks+anchor)
+qa.write_text(q,encoding='utf-8')
+
+
+# R17: the film chapter is a cinematic viewing space rather than a dense slide.
+# Keep all video, audio, caption and custom playback logic unchanged.
+assert sha(p)==m['index_sha256']
+assert m['library_material_revision']=='281-r15-candidate'
+film_editorial="""<style id="reference-281-r17-film">
+#web-story #parody .vd-film{min-width:0;background:#22261e;border:1px solid #827457;box-shadow:none!important;isolation:isolate}
+#web-story #parody .vd-film video{display:block;max-width:100%;object-fit:contain;background:#171a14}
+#web-story #parody .v279-controls{box-sizing:border-box;min-width:0;padding:clamp(8px,1.2vw,16px)!important;gap:8px!important;background:#282e20!important;border-top:1px solid #8b8164!important}
+#web-story #parody .v279-controls button{min-height:44px!important;min-width:44px!important;box-sizing:border-box;flex-shrink:0;border-radius:0!important}
+#web-story #parody .v279-controls button:first-child{background:#eee3cc!important;color:#282e20!important;border:1px solid #eee3cc!important}
+#web-story #parody .v279-controls button:focus-visible,#web-story #parody .v279-controls input:focus-visible{outline:2px solid #ebc78c!important;outline-offset:3px}
+#web-story #parody .v279-controls input[type=range]{accent-color:#dbc59b;min-width:0}
+#web-story #parody .vd-copy .web-scene-title{font-weight:400!important;letter-spacing:-.025em;line-height:1.12}
+@media(max-width:599px){
+#web-story #parody .v279-controls{flex-wrap:wrap!important;gap:6px!important}
+#web-story #parody .v279-seek{min-width:72px!important;max-width:100%}
+}
+</style>"""
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1
+p.write_text(s.replace('</body>',film_editorial+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),film_editorial_revision='281-r17-candidate')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   # Decode and play real frames, rather than treating metadata alone as success."
+assert q.count(anchor)==1
+checks="""   controls=page.locator('#parody .v279-controls')
+   assert controls.count()==1 and controls.is_visible()
+   assert controls.evaluate('(e)=>e.scrollWidth<=e.clientWidth+2')
+   buttons=controls.locator('button').evaluate_all("(nodes)=>nodes.filter(e=>e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden').map(e=>({h:e.getBoundingClientRect().height,w:e.getBoundingClientRect().width}))")
+   assert buttons and all(b['h']>=43 and b['w']>=43 for b in buttons),buttons
+   play=controls.locator('button').first
+   play.focus()
+   assert play.evaluate("(e)=>document.activeElement===e")
+   page.screenshot(path=f'qa-r6-{w}-r17-film-controls.png')
 """
 q=q.replace(anchor,checks+anchor)
 qa.write_text(q,encoding='utf-8')
