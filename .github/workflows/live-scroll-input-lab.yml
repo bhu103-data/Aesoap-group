@@ -1,0 +1,33 @@
+name: Independent live scroll input lab
+on:
+  push:
+    branches: [qa/live-scroll-input-20261210]
+    paths:
+      - scripts/audit-live-scroll-input.py
+      - .github/workflows/live-scroll-input-lab.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: aesoap-independent-scroll-lab
+  cancel-in-progress: false
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m py_compile scripts/audit-live-scroll-input.py
+      - run: python -m pip install playwright==1.56.0
+      - run: python -m playwright install --with-deps chromium webkit
+      - run: python scripts/audit-live-scroll-input.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: exact-live-scroll-input-evidence
+          path: scroll-evidence/
+          retention-days: 7
+          if-no-files-found: warn
