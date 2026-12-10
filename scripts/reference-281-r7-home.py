@@ -440,7 +440,7 @@ legacy="location.pathname+'?release=281-r1#ac-home'"
 # The first legacy script may use an escaped literal in the Python source,
 # but its emitted HTML contains this exact expression.
 assert s.count(legacy)==2, 'Expected exactly two legacy entry redirects'
-revision='281-r28-entry-candidate'
+revision='281-r32-entry-candidate'
 replacement="(()=>{const u=new URL(location.href);u.searchParams.set('release','"+revision+"');u.hash='ac-home';return u.pathname+u.search+u.hash})()"
 s=s.replace(legacy,replacement)
 # Mark the assembled revision without adding another user-visible heading.
@@ -525,7 +525,7 @@ qa.write_text(q,encoding='utf-8')
 
 # Living botanical scene: correct actual on-screen insect size, animate
 # independent optical layers and add local foliage shadows to every chapter.
-assert m['entry_revision']=='281-r28-entry-candidate' and m['product_detail_revision']=='281-r12-candidate' and sha(p)==m['index_sha256']
+assert m['entry_revision']=='281-r32-entry-candidate' and m['product_detail_revision']=='281-r12-candidate' and sha(p)==m['index_sha256']
 assert (site/'media/v240-dapple-shadow.webp').is_file()
 living = r"""<style id="r11-living-scenes">
 #art-catalogue .r8-scene{--living-butterfly-scale:1.0}
@@ -1544,4 +1544,75 @@ checks="""   controls=page.locator('#parody .v279-controls')
    page.screenshot(path=f'qa-r6-{w}-r17-film-controls.png')
 """
 q=q.replace(anchor,checks+anchor)
+qa.write_text(q,encoding='utf-8')
+
+
+# R32: first-paint barrier before ANY legacy body markup is parsed.
+# Never reveal the outdated composition while the current DOM is assembled.
+# On genuine initialization failure show a retry state, not old content.
+assert sha(p)==m['index_sha256']
+first_paint=r"""<style id="r32-critical-first-paint">
+html[data-aesoap-boot="pending"],html[data-aesoap-boot="failed"]{background:#211b12!important;min-height:100%;color-scheme:dark}
+html[data-aesoap-boot="pending"] body{opacity:0!important;pointer-events:none!important;transition:none!important;animation:none!important}
+html[data-aesoap-boot="failed"] body{background:#211b12!important;color:#f6e9d1!important}
+html[data-aesoap-boot="failed"] body>*:not(#r32-retry){display:none!important}
+#r32-retry{display:grid;min-height:100svh;place-content:center;justify-items:center;text-align:center;padding:24px;box-sizing:border-box;font:18px/1.5 Georgia,serif;gap:18px}
+#r32-retry a{color:#f6e9d1;border:1px solid #958367;padding:12px 22px;text-decoration:none}
+</style><link rel="preload" as="image" href="media/home-reading-plate-r7.webp" fetchpriority="high"><script id="r32-first-paint-head">
+(()=>{'use strict';const root=document.documentElement;root.dataset.aesoapBoot='pending';const start=performance.now();window.__aesoapBoot={start,ready:null,reason:null};const fail=reason=>{if(root.dataset.aesoapBoot!=='pending')return;root.dataset.aesoapBoot='failed';window.__aesoapBoot.reason=reason;if(!document.body)return;const fallback=document.createElement('section');fallback.id='r32-retry';fallback.setAttribute('role','status');const h=document.createElement('h1');h.textContent='Aesoap';const p=document.createElement('p');p.textContent='The latest experience could not load.';const a=document.createElement('a');a.href=location.href;a.textContent='Reload';fallback.append(h,p,a);document.body.append(fallback);};const timer=setTimeout(()=>fail('initialization timeout'),15000);function ready(){if(root.dataset.aesoapBoot!=='pending')return;const hero=document.querySelector('#art-catalogue .ac-hero'),photo=hero?.querySelector('.r7-frame .ac-concept-scene');const valid=()=>!!(photo&&photo.naturalWidth>=1600&&hero.querySelector('.r8-scene')&&hero.querySelector('.r22-page')&&document.querySelector('.r20-reading-study .r22-page')&&document.querySelector('body > header .r22-global-tools')&&document.querySelectorAll('.r21-panel-gallery').length===3&&window.__aesoapDecorativeAudit?.remaining().length===0);const check=()=>{if(root.dataset.aesoapBoot!=='pending')return;if(!valid()){setTimeout(check,50);return;}requestAnimationFrame(()=>{if(root.dataset.aesoapBoot!=='pending')return;clearTimeout(timer);window.__aesoapBoot.ready=performance.now();root.dataset.aesoapBoot='ready';});};if(photo?.decode)photo.decode().then(check,check);else check();}document.addEventListener('DOMContentLoaded',()=>queueMicrotask(ready),{once:true});})();
+</script>"""
+s=p.read_text(encoding='utf-8')
+head=re.search(r'<head\b[^>]*>',s,re.I);assert head and s.count('id="r32-first-paint-head"')==0
+s=s[:head.end()]+first_paint+s[head.end():]
+p.write_text(s,encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),first_paint_revision='281-r32-candidate')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor=" def log_message(self,*args): pass"
+assert q.count(anchor)==1
+server_probe=""" def do_GET(self):
+  if 'r32slow=1' not in self.path:
+   return super().do_GET()
+  import time
+  raw=(site/'index.html').read_bytes()
+  split=raw.index(b'<script id="reference-281-r7-home-js">')
+  self.send_response(200)
+  self.send_header('Content-Type','text/html; charset=utf-8')
+  self.send_header('Content-Length',str(len(raw)))
+  self.send_header('Cache-Control','no-store')
+  self.end_headers()
+  self.wfile.write(raw[:split]);self.wfile.flush()
+  time.sleep(2)
+  try:self.wfile.write(raw[split:]);self.wfile.flush()
+  except (BrokenPipeError,ConnectionResetError):pass
+"""
+q=q.replace(anchor,anchor+'\n'+server_probe)
+anchor="  browser.close()"
+assert q.count(anchor)==1
+probe="""  # Deliberately stream legacy HTML first and hold back the upgrade script.
+  # A screenshot during that interval must be pure new-brand background.
+  import subprocess
+  for w,h in [(1440,900),(768,1024),(390,844)]:
+   probe=browser.new_page(viewport={'width':w,'height':h})
+   errs=[];probe.on('pageerror',lambda e:errs.append(str(e)))
+   probe.goto(base+'?r32slow=1#intro',wait_until='commit')
+   probe.wait_for_function("()=>document.body&&document.documentElement.dataset.aesoapBoot==='pending'")
+   assert probe.evaluate("()=>getComputedStyle(document.body).opacity")== '0'
+   during=f'qa-r6-{w}-r32-before-init.png'
+   probe.screenshot(path=during,timeout=1000)
+   pixels=subprocess.check_output(['ffmpeg','-v','error','-i',during,'-f','rawvideo','-pix_fmt','rgb24','-'])
+   expected=bytes([33,27,18])
+   ratio=sum(pixels[i:i+3]==expected for i in range(0,len(pixels),3))/(len(pixels)//3)
+   assert ratio>.99,(w,ratio)
+   probe.wait_for_function("()=>document.documentElement.dataset.aesoapBoot==='ready'",timeout=16000)
+   assert probe.evaluate("()=>getComputedStyle(document.body).opacity")=='1'
+   assert probe.locator('.r7-frame .ac-concept-scene').evaluate("(i)=>i.naturalWidth>=1600")
+   assert probe.evaluate("()=>window.__aesoapDecorativeAudit.remaining().length===0")
+   probe.screenshot(path=f'qa-r6-{w}-r32-after-init.png')
+   assert errs==[],errs
+   print('R32 slow-stream first-paint coverage:',w,ratio,probe.evaluate("()=>window.__aesoapBoot.ready-window.__aesoapBoot.start"),flush=True)
+   probe.close()
+"""
+q=q.replace(anchor,probe+anchor)
 qa.write_text(q,encoding='utf-8')
