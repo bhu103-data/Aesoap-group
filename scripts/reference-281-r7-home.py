@@ -2239,12 +2239,12 @@ q=q.replace(anchor,checks+anchor)
 qa.write_text(q,encoding='utf-8')
 
 
-# R39: animated flame silhouette, anchored wick, independently phased
-# reflected light. Do not move the candle vessel or the photographic plate.
+# R48: photo-registered candle light modulation. Keep the photographed flame
+# silhouette and vessel untouched; no extra vector flame or displaced wick.
 assert sha(p)==m['index_sha256']
 living=r"""<style id="r39-living-candle">
 #web-story .r39-light-receiver{mix-blend-mode:screen;pointer-events:none;animation:r39-receiver 2.73s linear infinite;animation-play-state:paused;opacity:.30}
-#web-story .r39-flame{transform-box:fill-box;transform-origin:50% 100%;animation:r39-flame-flicker 1.37s linear infinite;animation-play-state:paused;pointer-events:none}
+#web-story .r39-flame{transform-box:fill-box;transform-origin:50% 70%;animation:r39-flame-flicker 1.37s linear infinite;animation-play-state:paused;pointer-events:none;mix-blend-mode:screen}
 #web-story #art-catalogue .ac-hero[data-r7-active=true]:not([data-r8-paused=true]) :is(.r39-flame,.r39-light-receiver),#web-story .r20-reading-study.r20-reading-active :is(.r39-flame,.r39-light-receiver){animation-play-state:running}
 @keyframes r39-flame-flicker{0%,100%{transform:scale(.96,1.03) skewX(-3deg);opacity:.83}9%{transform:scale(.90,1.19) skewX(6deg);opacity:1}21%{transform:scale(1.05,.85) skewX(-8deg);opacity:.70}33%{transform:scale(.94,1.12) skewX(3deg);opacity:.95}39%{transform:scale(.92,1.16) skewX(2deg);opacity:.98}46%{transform:scale(1.09,.93) skewX(-5deg);opacity:.77}57%{transform:scale(.89,1.23) skewX(8deg);opacity:1}73%{transform:scale(1.02,.89) skewX(-4deg);opacity:.75}87%{transform:scale(.98,1.09) skewX(2deg);opacity:.93}}
 /* R42: each wick and receiver share the same irregular intensity waveform. */
@@ -2254,27 +2254,30 @@ living=r"""<style id="r39-living-candle">
 </style><script id="r39-living-candle-js">
 (()=>{'use strict';const NS='http://www.w3.org/2000/svg';const el=(tag,a)=>{const n=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(a))n.setAttribute(k,v);return n};
 function init(){const home=document.querySelector('#art-catalogue .r8-scene'),library=document.querySelector('.r20-reading-study svg');if(!home||!library)return;
-for(const [svg,name,points] of [[home,'home',[[280,305,3,7,31,40,1.37],[474,747,4,9,58,48,1.69],[1534,659,5,14,88,74,1.13]]],[library,'study',[[474,747,4,9,58,48,1.69]]]]){if(svg.querySelector('.r39-flame'))continue;
-const defs=el('defs',{}),gid='r39-flame-'+name,rid='r39-receiver-'+name,grad=el('linearGradient',{id:gid,x1:'0%',y1:'100%',x2:'0%',y2:'0%'}),recv=el('radialGradient',{id:rid});for(const [o,c,a] of [['0%','#f3a44c','.25'],['26%','#ffca70','.85'],['65%','#fff2c6','.98'],['100%','#ffe2a4','.65']])grad.append(el('stop',{offset:o,'stop-color':c,'stop-opacity':a}));for(const [o,c,a] of [['0%','#ffcc7d','.52'],['45%','#f6b860','.23'],['100%','#e8a451','0']])recv.append(el('stop',{offset:o,'stop-color':c,'stop-opacity':a}));defs.append(grad,recv);svg.prepend(defs);
+for(const [svg,name,points] of [[home,'home',[[278,294,4,9,31,40,1.37],[474,744,5,11,58,48,1.69],[1536,670,8,19,88,74,1.13]]],[library,'study',[[474,744,5,11,58,48,1.69]]]]){if(svg.querySelector('.r39-flame'))continue;
+const defs=el('defs',{}),gid='r39-flame-'+name,rid='r39-receiver-'+name,grad=el('radialGradient',{id:gid,cx:'50%',cy:'60%',r:'50%'}),recv=el('radialGradient',{id:rid});for(const [o,c,a] of [['0%','#fff1cd','.36'],['30%','#ffda9d','.23'],['62%','#ffc47b','.09'],['100%','#f7b961','0']])grad.append(el('stop',{offset:o,'stop-color':c,'stop-opacity':a}));for(const [o,c,a] of [['0%','#ffcc7d','.52'],['45%','#f6b860','.23'],['100%','#e8a451','0']])recv.append(el('stop',{offset:o,'stop-color':c,'stop-opacity':a}));defs.append(grad,recv);svg.prepend(defs);
 const layer=el('g',{'aria-hidden':'true',class:'r39-light-layer'});points.forEach(([x,y,rx,ry,glowX,glowY,duration],i)=>{const glow=el('ellipse',{class:'r39-light-receiver',cx:x,cy:y+ry*1.6,rx:glowX,ry:glowY,fill:'url(#'+rid+')'});glow.style.animationDuration=duration+'s';glow.style.animationDelay=(-i*.37)+'s';glow.dataset.r42Wick=String(i);
-const flame=el('path',{class:'r39-flame',d:'M '+(x-rx*.65)+' '+y+' Q '+(x-rx*1.25)+' '+(y-ry*.7)+' '+x+' '+(y-ry*2)+' Q '+(x+rx*1.3)+' '+(y-ry*.65)+' '+(x+rx*.68)+' '+y+' Q '+x+' '+(y+ry*.15)+' '+(x-rx*.65)+' '+y+' Z',fill:'url(#'+gid+')','data-wick-x':x,'data-wick-y':y});flame.style.animationDuration=duration+'s';flame.style.animationDelay=(-i*.37)+'s';flame.dataset.r42Wick=String(i);layer.append(glow,flame);});svg.append(layer);
+const flame=el('ellipse',{class:'r39-flame',cx:x,cy:y,rx,ry,fill:'url(#'+gid+')','data-wick-x':x,'data-wick-y':y,'data-r48-optic':'photographic-highlight'});flame.style.animationDuration=duration+'s';flame.style.animationDelay=(-i*.37)+'s';flame.dataset.r42Wick=String(i);layer.append(glow,flame);});svg.append(layer);
 }}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();})();
 </script>"""
 s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
 p.write_text(s.replace('</body>',living+'</body>'),encoding='utf-8')
 assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
-m.update(index_sha256=sha(p),candle_motion_revision='281-r42-coupled-flame-receiver-candidate')
+m.update(index_sha256=sha(p),candle_motion_revision='r48-photo-registered-light-candidate',candle_visual_status='original photographic flame silhouette retained; dynamic local illumination only, not live-action flame footage')
 r.write_text(json.dumps(m,indent=2)+'\n')
 q=qa.read_text(encoding='utf-8')
 anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
 assert q.count(anchor)==1
-gate="""   # The flame shape and localized reflected light must visibly change,
-   # without moving the photographed candle jar or the entire scene.
+gate="""   # The original flame and glass stay intact; only the soft optical
+   # highlight and localized reflected light change.
    for area,label in [(hero,'home'),(page.locator('.r20-reading-study'),'library')]:
     area.scroll_into_view_if_needed()
     flame=area.locator('.r39-flame').last
     receiver=area.locator('.r39-light-receiver').last
     assert area.locator('.r39-flame').count()==(3 if label=='home' else 1)
+    assert area.locator('.r39-light-layer path').count()==0,'Do not draw a second hard-edged flame'
+    optics=area.locator('.r39-flame').evaluate_all("nodes=>nodes.map(n=>[n.localName,Number(n.getAttribute('cx')),Number(n.getAttribute('cy')),n.dataset.r48Optic])")
+    assert optics==([['ellipse',278,294,'photographic-highlight'],['ellipse',474,744,'photographic-highlight'],['ellipse',1536,670,'photographic-highlight']] if label=='home' else [['ellipse',474,744,'photographic-highlight']]),optics
     page.wait_for_function("(sel)=>getComputedStyle(document.querySelector(sel+' .r39-flame')).animationPlayState==='running'",arg='#art-catalogue .ac-hero' if label=='home' else '.r20-reading-study')
     coupling=area.evaluate('''root=>[...root.querySelectorAll('.r39-flame')].map(f=>{const g=root.querySelector('.r39-light-receiver[data-r42-wick="'+f.dataset.r42Wick+'"]'),a=f.getAnimations()[0],b=g.getAnimations()[0],ta=a.effect.getTiming(),tb=b.effect.getTiming(),old=[a.currentTime,b.currentTime],states=[a.playState,b.playState],samples=[];a.pause();b.pause();for(const t of [.09,.21,.39,.57]){a.currentTime=Number(ta.delay)+Number(ta.duration)*(1+t);b.currentTime=Number(tb.delay)+Number(tb.duration)*(1+t);samples.push([Number(getComputedStyle(f).opacity),Number(getComputedStyle(g).opacity)])}a.currentTime=old[0];b.currentTime=old[1];if(states[0]==='running')a.play();if(states[1]==='running')b.play();return {sameClock:ta.duration===tb.duration&&ta.delay===tb.delay,samples}})''')
     assert all(x['sameClock'] and all(x['samples'][i][0]>x['samples'][1][0] and x['samples'][i][1]>x['samples'][1][1] for i in [0,2,3]) for x in coupling),coupling
