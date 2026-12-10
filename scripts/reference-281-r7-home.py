@@ -440,7 +440,7 @@ legacy="location.pathname+'?release=281-r1#ac-home'"
 # The first legacy script may use an escaped literal in the Python source,
 # but its emitted HTML contains this exact expression.
 assert s.count(legacy)==2, 'Expected exactly two legacy entry redirects'
-revision='281-r42-entry-candidate'
+revision='281-r45-entry-candidate'
 replacement="(()=>{const u=new URL(location.href);u.searchParams.set('release','"+revision+"');u.hash='ac-home';return u.pathname+u.search+u.hash})()"
 s=s.replace(legacy,replacement)
 # Mark the assembled revision without adding another user-visible heading.
@@ -525,7 +525,7 @@ qa.write_text(q,encoding='utf-8')
 
 # Living botanical scene: correct actual on-screen insect size, animate
 # independent optical layers and add local foliage shadows to every chapter.
-assert m['entry_revision']=='281-r42-entry-candidate' and m['product_detail_revision']=='281-r12-candidate' and sha(p)==m['index_sha256']
+assert m['entry_revision']=='281-r45-entry-candidate' and m['product_detail_revision']=='281-r12-candidate' and sha(p)==m['index_sha256']
 assert (site/'media/v240-dapple-shadow.webp').is_file()
 living = r"""<style id="r11-living-scenes">
 #art-catalogue .r8-scene{--living-butterfly-scale:1.0}
@@ -2464,4 +2464,116 @@ cold_checks="""  for w,h in [(1440,900),(390,844)]:
    fresh.close()
 """
 q=q.replace(anchor,cold_checks+anchor)
+qa.write_text(q,encoding='utf-8')
+
+
+# R38 user-requested single-row persistent brand header.
+# Move (not clone or delete) the seven original chapter links into the
+# normal document flow below the hero. Only the original wordmark and
+# shared Shop / Account / Bag stay pinned at every scroll position.
+assert sha(p)==m['index_sha256']
+single_header=r"""<style id="r38-single-row-header">
+body.delivery-v77.web-first:not(.vdeck-on)>header{position:sticky!important;top:0!important;box-sizing:border-box!important;display:flex!important;flex-wrap:nowrap!important;justify-content:space-between!important;align-items:center!important;height:auto!important;min-height:58px!important;max-height:76px!important;padding:6px clamp(12px,2.7vw,42px)!important;gap:8px!important;z-index:1000!important}
+body.delivery-v77.web-first:not(.vdeck-on)>header>nav{display:none!important}
+body.delivery-v77.web-first:not(.vdeck-on)>header>.r22-global-tools{order:0!important;flex:0 0 auto!important;min-width:0!important;max-width:none!important;margin:0 0 0 auto!important;gap:clamp(2px,.7vw,10px)!important}
+body.delivery-v77.web-first:not(.vdeck-on)>header>.r22-global-tools>.r22-control{min-width:44px!important;min-height:44px!important;flex-shrink:0!important}
+#web-story #art-catalogue .r38-chapter-nav{position:relative!important;inset:auto!important;z-index:auto!important;box-sizing:border-box;display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr));width:100%!important;padding:12px clamp(12px,4vw,58px)!important;gap:4px 10px!important;background:#292b20;color:#f3e6cf;align-items:center}
+#web-story #art-catalogue .r38-chapter-nav>a{display:flex!important;min-width:0;min-height:44px;align-items:center;justify-content:center;text-align:center;white-space:normal;color:#f3e6cf!important;text-decoration:none;font:500 12px/1.3 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase}
+#web-story #art-catalogue .r38-chapter-nav>a:focus-visible{outline:2px solid #d4b36c;outline-offset:-3px}
+html:has(body.delivery-v77.web-first:not(.vdeck-on)){scroll-padding-top:var(--r22-header-height,70px)!important}
+@media(max-width:599px){
+body.delivery-v77.web-first:not(.vdeck-on)>header{min-height:56px!important;max-height:68px!important;padding:6px 10px!important;gap:4px!important}
+body.delivery-v77.web-first:not(.vdeck-on)>header>.r22-global-tools>.r22-control{padding:4px 6px!important;letter-spacing:0!important}
+body.delivery-v77.web-first:not(.vdeck-on)>header>.r22-global-tools{gap:2px!important}
+#web-story #art-catalogue .r38-chapter-nav{grid-template-columns:repeat(4,minmax(0,1fr));padding:6px 10px!important;gap:0 4px!important}
+#web-story #art-catalogue .r38-chapter-nav>a{font-size:10px;letter-spacing:.04em}
+}
+</style><script id="r38-single-row-header-js">
+(()=>{'use strict';function init(){const header=document.querySelector('body > header'),hero=document.querySelector('#art-catalogue .ac-hero');if(!header||!hero)return;const nav=header.querySelector(':scope > nav')||document.querySelector('.r38-chapter-nav');if(!nav)return;nav.classList.add('r38-chapter-nav');nav.setAttribute('aria-label','Story chapters');if(nav.parentElement===header)hero.after(nav);for(const a of nav.querySelectorAll('a'))if(a.hash==='#wl-1')a.setAttribute('href','#wl-2');const size=()=>document.documentElement.style.setProperty('--r22-header-height',Math.ceil(header.getBoundingClientRect().height+12)+'px');size();header.dataset.r38SingleRow='true';}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();window.addEventListener('pageshow',init);})();
+</script>"""
+s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
+# Keep runtime navigation lookup available to existing original handlers.
+s=s.replace("body > header nav a, #parody a","body > header nav a, .r38-chapter-nav a, #parody a")
+s=s.replace('</body>',single_header+'</body>')
+p.write_text(s,encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),persistent_header_revision='281-r38-single-row-candidate')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+# The original tests assumed the seven story links lived within the sticky
+# header. Preserve count, bounds, minimum touch target and content parity,
+# but now assert those links are a normal-flow chapter strip.
+q=q.replace("page.locator('body > header nav')","page.locator('.r38-chapter-nav')")
+q=q.replace("document.querySelectorAll('body>header nav a')","document.querySelectorAll('.r38-chapter-nav a')")
+assert q.count("assert len(layout['items'])==10,layout")==1
+q=q.replace("assert len(layout['items'])==10,layout","assert len(layout['items'])==3,layout")
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks="""   fixed_header=page.locator('body > header')
+   chapter_nav=page.locator('.r38-chapter-nav')
+   assert fixed_header.locator('nav').count()==0
+   assert chapter_nav.locator('a').count()==7
+   assert chapter_nav.evaluate("(e)=>getComputedStyle(e).position==='relative'&&!e.closest('header')")
+   assert chapter_nav.locator('a').evaluate_all("(aa)=>aa.every(a=>a.getBoundingClientRect().height>=43)")
+   for cid in ['ac-home','ac-craft','ac-compare','wl-2','wl-4','wl-11']:
+    target=page.locator('#'+cid)
+    assert target.count()==1,cid
+    target.evaluate("(e)=>e.scrollIntoView({block:'start',behavior:'instant'})")
+    page.wait_for_function("()=>document.querySelector('body > header').dataset.r38SingleRow==='true'")
+    rect=fixed_header.evaluate('''(e)=>{const r=e.getBoundingClientRect(),a=[...e.querySelectorAll('.r22-global-tools .r22-control')].map(x=>{const b=x.getBoundingClientRect();return {top:b.top,bottom:b.bottom,left:b.left,right:b.right}});return {top:r.top,bottom:r.bottom,h:r.height,items:a,navCount:e.querySelectorAll('nav').length}}''')
+    assert abs(rect['top'])<=2 and 44<=rect['h']<=77 and rect['navCount']==0, (cid,rect)
+    assert len(rect['items'])==3 and all(x['top']>=rect['top']-1 and x['bottom']<=rect['bottom']+1 and x['left']>=-1 and x['right']<=w+1 for x in rect['items']),(cid,rect)
+    assert not page.evaluate('document.documentElement.scrollWidth>innerWidth+2')
+    if cid in ['ac-craft','wl-4']:
+     page.screenshot(path=f'qa-r6-{w}-r38-{cid}-single-header.png')
+   data['single_row_header']=True
+"""
+q=q.replace(anchor,checks+anchor)
+qa.write_text(q,encoding='utf-8')
+
+
+# R41 Campaign book art direction: retain all three actions and original
+# assets, but give the reading card a dedicated landscape exhibition row.
+# Use the existing warm library panorama rather than stretching the
+# 211x194 original campaign thumbnail. Original media stays in the release.
+assert sha(p)==m['index_sha256']
+book=site/'media/v200-library-panorama.webp'
+original_book=site/'media/v24-read.jpg'
+assert book.is_file() and original_book.is_file()
+campaign_wide=r"""<style id="r41-campaign-book">
+#web-story #wl-7 .atelier-tiles.r21-panel-gallery{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:clamp(12px,2vw,26px)!important}
+#web-story #wl-7 .r21-panel-gallery .r41-book-panel{grid-column:1/-1!important;order:-1;align-items:stretch!important;padding:clamp(12px,2vw,24px)!important;background:#292e22!important}
+#web-story #wl-7 .r41-book-panel .atelier-tile-image{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;max-width:100%!important;min-width:0!important;height:auto!important;min-height:0!important;aspect-ratio:auto!important;overflow:hidden!important;background:#241e15!important;border:1px solid #82785e!important;padding:0!important;box-sizing:border-box!important}
+#web-story #wl-7 .r41-book-panel .atelier-tile-image img{display:block!important;width:min(100%,682px)!important;max-width:100%!important;height:auto!important;max-height:none!important;aspect-ratio:682/147!important;object-fit:contain!important;object-position:center!important;filter:none!important;transform:none!important}
+#web-story #wl-7 .r41-book-panel figcaption{font-size:clamp(15px,1.4vw,21px)!important;text-align:left!important}
+#web-story #wl-7 .r41-book-panel .group-narrative{margin:0!important;max-width:66ch;text-align:left!important}
+@media(max-width:599px){#web-story #wl-7 .atelier-tiles.r21-panel-gallery{grid-template-columns:minmax(0,1fr)!important}#web-story #wl-7 .r41-book-panel{padding:12px!important}}
+</style><script id="r41-campaign-book-js">
+(()=>{'use strict';function init(){const gallery=document.querySelector('#wl-7 .atelier-tiles');if(!gallery)return;const image=gallery.querySelector('img[src$="v24-read.jpg"]');if(!image)return;const card=image.closest('figure');if(!card)return;card.classList.add('r41-book-panel');gallery.prepend(card);image.dataset.originalSource=image.getAttribute('src');image.src='media/v200-library-panorama.webp';image.alt='Warm library concept with stacked books, a red flower and candlelight';image.width=682;image.height=147;image.style.setProperty('--r21-source-width','682px');}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();window.addEventListener('pageshow',init);})();
+</script>"""
+s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
+p.write_text(s.replace('</body>',campaign_wide+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),campaign_book_revision='281-r41-wide-native-candidate',campaign_book_source_pixels=[682,147],campaign_original_book_sha256=sha(original_book))
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks="""   campaign=page.locator('#wl-7')
+   book=campaign.locator('.r41-book-panel')
+   assert book.count()==1 and campaign.locator('.r21-panel-gallery .r21-panel').count()==3
+   image=book.locator('img')
+   image.evaluate("(i)=>{i.loading='eager';return i.decode()}")
+   assert image.evaluate("(i)=>[i.naturalWidth,i.naturalHeight]")==[682,147]
+   assert image.get_attribute('data-original-source').endswith('v24-read.jpg')
+   image.evaluate("(i)=>i.scrollIntoView({block:'center',behavior:'instant'})")
+   geo=book.evaluate('''e=>{const i=e.querySelector('img'),a=i.parentElement,g=e.parentElement,r=i.getBoundingClientRect(),b=e.getBoundingClientRect(),c=g.getBoundingClientRect(),t=a.getBoundingClientRect();return {image:[r.width,r.height],card:b.width,gallery:c.width,frame:t.width,fit:getComputedStyle(i).objectFit,links:g.querySelectorAll('figure a').length}}''')
+   assert geo['links']==3 and geo['card']>=geo['gallery']-2 and geo['image'][0]<=682.5 and geo['image'][0]>=min(geo['frame']-3,680),geo
+   assert abs(geo['image'][0]/geo['image'][1]-682/147)<.06 and geo['fit']=='contain',geo
+   assert book.locator('a').get_attribute('href')=='#wl-8'
+   assert not page.evaluate('document.documentElement.scrollWidth>innerWidth+2')
+   page.screenshot(path=f'qa-r6-{w}-r41-wide-campaign-book.png')
+   data['campaign_book_geometry']=geo
+"""
+q=q.replace(anchor,checks+anchor)
 qa.write_text(q,encoding='utf-8')
