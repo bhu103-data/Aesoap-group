@@ -641,3 +641,154 @@ reduced="   assert not errors,errors"
 assert q.count(reduced)==1
 q=q.replace(reduced,"   assert page.locator('#intro > .r11-leaf-shadow').evaluate(\"(e)=>getComputedStyle(e,'::before').animationName\")=='none'\n"+reduced)
 qa.write_text(q,encoding='utf-8')
+
+
+# Visible rockery and butterfly correction. The original plate contains a
+# shallow moss bowl at x=907..1118. Keep the larger landscape on that bowl,
+# not over the product label, and retain it when motion is disabled.
+assert m['living_revision']=='281-r13-candidate'
+assert sha(p)==m['index_sha256']
+rock=re.search(r'<g aria-hidden="true"><ellipse cx="1010"[\s\S]*?</g>',svg)
+assert rock and 'clip-path="url(#rock-shape)"' in rock.group(0)
+rock_body=rock.group(0)
+water=re.search(r'<path class="water"[^>]*/>',rock_body)
+assert water
+rock_body=rock_body.replace(water.group(0),'')
+defs=[]
+for name,tag in [('rock-shape','clipPath'),('rock-light','linearGradient'),('contact','filter')]:
+ pattern=r'<'+tag+r'\b[^>]*id="'+name+r'"[\s\S]*?</'+tag+r'>'
+ match=re.search(pattern,svg)
+ assert match,name
+ defs.append(match.group(0))
+rock_svg='<svg class="r11-landscape" viewBox="0 0 1672 941" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>'+''.join(defs)+'</defs><g class="r11-rockery" transform="translate(1010 742) scale(2.12) translate(-1010 -742)">'+rock_body+'</g></svg>'
+for name in ['rock-shape','rock-light','contact']:
+ rock_svg=rock_svg.replace('id="'+name+'"','id="r11-'+name+'"').replace('url(#'+name+')','url(#r11-'+name+')')
+landscape="""<style id="reference-r11-landscape">
+#art-catalogue .r7-frame .r11-landscape{position:absolute;inset:0;width:100%;height:100%;overflow:hidden;pointer-events:none;display:block}
+#art-catalogue .r8-scene .r11-stream .water{stroke-width:1.35;stroke-linecap:round;opacity:.73;stroke-dasharray:4 13;animation-duration:2.2s}
+#art-catalogue .r8-scene .r11-stream .r11-water-bed{fill:none;stroke:#fff1cd;stroke-width:1.2;opacity:.24}
+#art-catalogue .r8-scene .r11-stream .r11-pool{fill:none;stroke:#eddfbb;stroke-width:.8;opacity:.34;transform-box:fill-box;transform-origin:center;animation:r11-pool 2.2s ease-out infinite}
+@keyframes r11-pool{0%{transform:scale(.6);opacity:.38}100%{transform:scale(1.18);opacity:0}}
+</style>
+<script id="reference-r11-landscape-js">
+(()=>{'use strict';function init(){
+const frame=document.querySelector('#art-catalogue .r7-frame'),scene=frame?.querySelector('.r8-scene');if(!scene||frame.querySelector('.r11-landscape'))return;
+const water=scene.querySelector('.water');if(!water)throw Error('Missing original waterfall');
+const old=water.parentElement;const glint=old.querySelector('.r11-water-glint');
+const stream=document.createElementNS('http://www.w3.org/2000/svg','g');stream.setAttribute('class','r11-stream');stream.setAttribute('transform','translate(1010 742) scale(2.12) translate(-1010 -742)');
+const bed=water.cloneNode(false);bed.setAttribute('class','r11-water-bed');stream.append(bed,water);if(glint)stream.append(glint);
+const pool=document.createElementNS('http://www.w3.org/2000/svg','ellipse');pool.setAttribute('class','r11-pool');pool.setAttribute('cx','1025');pool.setAttribute('cy','739');pool.setAttribute('rx','7');pool.setAttribute('ry','1.6');stream.append(pool);
+old.replaceWith(stream);
+scene.insertAdjacentHTML('beforebegin',__ROCK__);
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();})();
+</script>""".replace('__ROCK__',json.dumps(rock_svg,ensure_ascii=True))
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1
+p.write_text(s.replace('</body>',landscape+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),landscape_revision='281-r14-rockery-integration-candidate')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
+assert q.count(anchor)==1
+checks="""   rock=hero.locator('.r11-landscape .r11-rockery')
+   assert rock.count()==1 and rock.is_visible()
+   dims=rock.evaluate("(e)=>({w:e.getBoundingClientRect().width,h:e.getBoundingClientRect().height})")
+   assert dims['w']>=w*.10 and dims['h']>=w*.045,dims
+   assert hero.locator('.r11-landscape').evaluate("(e)=>e.getBoundingClientRect().width>0 && getComputedStyle(e).visibility==='visible'")
+   assert hero.locator('.r8-scene .r11-stream .water').count()==1
+   assert hero.locator('.r11-water-glint').count()==1
+   page.screenshot(path=f'qa-r6-{w}-r14-visible-landscape.png')
+"""
+q=q.replace(anchor,checks+anchor)
+anchor2="   assert not errors,errors"
+assert q.count(anchor2)==1
+q=q.replace(anchor2,"   assert hero.locator('.r11-landscape').evaluate('(e)=>getComputedStyle(e).display')!='none'\n"+anchor2)
+qa.write_text(q,encoding='utf-8')
+
+
+
+# R13: give material details and library their own spacious editorial compositions.
+# Reuse existing media and content rather than introducing repetitive decorations.
+assert sha(p)==m['index_sha256']
+assert m['product_detail_revision']=='281-r12-candidate'
+editorial="""<style id="reference-281-r13-editorial">
+#web-story #art-catalogue #ac-craft{padding-block:clamp(24px,4vw,68px)!important;min-height:0!important;align-items:center!important}
+#web-story #art-catalogue #ac-craft .ac-gallery{min-width:0;gap:clamp(8px,1.15vw,20px)!important}
+#web-story #art-catalogue #ac-craft .ac-gallery a{height:clamp(175px,18vw,310px)!important;min-width:0;border-radius:0!important;box-shadow:none!important;border-color:#b5a181!important}
+#web-story #art-catalogue #ac-craft .ac-gallery img{object-fit:cover!important;max-width:100%;filter:none!important}
+#web-story #art-catalogue #ac-craft .ac-gallery span:not(.ac-cinema-light){font-size:clamp(11px,1vw,15px)!important;line-height:1.45!important;padding-bottom:12px!important}
+#web-story #art-catalogue #ac-craft .ac-notes{gap:14px!important;line-height:1.55!important}
+#web-story #art-catalogue #ac-library{min-height:0!important;padding-block:clamp(26px,4.5vw,76px)!important;isolation:isolate;align-items:center!important}
+#web-story #art-catalogue #ac-library h2{font-size:clamp(29px,3.2vw,52px)!important;line-height:1.12!important;letter-spacing:-.025em!important;color:#f5e7cc!important}
+#web-story #art-catalogue #ac-library .ac-editorial{position:relative;min-width:0;min-height:0!important;padding:clamp(12px,1.8vw,24px)!important;background:#303727!important;border:1px solid #7e8265!important;box-shadow:none!important;border-radius:0!important}
+#web-story #art-catalogue #ac-library .ac-editorial img{width:100%;max-width:100%;max-height:320px!important;object-fit:cover;object-position:center}
+#web-story #art-catalogue #ac-library .ac-editorial p{line-height:1.65!important;color:#f0e5ce!important}
+#web-story #art-catalogue #ac-library .ac-library-set{opacity:.72}
+#web-story #art-catalogue :is(#ac-library,#ac-craft) a:focus-visible{outline:2px solid #c8a56a!important;outline-offset:3px}
+@media(min-width:1050px){
+#web-story #art-catalogue #ac-library .ac-editorial{align-self:stretch}
+#web-story #art-catalogue #ac-library .ac-library-set{inset:0 29% 0 20%!important}
+}
+@media(max-width:599px){
+#web-story #art-catalogue #ac-craft .ac-gallery a{height:clamp(145px,48vw,250px)!important}
+#web-story #art-catalogue #ac-library .ac-editorial{padding:16px!important}
+}
+</style>"""
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1
+p.write_text(s.replace('</body>',editorial+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),library_material_revision='281-r15-candidate')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
+assert q.count(anchor)==1
+checks="""   for selector,label in [('#ac-craft','material'),('#ac-library','library')]:
+    chapter=page.locator(selector)
+    assert chapter.count()==1 and chapter.is_visible(),label
+    chapter.scroll_into_view_if_needed()
+    assert chapter.evaluate('(e)=>e.scrollWidth<=e.clientWidth+2'),label
+    assert chapter.locator('h2').first.is_visible(),label
+    chapter.screenshot(path=f'qa-r6-{w}-r15-{label}.png')
+   cards=page.locator('#ac-craft .ac-gallery a')
+   assert cards.count()>=3
+   assert all(x>=140 for x in cards.evaluate_all('(nodes)=>nodes.map(e=>e.getBoundingClientRect().height)'))
+   hero.scroll_into_view_if_needed()
+"""
+q=q.replace(anchor,checks+anchor)
+qa.write_text(q,encoding='utf-8')
+
+
+# R16: fix actual 390px screenshot defect: the horizontally scrolling header
+# concealed the final campaign/conclusion links. Use a two-row compact nav
+# with all seven existing links visible and adequate touch targets.
+assert m['library_material_revision']=='281-r15-candidate' and sha(p)==m['index_sha256']
+navfix="""<style id="reference-281-r16-navigation">
+@media(max-width:599px){
+body.delivery-v77.web-first:not(.vdeck-on)>header{box-sizing:border-box;display:flex!important;flex-wrap:wrap!important;align-items:center!important;justify-content:space-between!important;padding:7px 14px 5px!important;gap:2px!important;height:auto!important;min-height:0!important;background:#28251c!important}
+body.delivery-v77.web-first:not(.vdeck-on)>header>nav{box-sizing:border-box;display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));width:100%!important;flex:1 1 100%!important;gap:0 4px!important;overflow:visible!important;padding:0!important;align-items:stretch;justify-content:stretch!important}
+body.delivery-v77.web-first:not(.vdeck-on)>header>nav>a{display:flex!important;align-items:center;justify-content:center;min-height:44px!important;min-width:0;padding:5px 2px!important;white-space:normal!important;text-align:center;font:500 10px/1.25 system-ui,sans-serif!important;letter-spacing:.025em!important}
+body.delivery-v77.web-first:not(.vdeck-on)>header>nav>a:focus-visible{outline-offset:-3px!important}
+html:has(body.delivery-v77.web-first:not(.vdeck-on)){scroll-padding-top:144px}
+}
+</style>"""
+s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
+p.write_text(s.replace('</body>',navfix+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),navigation_revision='281-r16-candidate')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
+assert q.count(anchor)==1
+checks="""   if w==390:
+    nav=page.locator('body > header nav')
+    assert nav.locator('a').count()==7
+    bounds=nav.locator('a').evaluate_all("(links)=>links.map(e=>{const r=e.getBoundingClientRect();return {left:r.left,right:r.right,h:r.height,text:e.textContent}})")
+    assert all(x['left']>=0 and x['right']<=w+1 and x['h']>=44 for x in bounds),bounds
+    assert nav.evaluate("(e)=>e.scrollWidth<=e.clientWidth+1")
+    page.screenshot(path=f'qa-r6-{w}-r16-navigation.png')
+"""
+q=q.replace(anchor,checks+anchor)
+qa.write_text(q,encoding='utf-8')
