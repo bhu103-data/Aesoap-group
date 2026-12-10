@@ -9,8 +9,8 @@ permissions:
   contents: read
   actions: read
 concurrency:
-  group: aesoap-platform-parity
-  cancel-in-progress: true
+  group: aesoap-platform-parity-${{ github.event.workflow_run.id || github.run_id }}
+  cancel-in-progress: false
 jobs:
   snapshot:
     if: github.event.repository.visibility == 'public' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
@@ -155,3 +155,96 @@ jobs:
           path: platform-evidence/
           retention-days: 3
           if-no-files-found: ignore
+  native-safari:
+    needs: snapshot
+    runs-on: macos-15
+    timeout-minutes: 15
+    env:
+      EXPECTED_INDEX_SHA: ${{ needs.snapshot.outputs.sha }}
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install selenium==4.35.0
+      - name: Enable Safari remote automation on hosted runner
+        run: sudo safaridriver --enable
+      - name: Exercise actual Safari app and capture evidence
+        shell: bash
+        run: |
+          mkdir -p safari-evidence
+          python - <<'PY'
+          import json,os,hashlib,urllib.request
+          from selenium import webdriver
+          from selenium.webdriver.support.ui import WebDriverWait
+          base='https://bhu103-data.github.io/Aesoap-group/'
+          expected=os.environ['EXPECTED_INDEX_SHA']
+          def manifest():
+              req=urllib.request.Request(base+'release.json',headers={'Cache-Control':'no-cache'})
+              with urllib.request.urlopen(req,timeout=30) as r:return json.load(r)
+          assert manifest()['index_sha256']==expected
+          req=urllib.request.Request(base,headers={'Cache-Control':'no-cache','Accept-Encoding':'identity'})
+          with urllib.request.urlopen(req,timeout=30) as r: assert hashlib.sha256(r.read()).hexdigest()==expected
+          d=webdriver.Safari()
+          evidence={'browser':d.capabilities,'expected_index_sha256':expected,'checks':[],'physical_user_mac':False}
+          try:
+              d.set_page_load_timeout(60)
+              for width,height in [(1440,900),(1280,800),(1024,768)]:
+                  d.set_window_size(width,height)
+                  for section in ('wl-4','wl-7'):
+                      d.get(base+'#'+section)
+                      WebDriverWait(d,40).until(lambda b:b.execute_script("return document.documentElement.dataset.aesoapBoot==='ready'"))
+                      d.execute_script("document.getElementById(arguments[0]).scrollIntoView({block:'start'})",section)
+                      WebDriverWait(d,30).until(lambda b:b.execute_script("return [...document.querySelectorAll('#'+arguments[0]+' .r21-panel-gallery img')].length===3 && [...document.querySelectorAll('#'+arguments[0]+' .r21-panel-gallery img')].every(i=>i.complete&&i.naturalWidth>0)",section))
+                      info=d.execute_script("return {width:innerWidth,dpr:devicePixelRatio,overflow:document.documentElement.scrollWidth>innerWidth+2,images:[...document.querySelectorAll('#'+arguments[0]+' .r21-panel-gallery img')].map(i=>({src:i.currentSrc||i.src,width:i.naturalWidth,height:i.naturalHeight,fit:getComputedStyle(i).objectFit}))}",section)
+                      assert not info['overflow'] and all(i['fit']=='contain' for i in info['images']),info
+                      d.save_screenshot(f'safari-evidence/{width}-{section}.png')
+                      evidence['checks'].append({'requested_width':width,'section':section,**info})
+              assert manifest()['index_sha256']==expected,'Release changed during Safari capture'
+              evidence['passed']=True
+          finally:
+              with open('safari-evidence/results.json','w') as f:json.dump(evidence,f,indent=2)
+              d.quit()
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-safari-evidence
+          path: safari-evidence/
+  synchronization-gate:
+    if: always() && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
+    needs: [snapshot, browser, ios-safari-simulator, native-safari]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      EXPECTED_INDEX_SHA: ${{ needs.snapshot.outputs.sha }}
+      SNAPSHOT_RESULT: ${{ needs.snapshot.result }}
+      BROWSER_RESULT: ${{ needs.browser.result }}
+      IOS_RESULT: ${{ needs.ios-safari-simulator.result }}
+      SAFARI_RESULT: ${{ needs.native-safari.result }}
+    steps:
+      - name: Require every platform result and recheck the current public release
+        run: |
+          python - <<'PY'
+          import json,hashlib,os,time,urllib.request
+          from pathlib import Path
+          base='https://bhu103-data.github.io/Aesoap-group/'
+          expected=os.environ['EXPECTED_INDEX_SHA']
+          results={k:os.environ[k+'_RESULT'] for k in ['SNAPSHOT','BROWSER','IOS','SAFARI']}
+          def read(path):
+              req=urllib.request.Request(base+path+'?sync_gate='+str(time.time_ns()),headers={'Cache-Control':'no-cache','Accept-Encoding':'identity'})
+              with urllib.request.urlopen(req,timeout=30) as r:return r.read()
+          manifest=json.loads(read('release.json'))
+          current=hashlib.sha256(read('index.html')).hexdigest()
+          ok=bool(expected) and all(v=='success' for v in results.values()) and current==expected==manifest['index_sha256']
+          record={'expected_index_sha256':expected,'current_index_sha256':current,'manifest_index_sha256':manifest['index_sha256'],'jobs':results,'synchronized_lab_evidence':ok,'physical_mobile_devices_verified':False,'physical_user_mac_verified':False}
+          Path('sync-gate.json').write_text(json.dumps(record,indent=2))
+          print(json.dumps(record,indent=2))
+          assert ok,'Not synchronized: missing, failed or superseded platform evidence'
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: exact-release-synchronization-gate
+          path: sync-gate.json
+          if-no-files-found: warn
+          retention-days: 7
