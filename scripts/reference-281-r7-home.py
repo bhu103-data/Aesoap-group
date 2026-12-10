@@ -3136,3 +3136,51 @@ checks="""   assert page.evaluate("()=>!(/Minji\\\\s+Kim/i.test(document.body.in
 q=q.replace(anchor,checks+anchor)
 compile(q,str(qa),'exec')
 qa.write_text(q,encoding='utf-8')
+
+
+# R53: protect original image proportions across the assembled web experience.
+# Do not alter the fixed photo coordinates, authored background crops, or film.
+# Content gallery photographs must show the complete original frame; all other
+# HTML images may retain intentional proportional cover/contain cropping.
+assert sha(p)==m['index_sha256']
+ratio_guard=r"""<style id="r53-native-image-proportions">
+#web-story :is(.r21-panel-gallery,.ac-gallery,.visual-gallery,.ritual-craft-grid) img{object-fit:contain!important;object-position:center!important}
+</style><script id="r53-native-image-proportions-js">
+(()=>{'use strict';
+const gallery='#web-story :is(.r21-panel-gallery,.ac-gallery,.visual-gallery,.ritual-craft-grid) img';
+function guard(i){if(!(i instanceof HTMLImageElement))return;
+ const fit=getComputedStyle(i).objectFit;
+ if(fit==='fill'||(fit==='cover'&&i.matches(gallery))){i.style.setProperty('object-fit','contain','important');i.dataset.r53Fit='contain'}
+}
+function scan(node){if(node.nodeType!==1&&node.nodeType!==9)return;if(node instanceof HTMLImageElement)guard(node);node.querySelectorAll?.('img').forEach(guard)}
+function init(){scan(document);new MutationObserver(es=>{for(const e of es)for(const n of e.addedNodes)scan(n)}).observe(document.documentElement,{childList:true,subtree:true});document.addEventListener('load',e=>{if(e.target instanceof HTMLImageElement)guard(e.target)},true);
+ let pending=0;function refresh(){if(!pending)pending=requestAnimationFrame(()=>{pending=0;scan(document)})}
+ addEventListener('resize',refresh,{passive:true});addEventListener('pageshow',refresh);
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();
+</script>"""
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1 and 'r53-native-image-proportions' not in s
+p.write_text(s.replace('</body>',ratio_guard+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),image_proportion_revision='r53-native-ratio-no-stretch-gallery-contain-candidate')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks="""   # Decode all actually displayed HTML images, including offscreen chapters.
+   # Evaluate the content box rather than confusing a letterbox with distortion.
+   aspect=page.evaluate('''async()=>{const visible=[...document.images].filter(i=>{const s=getComputedStyle(i),r=i.getBoundingClientRect();return r.width>0&&r.height>0&&s.visibility!=='hidden'&&s.display!=='none'});await Promise.all(visible.map(async i=>{i.loading='eager';try{await i.decode()}catch(e){}}));return visible.map(i=>{const s=getComputedStyle(i),r=i.getBoundingClientRect(),cw=i.clientWidth-parseFloat(s.paddingLeft)-parseFloat(s.paddingRight),ch=i.clientHeight-parseFloat(s.paddingTop)-parseFloat(s.paddingBottom),nw=i.naturalWidth,nh=i.naturalHeight,fit=s.objectFit,ratio=nw&&nh&&cw>0&&ch>0?Math.abs((cw/ch)/(nw/nh)-1):null;return {src:(i.currentSrc||i.src).startsWith('data:')?'inline image':i.currentSrc||i.src,chapter:i.closest('section[id],article[id]')?.id||'',natural:[nw,nh],box:[cw,ch],fit,ratio,loaded:i.complete&&nw>0&&nh>0,gallery:i.matches('#web-story :is(.r21-panel-gallery,.ac-gallery,.visual-gallery,.ritual-craft-grid) img')}})}''')
+   assert len(aspect)>15,(w,len(aspect))
+   invalid=[i for i in aspect if not i['loaded'] or (i['fit']=='fill' and (i['ratio'] is None or i['ratio']>.025)) or (i['gallery'] and i['fit']!='contain')]
+   assert not invalid,(w,invalid)
+   data['r53_image_proportions']=aspect
+   print('R53 decoded image proportion audit:',w,len(aspect),'no distorted fill or cropped gallery images',flush=True)
+   # Confirm the guard also covers images inserted after the initial boot.
+   probe=page.evaluate('''async()=>{const i=document.createElement('img');i.src=document.querySelector('.r7-frame .ac-concept-scene').currentSrc;i.style.cssText='position:fixed;left:-2000px;top:0;width:100px;height:100px;object-fit:fill!important';document.body.append(i);try{await i.decode();await new Promise(requestAnimationFrame);return {fit:getComputedStyle(i).objectFit,source:[i.naturalWidth,i.naturalHeight]}}finally{i.remove()}}''')
+   assert probe['fit']=='contain' and probe['source'][0]>0,(w,probe)
+"""
+q=q.replace(anchor,checks+anchor)
+compile(q,str(qa),'exec')
+qa.write_text(q,encoding='utf-8')
