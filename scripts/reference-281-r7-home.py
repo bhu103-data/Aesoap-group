@@ -3528,3 +3528,40 @@ compile(q,str(qa),'exec')
 qa.write_text(q,encoding='utf-8')
 
 
+
+
+# R73: exact deployed HTML inspection shows a permanently hidden classroom
+# timing panel still updates on each scroll plus twice per second; old nav
+# code rewrites detached links and header CSS every frame. Avoid unused
+# work while retaining all archive/legacy behavior and current navigation.
+assert sha(p)==m['index_sha256']
+s=p.read_text(encoding='utf-8')
+timer_old="function update(){let active=sections.find(s=>{const r=s.getBoundingClientRect();return r.top<=innerHeight*.45&&r.bottom>innerHeight*.45})"
+timer_new="function update(){const panel=$('wlTiming');if(!panel||panel.hidden||!panel.getClientRects().length)return;let active=sections.find(s=>{const r=s.getBoundingClientRect();return r.top<=innerHeight*.45&&r.bottom>innerHeight*.45})"
+nav_old="const h=header.getBoundingClientRect().height;document.documentElement.style.setProperty('--web-nav-height',h+'px');const sections="
+nav_new="const h=header.getBoundingClientRect().height,root=document.documentElement,next=h+'px';if(root.style.getPropertyValue('--web-nav-height')!==next)root.style.setProperty('--web-nav-height',next);if(!links.some(a=>a.isConnected)&&(!progress||!progress.getClientRects().length))return;const sections="
+parallax_old="if(reduce.matches||innerWidth<851)return;const r=art.getBoundingClientRect();if(r.bottom>0&&r.top<innerHeight)"
+parallax_new="if(reduce.matches||innerWidth<851||!art||!art.isConnected)return;const r=art.getBoundingClientRect();if(r.width>0&&r.height>0&&r.bottom>0&&r.top<innerHeight)"
+for old,new in [(timer_old,timer_new),(nav_old,nav_new),(parallax_old,parallax_new)]:
+ assert s.count(old)==1,('R73 unexpected legacy script',old)
+ s=s.replace(old,new)
+# Preserve the observer/interval for the archived classroom mode and keep
+# the progress UI functional if present. Do not alter event input behavior.
+p.write_text(s,encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),legacy_scroll_work_revision='r73-hidden-timing-detached-nav-noop')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks="""   # On the website, the hidden legacy timer must not mutate its text
+   # during scrolling or the interval; current header/sections remain usable.
+   assert page.locator('#wlTiming').count()==1
+   assert not page.locator('#wlTiming').is_visible()
+   monitor=page.evaluate('''async()=>{const label=document.getElementById('wlTimeLabel'),header=document.querySelector('body>header');let writes=0;const observer=new MutationObserver(r=>writes+=r.length);observer.observe(label,{childList:true,characterData:true,subtree:true,attributes:true});const origin=scrollY;for(let i=0;i<10;i++){window.scrollBy({top:42,behavior:'instant'});await new Promise(requestAnimationFrame)}await new Promise(r=>setTimeout(r,650));observer.disconnect();const geometry=header.getBoundingClientRect();window.scrollTo({top:origin,behavior:'instant'});return {timerMutations:writes,headerTop:geometry.top,headerHeight:geometry.height,overflow:document.documentElement.scrollWidth>innerWidth+2}}''')
+   assert monitor['timerMutations']==0 and abs(monitor['headerTop'])<=3 and 44<=monitor['headerHeight']<=77 and not monitor['overflow'],(w,monitor)
+   print('R73 hidden legacy timer has no scroll/interval writes:',w,monitor,flush=True)
+"""
+q=q.replace(anchor,checks+anchor)
+compile(q,str(qa),'exec')
+qa.write_text(q,encoding='utf-8')
