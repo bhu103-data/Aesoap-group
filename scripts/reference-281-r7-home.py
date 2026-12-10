@@ -2341,30 +2341,9 @@ def feather(x,y):
     return clamp01((dist if inside else -dist)/6+.5)*clamp01(min(x-103,257-x,y-270,374-y)/5)
 def png_chunk(kind,data):
     return struct.pack('>I',len(data))+kind+data+struct.pack('>I',zlib.crc32(kind+data)&0xffffffff)
-# Motion-compensated in-between poses; use the actual registered source
-# frames rather than dissolving two translucent hands together.
-# Even dimensions and edge padding are required by FFmpeg minterpolate.
-raw=b''.join(bytes(v for y in range(ah) for x in range(fw) for v in pixel(frame,x,y)) for frame in [0,0,1,2,3,4,0,0])
-interpolated=subprocess.check_output(['ffmpeg','-v','error','-f','rawvideo','-pixel_format','rgb24','-video_size',f'{fw}x{ah}','-framerate','2','-i','pipe:0','-vf','minterpolate=fps=12:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1:mb_size=8','-f','rawvideo','-pix_fmt','rgb24','pipe:1'],input=raw)
-frame_bytes=fw*ah*3
-assert len(interpolated)%frame_bytes==0 and len(interpolated)//frame_bytes>=36
-# The active motion runs from padded frame zero through all four poses.
-# Keep original keyframes exactly; only intermediate frames use estimation.
-sequence=[]
-for i in range(31):
-    j=6+i
-    if i%6==0:
-        k=i//6
-        sequence.append(bytes(v for y in range(ah) for x in range(fw) for v in pixel(k if k<5 else 0,x,y)))
-    else:
-        sequence.append(interpolated[j*frame_bytes:(j+1)*frame_bytes])
-assert len(sequence)==31 and all(len(v)==frame_bytes for v in sequence)
-def motion_pixel(frame,x,y):
-    k=(y*fw+x)*3
-    return sequence[frame][k:k+3]
 pose_files={}
-for frame in range(1,30):
-    delta=[[max(abs(a-b) for a,b in zip(motion_pixel(frame,x,y),pixel(0,x,y))) for x in range(fw)] for y in range(ah)]
+for frame in range(1,5):
+    delta=[[max(abs(a-b) for a,b in zip(pixel(frame,x,y),pixel(0,x,y))) for x in range(fw)] for y in range(ah)]
     spread=[[clamp01((max(delta[yy][xx] for yy in range(max(0,y-2),min(ah,y+3)) for xx in range(max(0,x-2),min(fw,x+3)))-9)/20) for x in range(fw)] for y in range(ah)]
     rows=[];alpha_count=0
     for y in range(ah):
@@ -2373,33 +2352,40 @@ for frame in range(1,30):
             local=[spread[yy][xx] for yy in range(max(0,y-2),min(ah,y+3)) for xx in range(max(0,x-2),min(fw,x+3))]
             a=round(255*feather(x,y)*sum(local)/len(local))
             alpha_count+=a>80
-            color=[min(255,v+c) for v,c in zip(motion_pixel(frame,x,y),(6,7,10))]
+            color=[min(255,v+c) for v,c in zip(pixel(frame,x,y),(6,7,10))]
             row.extend(color+[a])
         rows.append(bytes(row))
-    assert alpha_count>10,(frame,alpha_count)
+    assert alpha_count>250,(frame,alpha_count)
     blob=b'\x89PNG\r\n\x1a\n'+png_chunk(b'IHDR',struct.pack('>IIBBBBB',fw,ah,8,6,0,0,0))+png_chunk(b'IDAT',zlib.compress(b''.join(rows),9))+png_chunk(b'IEND',b'')
     name=f'r38-reference-hand-{frame}.png';(site/'media'/name).write_bytes(blob)
     pose_files[name]=sha(site/'media'/name)
-assert len(set(pose_files.values()))>=24
+assert len(set(pose_files.values()))==4
 reference_motion=r"""<style id="r38-reference-hand-motion">
 #web-story .r22-page[data-r38-source=reference]{animation-name:r38-reference-cycle!important;animation-duration:6s!important;animation-timing-function:linear!important;transform:none!important;transform-origin:0 0!important}
 @keyframes r38-reference-cycle{0%,10%,55%,100%{opacity:0}12%,52%{opacity:1}}
 #web-story .r22-page[data-r38-source=reference]>g{animation-play-state:inherit}
 #web-story .r22-page .r38-pose{opacity:0;animation-duration:6s;animation-iteration-count:infinite;animation-timing-function:step-end;animation-play-state:inherit;pointer-events:none}
-R46_FRAME_CSS
+#web-story .r38-pose[data-pose="1"]{animation-name:r38-pose1}
+#web-story .r38-pose[data-pose="2"]{animation-name:r38-pose2}
+#web-story .r38-pose[data-pose="3"]{animation-name:r38-pose3}
+#web-story .r38-pose[data-pose="4"]{animation-name:r38-pose4}
+@keyframes r38-pose1{0%,22%,100%{opacity:0}12%{opacity:1}}
+@keyframes r38-pose2{0%,34%,100%{opacity:0}22%{opacity:1}}
+@keyframes r38-pose3{0%,45%,100%{opacity:0}34%{opacity:1}}
+@keyframes r38-pose4{0%,53%,100%{opacity:0}45%{opacity:1}}
 @media(prefers-reduced-motion:reduce){#web-story .r22-page[data-r38-source=reference],#web-story .r38-pose{animation:none!important;opacity:0!important}}
 </style><script id="r38-reference-hand-js">
 (()=>{'use strict';const ns='http://www.w3.org/2000/svg',mq=matchMedia('(prefers-reduced-motion: reduce)'),groups=new Set();let raf=0;
 function sync(){raf=0;for(const g of groups){const host=g.closest('.ac-hero,.r20-reading-study');if(!host)continue;const r=host.getBoundingClientRect(),onscreen=r.width>0&&r.height>0&&r.bottom>0&&r.top<innerHeight&&r.left<innerWidth&&r.right>0;const active=onscreen&&!document.hidden&&!mq.matches&&document.documentElement.dataset.aesoapPageActive!=='false'&&(host.classList.contains('ac-hero')?host.dataset.r7Active==='true'&&host.dataset.r8Paused!=='true':host.classList.contains('r20-reading-active'));const previous=g.dataset.r38Playing;if(previous===String(active))continue;g.dataset.r38Playing=String(active);for(const a of g.getAnimations({subtree:true})){if(active){if(a.playState==='paused')a.play()}else a.pause()}}}
 function wake(){if(!raf)raf=requestAnimationFrame(sync)}
-function init(){for(const group of document.querySelectorAll('.r22-page')){if(group.dataset.r38Source==='reference')continue;const layer=document.createElementNS(ns,'g');layer.setAttribute('transform','matrix(2.20935226 -0.00479371 0.00479371 2.20935226 613.45 554.35)');for(let i=1;i<=29;i++){const pose=document.createElementNS(ns,'image');pose.setAttribute('href','media/r38-reference-hand-'+i+'.png');pose.setAttribute('x','0');pose.setAttribute('y','0');pose.setAttribute('width','154');pose.setAttribute('height','104');pose.setAttribute('class','r38-pose');pose.setAttribute('data-pose',String(i));pose.style.animationName='r46-pose-'+i;pose.setAttribute('aria-hidden','true');layer.append(pose)}group.replaceChildren(layer);group.dataset.r38Source='reference';groups.add(group);const host=group.closest('.ac-hero,.r20-reading-study');if(host){new MutationObserver(wake).observe(host,{attributes:true,attributeFilter:['class','data-r7-active','data-r8-paused']});if('IntersectionObserver'in window)new IntersectionObserver(wake,{threshold:[0,.02]}).observe(host)}}wake()}
+function init(){for(const group of document.querySelectorAll('.r22-page')){if(group.dataset.r38Source==='reference')continue;const layer=document.createElementNS(ns,'g');layer.setAttribute('transform','matrix(2.20935226 -0.00479371 0.00479371 2.20935226 613.45 554.35)');for(let i=1;i<=4;i++){const pose=document.createElementNS(ns,'image');pose.setAttribute('href','media/r38-reference-hand-'+i+'.png');pose.setAttribute('x','0');pose.setAttribute('y','0');pose.setAttribute('width','154');pose.setAttribute('height','104');pose.setAttribute('class','r38-pose');pose.setAttribute('data-pose',String(i));pose.setAttribute('aria-hidden','true');layer.append(pose)}group.replaceChildren(layer);group.dataset.r38Source='reference';groups.add(group);const host=group.closest('.ac-hero,.r20-reading-study');if(host){new MutationObserver(wake).observe(host,{attributes:true,attributeFilter:['class','data-r7-active','data-r8-paused']});if('IntersectionObserver'in window)new IntersectionObserver(wake,{threshold:[0,.02]}).observe(host)}}wake()}
 new MutationObserver(wake).observe(document.documentElement,{attributes:true,attributeFilter:['data-aesoap-page-active']});window.addEventListener('scroll',wake,{passive:true});window.addEventListener('resize',wake,{passive:true});document.addEventListener('visibilitychange',()=>{if(document.hidden){for(const g of groups){g.dataset.r38Playing='false';for(const a of g.getAnimations({subtree:true}))a.pause()}}else wake()});mq.addEventListener?.('change',wake);window.addEventListener('pageshow',wake);if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();window.addEventListener('load',init,{once:true});})();
 </script>"""
 s=p.read_text(encoding='utf-8')
 assert s.count('</body>')==1
-p.write_text(s.replace('</body>',reference_motion.replace('R46_FRAME_CSS','\n'.join(f'@keyframes r46-pose-{i}{{0%{{opacity:0}}{12+(i-1)*41/29:.5f}%{{opacity:1}}{12+i*41/29:.5f}%{{opacity:0}}100%{{opacity:0}}}}' for i in range(1,30)))+'</body>'),encoding='utf-8')
+p.write_text(s.replace('</body>',reference_motion+'</body>'),encoding='utf-8')
 assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
-m.update(index_sha256=sha(p),reading_reference_revision='r46-motion-compensated-29-frame-cycle',reading_hand_motion_status='reference GIF key poses with motion-compensated estimated intermediate frames; limited native source resolution, not live-action footage',reading_reference_source_sha256=sha(source),reading_reference_pose_files=pose_files)
+m.update(index_sha256=sha(p),reading_reference_revision='r48-original-reference-poses-no-ghost-interpolation',reading_hand_motion_status='reference GIF hand/book frames composited locally; limited native source resolution, not live-action footage',reading_reference_source_sha256=sha(source),reading_reference_pose_files=pose_files)
 r.write_text(json.dumps(m,indent=2)+'\n')
 q=qa.read_text(encoding='utf-8')
 anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
@@ -2408,7 +2394,7 @@ checks="""   for sel,label in [('#art-catalogue .ac-hero','home'),('.r20-reading
     area=page.locator(sel)
     area.scroll_into_view_if_needed()
     group=area.locator('.r22-page[data-r38-source=reference]')
-    assert group.count()==1 and group.locator('.r38-pose').count()==29
+    assert group.count()==1 and group.locator('.r38-pose').count()==4
     assert group.locator('path').count()==0,'Synthetic paper shape must be replaced'
     for pose in group.locator('.r38-pose').all():
      assert pose.evaluate('''async e=>{const i=new Image();i.src=e.getAttribute('href');await i.decode();return i.naturalWidth===154&&i.naturalHeight===104}''')
@@ -2425,13 +2411,13 @@ checks="""   for sel,label in [('#art-catalogue .ac-hero','home'),('.r20-reading
      x=max(0,box['x']);y=max(0,box['y']);cw=min(vp['width'],box['x']+box['width'])-x;ch=min(vp['height'],box['y']+box['height'])-y
      if cw>30 and ch>30:crop={'x':x,'y':y,'width':cw,'height':ch}
     if crop:page.screenshot(path=f'qa-r6-{w}-r38-{label}-rest.png',clip=crop)
-    for phase,active_pose in [(760,'1'),(1200,'6'),(1710,'12'),(2220,'18'),(2730,'24'),(3130,'29')]:
+    for phase,active_pose in [(900,'1'),(1600,'2'),(2300,'3'),(2900,'4')]:
      reference_phase(phase)
      active=group.locator('.r38-pose').evaluate_all("(nodes)=>nodes.filter(n=>Number(getComputedStyle(n).opacity)>.8).map(n=>n.dataset.pose)")
      assert active==[active_pose],(w,label,phase,active)
      if crop:page.screenshot(path=f'qa-r6-{w}-r38-{label}-pose{active_pose}.png',clip=crop)
     if crop:
-     pa=f'qa-r6-{w}-r38-{label}-rest.png';pb=f'qa-r6-{w}-r38-{label}-pose18.png'
+     pa=f'qa-r6-{w}-r38-{label}-rest.png';pb=f'qa-r6-{w}-r38-{label}-pose3.png'
      values=[subprocess.check_output(['ffmpeg','-v','error','-i',name,'-f','rawvideo','-pix_fmt','rgb24','-']) for name in (pa,pb)]
      assert len(values[0])==len(values[1])
      diff=sum(abs(a-b) for a,b in zip(*values))/len(values[0])
@@ -2471,9 +2457,9 @@ cold_checks="""  for w,h in [(1440,900),(390,844)]:
    fresh.wait_for_function("()=>document.documentElement.dataset.aesoapBoot==='ready'")
    for sel,label in [('#art-catalogue .ac-hero','home'),('.r20-reading-study','library')]:
     if label=='library':fresh.locator(sel).scroll_into_view_if_needed()
-    result=fresh.evaluate('''async sel=>{const g=document.querySelector(sel+' .r22-page[data-r38-source=reference]');if(!g)throw Error('missing reference hand');const start=performance.now(),seen=new Set();let first=null,frames=0;while(performance.now()-start<6700){await new Promise(r=>requestAnimationFrame(r));const visible=Number(getComputedStyle(g).opacity)>.85;if(visible){for(const n of g.querySelectorAll('.r38-pose'))if(Number(getComputedStyle(n).opacity)>.85){seen.add(n.dataset.pose);frames++;if(first===null)first=performance.now()-start}}if(seen.size>=20)break}return {seen:[...seen],first,frames,active:g.dataset.r38Playing}}''',sel)
-    assert len(set(result['seen']))>=20 and result['first'] is not None and result['first']<4600 and result['frames']>=4 and result['active']=='true',(w,label,result)
-    print('R46 unforced cold-entry motion-compensated playback:',w,label,result,flush=True)
+    result=fresh.evaluate('''async sel=>{const g=document.querySelector(sel+' .r22-page[data-r38-source=reference]');if(!g)throw Error('missing reference hand');const start=performance.now(),seen=new Set();let first=null,frames=0;while(performance.now()-start<6700){await new Promise(r=>requestAnimationFrame(r));const visible=Number(getComputedStyle(g).opacity)>.85;if(visible){for(const n of g.querySelectorAll('.r38-pose'))if(Number(getComputedStyle(n).opacity)>.85){seen.add(n.dataset.pose);frames++;if(first===null)first=performance.now()-start}}if(seen.size===4)break}return {seen:[...seen],first,frames,active:g.dataset.r38Playing}}''',sel)
+    assert set(result['seen'])=={'1','2','3','4'} and result['first'] is not None and result['first']<4600 and result['frames']>=4 and result['active']=='true',(w,label,result)
+    print('R39 unforced cold-entry four-pose playback:',w,label,result,flush=True)
     fresh.screenshot(path=f'qa-r6-{w}-r39-{label}-cold-entry.png')
    fresh.close()
 """
