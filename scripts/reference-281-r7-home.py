@@ -981,7 +981,7 @@ const figure=document.createElement('figure');figure.className='r20-reading-stud
 figure.innerHTML='<svg viewBox="420 430 640 400" role="img" aria-label="A woman reading by a softly glowing candle"><defs><radialGradient id="r20-study-candle"><stop stop-color="#ffd18c" stop-opacity=".27"/><stop offset=".45" stop-color="#eeb970" stop-opacity=".10"/><stop offset="1" stop-color="#eeb970" stop-opacity="0"/></radialGradient></defs><image href="media/home-reading-plate-r7.webp" width="1672" height="941"/><ellipse class="r20-reading-glow" cx="474" cy="753" rx="46" ry="55" fill="url(#r20-study-candle)" aria-hidden="true"/></svg><figcaption>A quiet moment for herself.</figcaption>';
 library.append(figure);
 const mq=matchMedia('(prefers-reduced-motion: reduce)');let frame=0,pageActive=true;
-const sync=()=>{const r=figure.getBoundingClientRect(),h=document.querySelector('body > header'),top=h&&['fixed','sticky'].includes(getComputedStyle(h).position)?Math.max(0,h.getBoundingClientRect().bottom):0;const visible=r.width>0&&r.height>0&&r.bottom>top&&r.top<innerHeight&&r.left<innerWidth&&r.right>0;const active=visible&&pageActive&&!document.hidden&&!mq.matches&&document.documentElement.dataset.aesoapPageActive!=='false';figure.classList.toggle('r20-reading-active',active);for(const layer of figure.querySelectorAll('.r20-reading-glow,.r22-page,.r22-candle-light'))layer.style.animationPlayState=active?'running':'paused'};
+const sync=()=>{const r=figure.getBoundingClientRect(),h=document.querySelector('body > header'),top=h&&['fixed','sticky'].includes(getComputedStyle(h).position)?Math.max(0,h.getBoundingClientRect().bottom):0;const visible=r.width>0&&r.height>0&&r.bottom>top&&r.top<innerHeight&&r.left<innerWidth&&r.right>0;const active=visible&&pageActive&&!document.hidden&&!mq.matches&&document.documentElement.dataset.aesoapPageActive!=='false';figure.classList.toggle('r20-reading-active',active);for(const layer of figure.querySelectorAll('.r20-reading-glow,.r22-page,.r22-candle-light'))layer.style.setProperty('animation-play-state',active?'running':'paused','important')};
 const schedule=()=>{if(!frame)frame=requestAnimationFrame(()=>{frame=0;sync()})};
 if('IntersectionObserver'in window)new IntersectionObserver(schedule,{threshold:[0,.02,.2]}).observe(figure);
 if('ResizeObserver'in window)new ResizeObserver(schedule).observe(figure);
@@ -1547,4 +1547,22 @@ checks="""   controls=page.locator('#parody .v279-controls')
    page.screenshot(path=f'qa-r6-{w}-r17-film-controls.png')
 """
 q=q.replace(anchor,checks+anchor)
+qa.write_text(q,encoding='utf-8')
+
+
+
+# WebKit diagnostic: the real reader is active but an inherited animation rule
+# may still pause its SVG surface. Require both computed state and clock motion.
+q=qa.read_text(encoding='utf-8')
+old="""    page.wait_for_function("()=>getComputedStyle(document.querySelector('.r20-reading-study .r22-page')).animationPlayState==='running'")"""
+assert q.count(old)==1
+new="""    try:
+     page.wait_for_function("()=>getComputedStyle(document.querySelector('.r20-reading-study .r22-page')).animationPlayState==='running'",timeout=10000)
+    except Exception:
+     print('WebKit reader state:',page.evaluate('''()=>{const f=document.querySelector('.r20-reading-study'),e=f.querySelector('.r22-page'),c=getComputedStyle(e);return {viewport:[innerWidth,innerHeight],rect:f.getBoundingClientRect().toJSON(),className:f.className,inline:e.getAttribute('style'),computed:[c.animationName,c.animationPlayState,c.display],hidden:document.hidden,pageActive:document.documentElement.dataset.aesoapPageActive,reduced:matchMedia('(prefers-reduced-motion:reduce)').matches,clock:e.getAnimations().map(a=>({state:a.playState,time:a.currentTime})),ancestors:[...function*(n){while(n){yield n;n=n.parentElement}}(e)].map(n=>({tag:n.tagName,id:n.id,cls:n.getAttribute('class'),display:getComputedStyle(n).display,visibility:getComputedStyle(n).visibility}))}}'''),flush=True)
+     raise
+    clock=study.locator('.r22-page').evaluate("(e)=>e.getAnimations()[0]?.currentTime")
+    assert clock is not None
+    page.wait_for_function("(t)=>{const a=document.querySelector('.r20-reading-study .r22-page').getAnimations()[0];return a&&a.playState==='running'&&a.currentTime>t+50}",arg=clock,timeout=5000)"""
+q=q.replace(old,new)
 qa.write_text(q,encoding='utf-8')
