@@ -3136,3 +3136,56 @@ checks="""   assert page.evaluate("()=>!(/Minji\\\\s+Kim/i.test(document.body.in
 q=q.replace(anchor,checks+anchor)
 compile(q,str(qa),'exec')
 qa.write_text(q,encoding='utf-8')
+
+
+
+# R53: user-required source-proportion integrity for all visible photographs.
+# The photographed scene retains its registered coordinates; no image is
+# stretched to match a card. Product and campaign photographs fit completely.
+# The three existing decorative bands are retained at their native ratios
+# rather than enlarged and cropped into thin, blurry full-width strips.
+assert sha(p)==m['index_sha256']
+image_integrity=r"""<style id="r53-image-proportions">
+body.delivery-v77.web-first:not(.vdeck-on) #web-story#web-story img,
+body.delivery-v77.web-first:not(.vdeck-on) #r12-product-dialog img,
+body.delivery-v77.web-first:not(.vdeck-on) #r8-bag-dialog img{object-fit:contain!important;object-position:center!important}
+#web-story #art-catalogue .r9-botanical{position:relative!important;display:block!important;box-sizing:border-box!important;isolation:isolate;overflow:hidden!important;max-width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;margin:clamp(12px,2vw,26px) auto!important;padding:0!important;background:transparent!important;border:0!important;line-height:0!important}
+#web-story #art-catalogue .r9-botanical.r9-blossom{width:min(100%,672px)!important;aspect-ratio:672/248!important}
+#web-story #art-catalogue .r9-botanical.r9-foreground{width:min(100%,360px)!important;aspect-ratio:360/360!important}
+#web-story #art-catalogue .r9-botanical.r9-shadows{width:min(100%,640px)!important;aspect-ratio:640/320!important}
+#web-story #art-catalogue .r9-botanical::after{display:none!important}
+#web-story #art-catalogue .r9-botanical .r9-photo{display:block!important;position:relative!important;inset:auto!important;width:100%!important;max-width:100%!important;height:auto!important;max-height:none!important;min-height:0!important;aspect-ratio:auto!important;object-fit:contain!important;object-position:center!important;filter:none!important;transform:none!important;scale:none!important;animation:none!important;opacity:1!important;mask-image:none!important;-webkit-mask-image:none!important}
+</style><script id="r53-image-proportion-js">
+(()=>{'use strict';function fix(i){if(!(i instanceof HTMLImageElement)||!i.closest('#web-story,#r12-product-dialog,#r8-bag-dialog'))return;const c=getComputedStyle(i);if(c.objectFit!=='contain')i.style.setProperty('object-fit','contain','important');}function scan(n){if(n.nodeType!==1)return;if(n.matches('img'))fix(n);for(const i of n.querySelectorAll('img'))fix(i)}function boot(){scan(document.body);new MutationObserver(es=>{for(const e of es)for(const n of e.addedNodes)scan(n)}).observe(document.body,{childList:true,subtree:true});window.addEventListener('pageshow',()=>scan(document.body));}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot()})();
+</script>"""
+s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
+p.write_text(s.replace('</body>',image_integrity+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),image_proportion_revision='r53-native-image-contain-all-content',image_proportion_scope='all visible HTML content photographs and dialog images; decorative source layers retain their approved scene registration')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks="""   # Audit final rendered images after all legacy and latest styles apply.
+   # Contain permits differently shaped mounts, but never stretches or crops
+   # the image itself; transforms are checked separately for anisotropy.
+   ratio_report=page.evaluate('''async()=>{const nodes=[...document.querySelectorAll('#web-story img,#r12-product-dialog img,#r8-bag-dialog img')].filter(i=>{const r=i.getBoundingClientRect(),s=getComputedStyle(i);return r.width>1&&r.height>1&&s.visibility!=='hidden'&&s.display!=='none'});for(const i of nodes){i.loading='eager';try{await i.decode()}catch{}}return nodes.map(i=>{const r=i.getBoundingClientRect(),s=getComputedStyle(i),w=i.naturalWidth,h=i.naturalHeight,scale=w&&h?Math.min(i.clientWidth/w,i.clientHeight/h):0;let distortions=[];for(let p=i;p&&p!==document.body;p=p.parentElement){const c=getComputedStyle(p);if(c.transform!=='none'){const m=new DOMMatrixReadOnly(c.transform),x=Math.hypot(m.m11,m.m12,m.m13),y=Math.hypot(m.m21,m.m22,m.m23);if(x>0&&y>0&&Math.abs(x/y-1)>.035)distortions.push({class:p.className?.baseVal||p.className,scale:[x,y]})}if(c.scale!=='none'){const a=c.scale.split(' ').map(Number);if(a.length>1&&a[0]&&a[1]&&Math.abs(a[0]/a[1]-1)>.035)distortions.push({class:p.className,scale:a})}}return {source:(i.currentSrc||i.src).startsWith('data:')?'inline image':(i.currentSrc||i.src).split('/').pop(),chapter:i.closest('section[id],article[id],div[id]')?.id||'',native:[w,h],box:[r.width,r.height],fit:s.objectFit,painted:[w*scale,h*scale],scale,distortions,loaded:i.complete&&w>0}})}''')
+   assert len(ratio_report)>=20,(w,len(ratio_report))
+   bad=[v for v in ratio_report if not v['loaded'] or v['fit']!='contain' or v['distortions']]
+   assert not bad,(w,bad)
+   for kind,dims in [('blossom',[672,248]),('foreground',[360,360]),('shadows',[640,320])]:
+    band=page.locator('.r9-botanical.r9-'+kind)
+    im=band.locator('img')
+    im.evaluate("(i)=>{i.loading='eager';return i.decode()}")
+    actual=im.evaluate('''i=>{const r=i.getBoundingClientRect();return {native:[i.naturalWidth,i.naturalHeight],display:[r.width,r.height],fit:getComputedStyle(i).objectFit}}''')
+    assert actual['native']==dims and actual['fit']=='contain',actual
+    assert actual['display'][0]<=dims[0]+1 and abs(actual['display'][0]/actual['display'][1]-dims[0]/dims[1])<.035,actual
+    band.scroll_into_view_if_needed()
+    band.screenshot(path=f'qa-r6-{w}-r53-native-{kind}.png')
+   assert not page.evaluate('document.documentElement.scrollWidth>innerWidth+2')
+   data['r53_image_proportion_audit']=ratio_report
+   print('R53 final image proportion audit:',w,json.dumps({'count':len(ratio_report),'distorted':len(bad),'upscaled':[v['source'] for v in ratio_report if v['scale']>1.01]}),flush=True)
+"""
+q=q.replace(anchor,checks+anchor)
+qa.write_text(q,encoding='utf-8')
+compile(q,str(qa),'exec')
