@@ -1234,3 +1234,78 @@ gate="""   hero.scroll_into_view_if_needed()
 """
 q=q.replace(anchor,gate+anchor)
 qa.write_text(q,encoding='utf-8')
+
+
+# Women's Library editorial de-duplication, based on the actual deployed
+# archive inspection. Each chapter has a different purpose, not another
+# camera crop of the same woman. Retain the original film and all templates.
+assert sha(p)==m['index_sha256']
+for name in ['v24-library.jpg','v24-closing.jpg','v25-access.jpg','v25-reading.jpg','91a6dc0311bd20d8dfae.jpg']:
+ assert (site/'media'/name).is_file(),name
+library_editorial=r"""<style id="r25-library-distinct-editorial">
+#web-story #art-catalogue #ac-library .ac-editorial img{display:none!important}
+#web-story #art-catalogue #ac-library .ac-editorial{display:flex!important;flex-direction:column;justify-content:center;min-height:0!important}
+#web-story #art-catalogue #ac-library .ac-library-set{display:none!important}
+#web-story #art-catalogue #ac-library .r20-reading-study{margin:0!important;border-top:0!important}
+#web-story #art-catalogue #ac-library .ac-cinema-light,#web-story #art-catalogue #ac-library>.r11-leaf-shadow,#web-story .r25-library-panel .r11-leaf-shadow,#web-story .r25-library-panel .director-exhibit-layer{display:none!important}
+#web-story .r25-library-panel :is(.atelier-visual,.atelier-visual img,.visual-gallery figure,.visual-gallery img,.atelier-tile-image,.atelier-tile-image img){animation:none!important;transform:none!important;transition:none!important;opacity:1!important;filter:none!important}
+#web-story .r25-library-panel .atelier-visual img{object-fit:contain!important;background:#25281e}
+#web-story .r25-library-panel .visual-gallery img{object-fit:contain!important}
+#web-story .r25-library-panel :is(.director-material-layer,.ritual-art,.ac-cinema-light,.dir-exhibit-layer){display:none!important}
+#web-story #wl-11.r25-library-panel .atelier-visual{background:#292c21}
+#web-story #wl-11.r25-library-panel .atelier-visual img{max-height:460px!important;object-fit:contain!important}
+#web-story #wl-11.r25-library-panel .atelier-visual::before,#web-story #wl-11.r25-library-panel .atelier-visual::after{animation:none!important;transform:none!important}
+</style><script id="r25-library-distinct-editorial-js">
+(()=>{'use strict';function init(){
+ const lib=document.getElementById('ac-library'),op=document.getElementById('wl-1'),end=document.getElementById('wl-11');
+ if(!lib||!op||!end||!document.body.classList.contains('atelier-realized')||!lib.querySelector('.r20-reading-study'))return false;
+ if(lib.dataset.r25Editorial)return true;
+ const first=op.querySelector('.atelier-visual img'),last=end.querySelector('.atelier-visual img');
+ if(!first||!last)return false;
+ // The original low-resolution portrait is preserved in the archived assets,
+ // but the only active reader scene is the dedicated reading study.
+ const old=lib.querySelector('.ac-editorial img');if(old){old.hidden=true;old.setAttribute('aria-hidden','true')}
+ // Opening: interior architecture; conclusion: distinct vase and books still.
+ // All other campaign photographs, credits and group narratives stay intact.
+ first.src='media/v24-library.jpg';first.removeAttribute('srcset');first.alt='Concept library interior with bookshelves and warm window light';
+ last.src='media/v24-closing.jpg';last.removeAttribute('srcset');last.alt='Concept still life of books, a ceramic vase and warm stone';
+ for(let i=1;i<=11;i++){const el=document.getElementById('wl-'+i);if(el){el.classList.add('r25-library-panel');el.dataset.r25Editorial='distinct-content';}}
+ // Suppress only inherited duplicate decorative motion, not the reading
+ // study itself or the actual commercial. No duplicate video is substituted.
+ lib.dataset.r25Editorial='single-reader-study';return true;
+}
+if(!init()){const ob=new MutationObserver(()=>{if(init())ob.disconnect()});ob.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});}
+})();
+</script>"""
+s=p.read_text(encoding='utf-8');assert s.count('</body>')==1 and 'r25-library-distinct-editorial' not in s
+p.write_text(s.replace('</body>',library_editorial+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),library_editorial_revision='r25-distinct-content-candidate',library_editorial_scope='one dedicated reader scene, distinct opening and closing artwork, original campaign content retained')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
+assert q.count(anchor)==1
+checks="""   page.wait_for_function("()=>document.querySelector('#ac-library').dataset.r25Editorial==='single-reader-study'")
+   library=page.locator('#ac-library')
+   assert library.locator('.ac-editorial img').count()==1 and not library.locator('.ac-editorial img').is_visible()
+   assert library.locator('.r20-reading-study').count()==1
+   assert not library.locator('.ac-library-set').is_visible()
+   assert page.locator('.r25-library-panel').count()==11
+   opening=page.locator('#wl-1 .atelier-visual img')
+   ending=page.locator('#wl-11 .atelier-visual img')
+   assert opening.get_attribute('src')=='media/v24-library.jpg'
+   assert ending.get_attribute('src')=='media/v24-closing.jpg'
+   for section in ['ac-library','wl-1','wl-3','wl-4','wl-7','wl-11']:
+    el=page.locator('#'+section)
+    el.scroll_into_view_if_needed()
+    for im in el.locator('img:visible').all():
+     im.evaluate("(i)=>{i.loading='eager';return i.decode()}")
+     assert im.evaluate("(i)=>i.naturalWidth>0")
+    assert el.locator('.atelier-visual img:visible').count()<=1
+    assert el.locator('.group-narrative').count()>0 or section=='ac-library'
+    page.screenshot(path=f'qa-r6-{w}-r25-distinct-{section}.png')
+   assert page.locator('template[id^=wl-original]').count()==11
+   hero.scroll_into_view_if_needed()
+"""
+q=q.replace(anchor,checks+anchor)
+qa.write_text(q,encoding='utf-8')
