@@ -956,3 +956,71 @@ checks="""   petal=hero.locator('.r20-petal')
 """
 q=q.replace(anchor,checks+anchor)
 qa.write_text(q,encoding='utf-8')
+
+
+# Optional independently rendered rockery study. Never revive the rejected
+# matcha/countertop composite. The left foreground is a separate garden;
+# the original product, reader and matcha bowl are not modified.
+assert sha(p)==m['index_sha256']
+assert m['rockery_visual_status']=='rejected-overlay-hidden-pending-real-asset'
+import shutil
+blender=shutil.which('blender')
+assert blender, 'Independent rockery requires Blender; do not substitute a flat polygon'
+subprocess.run([blender,'-b','-t','4','--python-exit-code','1','--python','scripts/render-independent-rockery.py'],check=True,timeout=300)
+asset=site/'media/r20-independent-rockery.png'
+route=site/'media/r20-independent-rockery-path.json'
+assert asset.is_file() and asset.stat().st_size>18000 and route.is_file()
+meta=json.loads(route.read_text())
+assert meta['width']==640 and meta['height']==560 and len(meta['points'])==7
+path_data='M'+' L'.join(f'{x} {y}' for x,y in meta['points'])
+garden=r"""<style id="r20-independent-garden">
+#web-story #art-catalogue .r7-frame .r20-independent-garden{display:none;position:absolute;left:5.2%;top:56%;width:24%;aspect-ratio:640/560;pointer-events:none;z-index:2;isolation:isolate}
+#web-story #art-catalogue .r20-independent-garden img,#web-story #art-catalogue .r20-independent-garden svg{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:contain;pointer-events:none}
+#web-story #art-catalogue .r20-garden-stream{fill:none;stroke:#ffefc5;stroke-width:2;stroke-linecap:round;stroke-dasharray:4 17;opacity:.7;animation:r20-garden-flow 1.8s linear infinite;filter:drop-shadow(0 0 1px #e6e0bd)}
+@keyframes r20-garden-flow{to{stroke-dashoffset:-42}}
+#web-story #art-catalogue .ac-hero:not([data-r7-active=true]) .r20-garden-stream,#web-story #art-catalogue .ac-hero[data-r8-paused=true] .r20-garden-stream{animation-play-state:paused}
+@media(min-width:1050px){#web-story #art-catalogue .r7-frame .r20-independent-garden{display:block}}
+@media(prefers-reduced-motion:reduce){#web-story #art-catalogue .r20-garden-stream{animation:none!important;opacity:.28}}
+</style><script id="r20-independent-garden-js">
+(()=>{'use strict';function init(){
+ const hero=document.querySelector('#art-catalogue .ac-hero'),frame=hero?.querySelector('.r7-frame');if(!frame||frame.querySelector('.r20-independent-garden'))return;
+ const garden=document.createElement('div');garden.className='r20-independent-garden';garden.setAttribute('aria-hidden','true');
+ garden.innerHTML='<img src="media/r20-independent-rockery.png" width="640" height="560" alt=""><svg viewBox="0 0 640 560"><path class="r20-garden-stream" d="__PATH__"/></svg>';
+ frame.append(garden);
+}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();})();
+</script>""".replace('__PATH__',path_data)
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1
+p.write_text(s.replace('</body>',garden+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),rockery_independent_revision='r20-blender-candidate',rockery_asset_sha256=sha(asset),rockery_motion_kind='modelled cascade with projected animated glint, not fluid simulation')
+r.write_text(json.dumps(m,indent=2)+'\n')
+shutil.copyfile(asset,'qa-r6-r20-independent-rockery.png')
+q=qa.read_text(encoding='utf-8')
+anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
+assert q.count(anchor)==1
+checks="""   garden=hero.locator('.r20-independent-garden')
+   assert garden.count()==1
+   if w>=1050:
+    hero.scroll_into_view_if_needed()
+    assert garden.is_visible()
+    garden.locator('img').evaluate('(i)=>i.decode()')
+    assert garden.locator('img').evaluate('(i)=>i.naturalWidth===640 && i.naturalHeight===560')
+    geom=garden.evaluate('''(e)=>{const g=e.getBoundingClientRect(),f=e.parentElement.getBoundingClientRect(),s=e.closest('.ac-scene').getBoundingClientRect();return {width:g.width,height:g.height,left:g.left,right:g.right,top:g.top,bottom:g.bottom,sceneLeft:s.left,sceneRight:s.right,sceneBottom:s.bottom,readerLeft:f.left+f.width*600/1672,productLeft:f.left+f.width*1110/1672}}''')
+    assert geom['width']>180 and geom['height']>150 and geom['right']<geom['readerLeft'],geom
+    assert geom['right']<geom['productLeft'],geom
+    stream=garden.locator('.r20-garden-stream')
+    a=stream.evaluate('(e)=>getComputedStyle(e).strokeDashoffset')
+    page.wait_for_timeout(400)
+    b=stream.evaluate('(e)=>getComputedStyle(e).strokeDashoffset')
+    assert a!=b,(a,b)
+    page.screenshot(path=f'qa-r6-{w}-r20-rockery-context.png')
+    hero.locator('.r8-motion-toggle').click()
+    assert stream.evaluate('(e)=>getComputedStyle(e).animationPlayState')=='paused'
+    hero.locator('.r8-motion-toggle').click()
+    print('Independent rockery projected geometry:',w,geom,flush=True)
+   else:
+    assert not garden.is_visible()
+"""
+q=q.replace(anchor,checks+anchor)
+qa.write_text(q,encoding='utf-8')
