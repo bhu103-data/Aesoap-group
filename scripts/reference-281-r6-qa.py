@@ -166,7 +166,7 @@ try:
     page.emulate_media(reduced_motion='reduce')
     assert hero.locator('.r8-scene').evaluate("(e)=>getComputedStyle(e).display==='none'")
     assert hero.locator('.r11-landscape').is_visible()
-    assert not errors,errors
+    assert errors == [],errors
     out.append({'engine':'webkit-linux','width':w,'height':h,'revision':revision,'chapters':chapters,'media':media,'errors':errors,'physical_ios_verified':False})
     ctx.close()
    wk.close()
