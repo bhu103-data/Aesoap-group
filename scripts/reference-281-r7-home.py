@@ -2236,3 +2236,66 @@ checks='''   intro=page.locator('#intro .ritual-craft-grid')
 '''
 q=q.replace(anchor,checks+anchor)
 qa.write_text(q,encoding='utf-8')
+
+
+# R37: replace the flat paper sprite with a spine-bound projected curved
+# sheet. The original hands, face, bottle and entire photo stay unchanged.
+assert sha(p)==m['index_sha256']
+curl=r"""<style id="r37-spine-bound-paper">
+#web-story .r22-page[data-r37-curl]{transform:none!important;transform-origin:0 0!important;pointer-events:none;filter:none!important}
+#web-story .r37-sheet{stroke:#a48a61;stroke-width:.45;stroke-linejoin:round;shape-rendering:geometricPrecision}
+#web-story .r37-edge{fill:none;stroke:#e6c99b;stroke-width:.65;stroke-linecap:round}
+@media(prefers-reduced-motion:reduce){#web-story .r22-page[data-r37-curl]{display:none!important}}
+</style><script id="r37-spine-bound-paper-js">
+(()=>{'use strict';const NS='http://www.w3.org/2000/svg',mq=matchMedia('(prefers-reduced-motion: reduce)');let items=[],raf=0;
+const el=(tag,attrs)=>{const n=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n};
+const pt=(x,y)=>[x,y];const lerp=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);const fmt=p=>p.map(v=>v.toFixed(2)).join(' ');
+function render(o,ms){const phase=((ms%9000)+9000)%9000/9000,t=Math.max(0,Math.min(1,(phase-.13)/.44)),u=t*t*(3-2*t),lift=Math.sin(Math.PI*u),startTop=pt(891,650),startBottom=pt(840,717);
+ // The photographed book opens along a diagonal spine, not a single hinge point.
+ // Right and left outer corners were measured in the 1672x941 source.
+ const freeTop=lerp(pt(941,643),pt(829,630),u),freeBottom=lerp(pt(889,702),pt(773,710),u);
+ freeTop[1]-=lift*29;freeBottom[1]-=lift*25;
+ const topControl=lerp(startTop,freeTop,.52),bottomControl=lerp(startBottom,freeBottom,.52);
+ topControl[1]-=lift*15;bottomControl[1]-=lift*12;
+ const d='M '+fmt(startTop)+' Q '+fmt(topControl)+' '+fmt(freeTop)+' L '+fmt(freeBottom)+' Q '+fmt(bottomControl)+' '+fmt(startBottom)+' Z';
+ o.sheet.setAttribute('d',d);o.edge.setAttribute('d','M '+fmt(freeTop)+' L '+fmt(freeBottom));o.fold.setAttribute('d','M '+fmt(startTop)+' Q '+fmt(topControl)+' '+fmt(freeTop));o.grad.setAttribute('x1',String(startTop[0]));o.grad.setAttribute('y1',String(startTop[1]));o.grad.setAttribute('x2',String(freeTop[0]));o.grad.setAttribute('y2',String(freeTop[1]));o.shadow.setAttribute('opacity',String(lift*.20));o.g.dataset.r37Time=String(Math.round(ms));o.g.dataset.r37Phase=u.toFixed(4);
+}
+function tick(){raf=0;if(document.hidden||mq.matches)return;let again=false;for(const o of items){if(!o.visible)continue;const a=o.g.getAnimations()[0];if(!a)continue;const ms=Number(a.currentTime);if(Number.isFinite(ms)&&ms!==o.last){render(o,ms);o.last=ms}again=true}if(again)raf=requestAnimationFrame(tick)}
+function wake(){if(!raf&&!document.hidden&&!mq.matches&&items.some(o=>o.visible))raf=requestAnimationFrame(tick)}
+function init(){for(const [i,g] of Array.from(document.querySelectorAll('.r22-page')).entries()){if(g.hasAttribute('data-r37-curl'))continue;const svg=g.ownerSVGElement,id='r37-paper-'+i,defs=el('defs',{}),grad=el('linearGradient',{id,gradientUnits:'userSpaceOnUse'});for(const [offset,color] of [['0%','#8c7450'],['24%','#c8ae82'],['58%','#e1c99f'],['84%','#d2b88d'],['100%','#b99b70']])grad.append(el('stop',{offset,'stop-color':color}));defs.append(grad);const mask=el('mask',{id:id+'-hands',maskUnits:'userSpaceOnUse',x:740,y:590,width:230,height:160});mask.append(el('rect',{x:740,y:590,width:230,height:160,fill:'white'}),el('path',{d:'M790 713 Q810 700 831 704 Q858 697 884 692 L890 709 Q870 724 838 739 L789 739Z',fill:'black'}));defs.append(mask);svg.prepend(defs);
+ const shadow=el('path',{d:'M891 650 L944 642 887 704 840 717Z',fill:'#32251a',opacity:'0'}),sheet=el('path',{class:'r37-sheet',fill:'url(#'+id+')'}),edge=el('path',{class:'r37-edge'}),fold=el('path',{class:'r37-edge',opacity:'.65'}),layer=el('g',{mask:'url(#'+id+'-hands)'});
+ layer.append(shadow,sheet,edge,fold);g.replaceChildren(layer);g.dataset.r37Curl='true';const o={g,grad,sheet,edge,fold,shadow,visible:false,last:null};items.push(o);render(o,0);
+ const target=g.closest('.ac-hero,.r20-reading-study')||svg;if('IntersectionObserver'in window)new IntersectionObserver(es=>{o.visible=es[0].isIntersecting;wake()},{threshold:.02}).observe(target);else o.visible=true;
+ }wake()}
+ document.addEventListener('visibilitychange',wake);mq.addEventListener?.('change',wake);window.addEventListener('pageshow',wake);if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();
+</script>"""
+s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
+p.write_text(s.replace('</body>',curl+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),reading_curl_revision='281-r37-spine-curl-candidate',reading_hand_motion_status='projected curved page with photographed hand occlusion; original hands static; not filmed performance')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
+assert q.count(anchor)==1
+gate="""   # Inspect the actual paper surface in both scenes at three phases.
+   for area,label in [(hero,'home'),(page.locator('.r20-reading-study'),'library')]:
+    area.scroll_into_view_if_needed()
+    paper=area.locator('.r22-page[data-r37-curl]')
+    assert paper.count()==1 and paper.locator('.r37-sheet').count()==1
+    page.wait_for_function("(sel)=>getComputedStyle(document.querySelector(sel+' .r22-page')).animationPlayState==='running'",arg='#art-catalogue .ac-hero' if label=='home' else '.r20-reading-study')
+    frames=[]
+    for ms in [1600,2700,4600]:
+     paper.evaluate("(e,t)=>{const a=e.getAnimations()[0];a.pause();a.currentTime=t}",ms)
+     page.wait_for_function("([sel,t])=>Math.abs(Number(document.querySelector(sel+' .r22-page').dataset.r37Time)-t)<=2",arg=['#art-catalogue .ac-hero' if label=='home' else '.r20-reading-study',ms])
+     shape=paper.locator('.r37-sheet').get_attribute('d')
+     assert shape.startswith('M 891.00 650.00 Q ') and shape.endswith('840.00 717.00 Z'),shape
+     frames.append(shape)
+     page.screenshot(path=f'qa-r6-{w}-r37-{label}-{ms}.png')
+    assert len(set(frames))==3,frames
+    paper.evaluate("(e)=>e.getAnimations()[0].play()")
+    print('R37 fixed spine and three different curved paper shapes:',w,label,frames,flush=True)
+   hero.scroll_into_view_if_needed()
+"""
+q=q.replace(anchor,gate+anchor)
+qa.write_text(q,encoding='utf-8')
