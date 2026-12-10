@@ -9,8 +9,8 @@ permissions:
   contents: read
   actions: read
 concurrency:
-  group: aesoap-platform-parity
-  cancel-in-progress: true
+  group: aesoap-platform-parity-${{ github.event.workflow_run.id || github.run_id }}
+  cancel-in-progress: false
 jobs:
   snapshot:
     if: github.event.repository.visibility == 'public' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
@@ -153,5 +153,64 @@ jobs:
         with:
           name: native-ios-safari-simulator-evidence
           path: platform-evidence/
+          retention-days: 3
+          if-no-files-found: ignore
+
+  native-safari:
+    needs: snapshot
+    runs-on: macos-15
+    timeout-minutes: 15
+    env:
+      EXPECTED_INDEX_SHA: ${{ needs.snapshot.outputs.sha }}
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install selenium==4.35.0
+      - name: Enable Safari remote automation on hosted runner
+        run: sudo safaridriver --enable
+      - name: Exercise actual Safari app and capture evidence
+        shell: bash
+        run: |
+          mkdir -p safari-evidence
+          python - <<'PY'
+          import json,os,hashlib,urllib.request
+          from selenium import webdriver
+          from selenium.webdriver.support.ui import WebDriverWait
+          base='https://bhu103-data.github.io/Aesoap-group/'
+          expected=os.environ['EXPECTED_INDEX_SHA']
+          def manifest():
+              req=urllib.request.Request(base+'release.json',headers={'Cache-Control':'no-cache'})
+              with urllib.request.urlopen(req,timeout=30) as r:return json.load(r)
+          assert manifest()['index_sha256']==expected
+          d=webdriver.Safari()
+          evidence={'browser':d.capabilities,'expected_index_sha256':expected,'checks':[],'physical_user_mac':False}
+          try:
+              d.set_page_load_timeout(60)
+              d.set_script_timeout(30)
+              for width,height in [(1440,900),(1280,800),(1024,768)]:
+                  d.set_window_size(width,height)
+                  for section in ('wl-4','wl-7'):
+                      d.get(base+'#'+section)
+                      WebDriverWait(d,40).until(lambda b:b.execute_script("return document.documentElement.dataset.aesoapBoot==='ready'"))
+                      digest=d.execute_async_script("const done=arguments[arguments.length-1];fetch(location.pathname,{cache:'no-store'}).then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}).then(b=>crypto.subtle.digest('SHA-256',b)).then(b=>done(Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join(''))).catch(e=>done(String(e)))")
+                      assert digest==expected,('Safari in-browser document fetch hash',digest,expected)
+                      d.execute_script("document.querySelectorAll('#'+arguments[0]+' .r21-panel-gallery img').forEach(i=>i.loading='eager');document.getElementById(arguments[0]).scrollIntoView({block:'start'})",section)
+                      WebDriverWait(d,30).until(lambda b:b.execute_script("return [...document.querySelectorAll('#'+arguments[0]+' .r21-panel-gallery img')].length===3 && [...document.querySelectorAll('#'+arguments[0]+' .r21-panel-gallery img')].every(i=>i.complete&&i.naturalWidth>0)",section))
+                      info=d.execute_script("return {width:innerWidth,dpr:devicePixelRatio,overflow:document.documentElement.scrollWidth>innerWidth+2,images:[...document.querySelectorAll('#'+arguments[0]+' .r21-panel-gallery img')].map(i=>({src:i.currentSrc||i.src,width:i.naturalWidth,height:i.naturalHeight,fit:getComputedStyle(i).objectFit}))}",section)
+                      assert not info['overflow'] and all(i['fit']=='contain' for i in info['images']),info
+                      d.save_screenshot(f'safari-evidence/{width}-{section}.png')
+                      evidence['checks'].append({'requested_width':width,'section':section,'in_browser_fetch_sha256':digest,**info})
+              assert manifest()['index_sha256']==expected,'Release changed during Safari capture'
+              evidence['passed']=True
+          finally:
+              with open('safari-evidence/results.json','w') as f:json.dump(evidence,f,indent=2)
+              d.quit()
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-safari-evidence
+          path: safari-evidence/
           retention-days: 3
           if-no-files-found: ignore
