@@ -2657,3 +2657,35 @@ checks='''   perf=[]
 '''
 q=q.replace(anchor,checks+anchor)
 qa.write_text(q,encoding='utf-8')
+
+
+
+# R42: the existing visual QA measured motion immediately after scrolling,
+# before the intentionally short scroll-idle budget had released animation.
+# Keep the same active/offscreen assertions and actual scroll performance
+# gate. Wait for the production lifecycle, not a forced style or test flag.
+assert sha(p)==m['index_sha256']
+q=qa.read_text(encoding='utf-8')
+lines=q.splitlines(keepends=True)
+out=[]
+settles=0
+for line in lines:
+ out.append(line)
+ if line.lstrip().startswith('#'):continue
+ # The scrolling performance test itself is a multiline page.evaluate
+ # calling scrollTo, not these ordinary locator scrolls.
+ if ('.scroll_into_view_if_needed()' in line or ('scrollIntoView(' in line and '.evaluate(' in line)) and line.strip().endswith(')'):
+  indent=line[:len(line)-len(line.lstrip())]
+  out.append(indent+'page.wait_for_function("()=>document.documentElement.dataset.aesoapScrolling!==\\x27true\\x27",timeout=3000)\n')
+  settles+=1
+assert settles>=10,settles
+q=''.join(out)
+needle='   assert insect.evaluate("(e)=>getComputedStyle(e).animationPlayState")==\\x27running\\x27'
+# Original source uses ordinary single quotes, not literal escape tokens.
+needle=needle.replace('\\x27',"'")
+assert q.count(needle)>=2
+q=q.replace(needle,'   page.wait_for_function("()=>{const e=document.querySelector(\\x27#art-catalogue .ac-hero #r9-insect\\x27);return document.documentElement.dataset.aesoapScrolling!==\\x27true\\x27&&e&&getComputedStyle(e).animationPlayState===\\x27running\\x27}",timeout=3000)\n'+needle)
+qa.write_text(q,encoding='utf-8')
+compile(q,str(qa),'exec')
+m.update(scroll_lifecycle_qa_revision='r42-scroll-settled-regression')
+r.write_text(json.dumps(m,indent=2)+'\n')
