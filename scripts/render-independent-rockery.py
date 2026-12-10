@@ -95,7 +95,11 @@ bpy.ops.object.camera_add(location=(3.2,-7.0,3.5))
 cam=bpy.context.object;cam.rotation_euler=(Vector((0,0,1.0))-cam.location).to_track_quat('-Z','Y').to_euler()
 cam.data.type='ORTHO';cam.data.ortho_scale=4.1;scene.camera=cam
 scene.world.color=(.17,.17,.17)
-scene.render.engine='CYCLES';scene.cycles.samples=24;scene.cycles.use_denoising=True
+# Ubuntu's packaged Blender is built without OpenImageDenoiser.
+# Use more real path-traced samples, not a dependency that is unavailable.
+scene.render.engine='CYCLES';scene.cycles.samples=128;scene.cycles.use_denoising=False
+scene.cycles.use_adaptive_sampling=True
+scene.cycles.adaptive_threshold=.025
 scene.render.resolution_x=640;scene.render.resolution_y=560;scene.render.resolution_percentage=100
 scene.render.film_transparent=True;scene.render.image_settings.file_format='PNG';scene.render.image_settings.color_mode='RGBA'
 scene.render.filepath=str(out/'r20-independent-rockery.png')
