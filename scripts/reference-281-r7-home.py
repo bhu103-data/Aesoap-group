@@ -2361,8 +2361,8 @@ for frame in range(1,5):
     pose_files[name]=sha(site/'media'/name)
 assert len(set(pose_files.values()))==4
 reference_motion=r"""<style id="r38-reference-hand-motion">
-#web-story .r22-page[data-r38-source=reference]{animation-name:r38-reference-cycle!important;animation-duration:6s!important;animation-timing-function:linear!important;transform:none!important;transform-origin:0 0!important}
-@keyframes r38-reference-cycle{0%,10%,55%,100%{opacity:0}12%,52%{opacity:1}}
+#web-story .r22-page[data-r38-source=reference]{animation-name:r38-reference-cycle!important;animation-duration:6s!important;animation-timing-function:step-end!important;transform:none!important;transform-origin:0 0!important}
+@keyframes r38-reference-cycle{0%{opacity:0}12%{opacity:1}53%,100%{opacity:0}}
 #web-story .r22-page[data-r38-source=reference]>g{animation-play-state:inherit}
 #web-story .r22-page .r38-pose{opacity:0;animation-duration:6s;animation-iteration-count:infinite;animation-timing-function:step-end;animation-play-state:inherit;pointer-events:none}
 #web-story .r38-pose[data-pose="1"]{animation-name:r38-pose1}
@@ -2385,7 +2385,7 @@ s=p.read_text(encoding='utf-8')
 assert s.count('</body>')==1
 p.write_text(s.replace('</body>',reference_motion+'</body>'),encoding='utf-8')
 assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
-m.update(index_sha256=sha(p),reading_reference_revision='r48-original-reference-poses-no-ghost-interpolation',reading_hand_motion_status='reference GIF hand/book frames composited locally; limited native source resolution, not live-action footage',reading_reference_source_sha256=sha(source),reading_reference_pose_files=pose_files)
+m.update(index_sha256=sha(p),reading_reference_revision='r49-original-poses-binary-visibility-candidate',reading_hand_motion_status='reference GIF hand/book frames composited locally; limited native source resolution, not live-action footage',reading_reference_source_sha256=sha(source),reading_reference_pose_files=pose_files)
 r.write_text(json.dumps(m,indent=2)+'\n')
 q=qa.read_text(encoding='utf-8')
 anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
@@ -2416,6 +2416,12 @@ checks="""   for sel,label in [('#art-catalogue .ac-hero','home'),('.r20-reading
      active=group.locator('.r38-pose').evaluate_all("(nodes)=>nodes.filter(n=>Number(getComputedStyle(n).opacity)>.8).map(n=>n.dataset.pose)")
      assert active==[active_pose],(w,label,phase,active)
      if crop:page.screenshot(path=f'qa-r6-{w}-r38-{label}-pose{active_pose}.png',clip=crop)
+    # R49: the composited hand must never fade into the resting photographic hand.
+    for phase,expected in [(600,None),(719,None),(721,'1'),(1319,'1'),(1321,'2'),(2039,'2'),(2041,'3'),(2699,'3'),(2701,'4'),(3121,'4'),(3179,'4'),(3181,None),(3300,None),(5999,None)]:
+     reference_phase(phase)
+     actual=group.evaluate("g=>({opacity:Number(getComputedStyle(g).opacity),visible:[...g.querySelectorAll('.r38-pose')].filter(n=>Number(getComputedStyle(n).opacity)===1).map(n=>n.dataset.pose)})")
+     assert actual['opacity']==(1 if expected else 0),(w,label,phase,actual)
+     assert actual['visible']==([expected] if expected else []),(w,label,phase,actual)
     if crop:
      pa=f'qa-r6-{w}-r38-{label}-rest.png';pb=f'qa-r6-{w}-r38-{label}-pose3.png'
      values=[subprocess.check_output(['ffmpeg','-v','error','-i',name,'-f','rawvideo','-pix_fmt','rgb24','-']) for name in (pa,pb)]
