@@ -1545,3 +1545,32 @@ checks="""   controls=page.locator('#parody .v279-controls')
 """
 q=q.replace(anchor,checks+anchor)
 qa.write_text(q,encoding='utf-8')
+
+
+
+# R32: actual R29 desktop screenshots showed a 38px header with 44px controls
+# protruding into the photograph. Keep the full interactive row inside its bar.
+assert sha(p)==m['index_sha256'] and 'global_shopping_revision' in m
+header_polish=r"""<style id="r32-header-containment">
+body.delivery-v77.web-first:not(.vdeck-on)>header{box-sizing:border-box!important;height:auto!important;max-height:none!important;min-height:60px!important;padding-block:8px!important;align-items:center!important;row-gap:4px!important}
+body.delivery-v77.web-first:not(.vdeck-on)>header>.r22-global-tools{align-self:center!important;min-height:44px!important}
+body.delivery-v77.web-first:not(.vdeck-on)>header>.r22-global-tools>.r22-control{flex-shrink:0;min-height:44px!important}
+@media(max-width:599px){body.delivery-v77.web-first:not(.vdeck-on)>header{padding-block:7px!important;min-height:0!important;row-gap:2px!important}}
+</style>"""
+s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
+p.write_text(s.replace('</body>',header_polish+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),header_geometry_revision='281-r32-candidate')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   page.screenshot(path=f'qa-r6-{w}-r22-global-shop.png')"
+assert q.count(anchor)==1
+checks="""   header=page.locator('body > header')
+   geometry=header.evaluate('''(e)=>{const a=e.getBoundingClientRect();const c=[...e.querySelectorAll('.r22-global-tools .r22-control,nav a')].filter(n=>n.getClientRects().length&&getComputedStyle(n).visibility!=='hidden').map(n=>{const r=n.getBoundingClientRect();return {text:n.textContent.trim(),x:r.x,y:r.y,right:r.right,bottom:r.bottom,h:r.height}});return {top:a.top,bottom:a.bottom,left:a.left,right:a.right,height:a.height,controls:c}}''')
+   assert geometry['height']>=44 and all(c['y']>=geometry['top']-1 and c['bottom']<=geometry['bottom']+1 and c['x']>=geometry['left']-1 and c['right']<=geometry['right']+1 for c in geometry['controls']),geometry
+   assert len(geometry['controls'])>=9,geometry
+   print('R32 header containment',w,geometry,flush=True)
+   page.screenshot(path=f'qa-r6-{w}-r32-header.png')
+"""
+q=q.replace(anchor,checks+anchor)
+qa.write_text(q,encoding='utf-8')
