@@ -317,3 +317,76 @@ anchor2="   assert not errors,errors"
 assert q.count(anchor2)==1
 q=q.replace(anchor2,"   assert page.locator('.r9-botanical img').first.evaluate('(e)=>getComputedStyle(e).animationName')=='none'\n"+anchor2)
 qa.write_text(q,encoding='utf-8')
+
+
+# Product atelier: build on R9, reuse the single existing signature product
+# and the three verified material detail dialogs. No new media or duplicate pack.
+assert m['nature_revision']=='281-r9-candidate' and sha(p)==m['index_sha256']
+atelier = r"""<style id="r9-product-atelier">
+#web-story #art-catalogue .ac-exhibition .ac-feature.r9-atelier{position:relative;isolation:isolate;align-self:stretch;padding:clamp(5px,.8vw,12px)!important;outline:1px solid #847a56;outline-offset:-1px;background:linear-gradient(150deg,#f4ead7,#d9c6a2)!important}
+#web-story #art-catalogue .ac-exhibition .ac-feature.r9-atelier .ac-pack{height:clamp(118px,11vw,220px)!important;background:radial-gradient(ellipse at 50% 85%,#ad966c55,transparent 60%),linear-gradient(90deg,#eee2c5aa,#f9f1e4b0);display:flex;align-items:end;justify-content:center;position:relative}
+#web-story #art-catalogue .ac-exhibition .ac-feature.r9-atelier .ac-pack img{max-width:94%;max-height:100%;width:auto;object-fit:contain;filter:none!important;transform:none!important;animation:none!important}
+#web-story #art-catalogue .ac-exhibition .ac-feature.r9-atelier .ac-plinth{border-top-color:#adb083;box-shadow:inset 0 1px #d6cfad}
+#web-story #art-catalogue .r9-atelier-link{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:100%;min-height:44px;padding:7px 4px;margin-top:6px;background:#454e34;color:#fff5e2!important;border:1px solid #7a8159;font:500 11px/1.35 Arial,sans-serif;text-decoration:none;text-align:center;letter-spacing:.04em}
+#web-story #art-catalogue .r9-atelier-link:is(:hover,:focus-visible){background:#303925}
+#web-story #art-catalogue .r9-atelier-link:focus-visible{outline:2px solid #7d5830;outline-offset:2px}
+#aesoap-material-dialog{border-color:#9b8f6b!important}
+#aesoap-material-dialog .material-link{background:#454e34!important}
+#aesoap-material-dialog .material-close{width:44px;height:44px}
+@media(max-width:599px){#web-story #art-catalogue .ac-exhibition .ac-feature.r9-atelier .ac-pack{height:clamp(112px,33vw,190px)!important}#web-story #art-catalogue .r9-atelier-link{font-size:10px;letter-spacing:0}}
+</style><script id="r9-product-atelier-js">
+(()=>{'use strict';
+function init(){
+ const root=document.getElementById('art-catalogue');if(!root)return;
+ const features=root.querySelectorAll('.ac-exhibition .ac-feature'),craft=root.querySelector('#ac-craft');
+ if(features.length!==1||!craft)return;
+ const feature=features[0],pack=feature.querySelector('.ac-pack img');
+ if(!pack||feature.querySelector('.r9-atelier-link'))return;
+ feature.classList.add('r9-atelier');
+ const link=document.createElement('a');link.className='r9-atelier-link';link.href='#ac-craft';link.textContent='Explore the materials →';feature.append(link);
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();
+</script>"""
+s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
+p.write_text(s.replace('</body>',atelier+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),product_revision='r9-product-atelier-candidate')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
+assert q.count(anchor)==1
+gate="""   # Product detail uses one existing pack and the original material gallery.
+   signature=page.locator('#art-catalogue .ac-exhibition .r9-atelier')
+   assert signature.count()==1
+   assert signature.locator('.ac-pack img').count()==1
+   signature.scroll_into_view_if_needed()
+   pack=signature.locator('.ac-pack img')
+   pack.evaluate("(i)=>i.loading='eager'")
+   pack.evaluate("(i)=>i.decode()")
+   assert pack.evaluate("(i)=>i.naturalWidth>0 && i.naturalHeight>0")
+   print('Signature source dimensions:',w,pack.evaluate("(i)=>[i.naturalWidth,i.naturalHeight]"),flush=True)
+   assert pack.evaluate("(i)=>getComputedStyle(i).filter")=='none'
+   assert signature.locator('.r9-atelier-link').get_attribute('href')=='#ac-craft'
+   assert signature.locator('.r9-atelier-link').evaluate("(e)=>e.getBoundingClientRect().height>=44")
+   page.screenshot(path=f'qa-r6-{w}-signature-product.png')
+   signature.locator('.r9-atelier-link').click()
+   assert page.locator('#ac-craft').is_visible()
+   gallery=page.locator('#art-catalogue .ac-gallery a')
+   assert gallery.count()==3
+   for card in gallery.all():
+    card.scroll_into_view_if_needed()
+    card.locator('img').evaluate("(i)=>i.loading='eager'")
+    card.locator('img').evaluate("(i)=>i.decode()")
+    card.click()
+    detail=page.locator('#aesoap-material-dialog')
+    assert detail.is_visible()
+    assert detail.locator('h2').inner_text().strip()
+    detail.locator('img').evaluate("(i)=>i.decode()")
+    assert detail.locator('img').evaluate("(i)=>i.naturalWidth>0")
+    detail.locator('.material-close').click()
+    assert not detail.is_visible()
+   hero.scroll_into_view_if_needed()
+"""
+q=q.replace(anchor,gate+anchor)
+qa.write_text(q,encoding='utf-8')
