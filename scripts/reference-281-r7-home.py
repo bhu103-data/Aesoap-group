@@ -137,7 +137,7 @@ function init(){
  // Keep the site's existing primary navigation and film CTA. Reuse section IDs.
  rail.setAttribute('role','navigation');rail.setAttribute('aria-label','Explore the proposal');
  const actions=document.createElement('div');actions.className='r8-actions';
- actions.innerHTML='<a class="r8-action" href="#ac-compare">Explore hand washes →</a><button type="button" class="r8-bag-trigger" aria-haspopup="dialog">Bag <span class="r8-count" aria-live="polite">0</span></button><button type="button" class="r8-action r8-motion-toggle" aria-pressed="false">Pause motion</button>';
+ actions.innerHTML='<a class="r8-action" href="#ac-compare">Explore hand washes →</a><button type="button" class="r8-bag-trigger" aria-haspopup="dialog">Bag <span class="r8-count" aria-live="polite">0</span></button>';
  copy.append(actions);
  const craft=document.querySelector('#ac-craft .ac-bandcopy')||document.getElementById('ac-craft');
  if(!craft)throw Error('Missing existing material section');
@@ -145,14 +145,13 @@ function init(){
  const dlg=document.createElement('dialog');dlg.id='r8-bag-dialog';dlg.setAttribute('aria-labelledby','r8-bag-title');
  dlg.innerHTML='<button type="button" class="r8-close" aria-label="Close bag">×</button><h2 id="r8-bag-title">Your bag</h2><p class="r8-empty">Your bag is empty.</p><div class="r8-bag-row" hidden><strong>Aesoap Hand Wash — concept</strong><div class="r8-quantity"><button type="button" class="r8-minus" aria-label="Decrease quantity">−</button><span class="r8-qty" aria-live="polite">0</span><button type="button" class="r8-plus" aria-label="Increase quantity">+</button></div></div><p class="r8-note">Classroom concept demonstration. No real orders, payments or personal information.</p><button type="button" class="r8-demo" hidden>Complete demo</button><p class="r8-status" role="status"></p>';
  document.body.append(dlg);
- const q=s=>dlg.querySelector(s),open=actions.querySelector('.r8-bag-trigger'),toggle=actions.querySelector('.r8-motion-toggle');let qty=0,previous=null;
+ const q=s=>dlg.querySelector(s),open=actions.querySelector('.r8-bag-trigger');let qty=0,previous=null;
  function render(){actions.querySelector('.r8-count').textContent=String(qty);q('.r8-qty').textContent=String(qty);q('.r8-empty').hidden=qty!==0;q('.r8-bag-row').hidden=qty===0;q('.r8-demo').hidden=qty===0}
  function show(){previous=document.activeElement;q('.r8-status').textContent='';render();if(!dlg.open)dlg.showModal()}
  open.addEventListener('click',show);add.addEventListener('click',()=>{qty++;show()});q('.r8-close').addEventListener('click',()=>dlg.close());
  q('.r8-plus').addEventListener('click',()=>{qty++;render()});q('.r8-minus').addEventListener('click',()=>{qty=Math.max(0,qty-1);render();if(!qty)q('.r8-close').focus()});
  q('.r8-demo').addEventListener('click',()=>{q('.r8-status').textContent='Demo complete. No order was placed.'});
  dlg.addEventListener('close',()=>previous?.focus());
- toggle.addEventListener('click',()=>{const paused=hero.dataset.r8Paused!=='true';hero.dataset.r8Paused=String(paused);toggle.setAttribute('aria-pressed',String(paused));toggle.textContent=paused?'Resume motion':'Pause motion'});
  render();
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
@@ -194,10 +193,8 @@ checks="""   # Stage 2: controls work, are responsive and never submit real orde
    assert hero.locator('.r8-scene .bf-rest').count()==1
    water=hero.locator('.r8-scene .water')
    assert water.evaluate("(e)=>getComputedStyle(e).animationName")=='r8-water'
-   hero.locator('.r8-motion-toggle').click()
-   assert water.evaluate("(e)=>getComputedStyle(e).animationPlayState")=='paused'
-   hero.locator('.r8-motion-toggle').click()
-   assert hero.locator('.r8-motion-toggle').get_attribute('aria-pressed')=='false'
+   assert hero.locator('.r8-motion-toggle').count()==0
+   assert hero.locator('.r8-bag-trigger').count()==1
 """
 q=q.replace(anchor,checks+anchor)
 qa.write_text(q,encoding='utf-8')
@@ -953,6 +950,60 @@ checks="""   petal=hero.locator('.r20-petal')
    assert petal.count()==1 and petal.get_attribute('clip-path')=='url(#r20-petal-mask)'
    assert petal.evaluate("(e)=>Number(getComputedStyle(e).opacity)")>.9
    assert hero.locator('#r9-insect .r9-rest').evaluate("(e)=>Number(getComputedStyle(e).opacity)")>.9
+"""
+q=q.replace(anchor,checks+anchor)
+qa.write_text(q,encoding='utf-8')
+
+
+
+# R21: the art-directed homepage is a presentation, not an animation demo.
+# Visibility, intersection and page lifecycle govern motion without controls.
+assert sha(p)==m['index_sha256']
+clean="""<style id="r21-quiet-home">
+#art-catalogue .ac-hero:not([data-r7-active=true]) :is(.r7-frame,.r7-frame *,.ac-photo-shadow,.ac-photo-shadow:before,.ac-photo-shadow:after){animation-play-state:paused!important}
+#art-catalogue .ac-hero:not([data-r7-active=true]) .r7-frame::before,#art-catalogue .ac-hero:not([data-r7-active=true]) .r7-frame::after{animation-play-state:paused!important}
+#art-catalogue .ac-hero .r8-motion-toggle,#art-catalogue .ac-hero [data-animation-control]{display:none!important}
+@media(prefers-reduced-motion:reduce){#art-catalogue .ac-hero .r7-frame *{animation-play-state:paused!important}}
+</style><script id="r21-quiet-home-js">
+(()=>{'use strict';function init(){const h=document.querySelector('#art-catalogue .ac-hero');if(!h)return;
+let onScreen=false,pageActive=true;const mq=matchMedia('(prefers-reduced-motion: reduce)');
+const sync=()=>{const active=pageActive&&onScreen&&!document.hidden&&!mq.matches;h.dataset.r7Active=String(active);h.dataset.r8Paused=String(!active)};
+const measure=()=>{const r=h.getBoundingClientRect();onScreen=r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth;sync()};
+if('IntersectionObserver'in window)new IntersectionObserver(entries=>{onScreen=entries[0].isIntersecting;sync()},{threshold:0}).observe(h);
+else{window.addEventListener('scroll',measure,{passive:true});window.addEventListener('resize',measure,{passive:true})}
+document.addEventListener('visibilitychange',sync);window.addEventListener('pagehide',()=>{pageActive=false;sync()});window.addEventListener('pageshow',()=>{pageActive=true;measure()});mq.addEventListener?.('change',sync);
+const technical=/^(?:animated background|background animation|animation background|pause animation|resume animation|pause motion|resume motion|live background|animation preview|motion preview)$/i;
+for(const e of h.querySelectorAll('button,small,span,p,figcaption')){if(e.children.length===0&&technical.test(e.textContent.trim()))e.remove()}
+h.querySelectorAll('.r8-motion-toggle,[data-animation-control]').forEach(e=>e.remove());measure();
+}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init()})();
+</script>"""
+s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
+p.write_text(s.replace('</body>',clean+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),homepage_presentation_revision='281-r21-auto-motion-candidate')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
+assert q.count(anchor)==1
+checks="""   assert hero.locator('.r8-motion-toggle,[data-animation-control]').count()==0
+   assert hero.locator('.r8-bag-trigger').is_visible()
+   hero.scroll_into_view_if_needed()
+   page.wait_for_function("()=>document.querySelector('#art-catalogue .ac-hero').dataset.r7Active==='true'")
+   insect=hero.locator('#r9-insect')
+   assert insect.evaluate("(e)=>getComputedStyle(e).animationPlayState")=='running'
+   page.locator('#wl-11').scroll_into_view_if_needed()
+   page.wait_for_function("()=>document.querySelector('#art-catalogue .ac-hero').dataset.r7Active==='false'")
+   assert insect.evaluate("(e)=>getComputedStyle(e).animationPlayState")=='paused'
+   hero.scroll_into_view_if_needed()
+   page.wait_for_function("()=>document.querySelector('#art-catalogue .ac-hero').dataset.r7Active==='true'")
+   assert insect.evaluate("(e)=>getComputedStyle(e).animationPlayState")=='running'
+   # Deterministic page lifecycle events plus real viewport transitions.
+   page.evaluate("()=>window.dispatchEvent(new PageTransitionEvent('pagehide'))")
+   assert insect.evaluate("(e)=>getComputedStyle(e).animationPlayState")=='paused'
+   page.evaluate("()=>window.dispatchEvent(new PageTransitionEvent('pageshow'))")
+   page.wait_for_function("()=>document.querySelector('#art-catalogue .ac-hero').dataset.r7Active==='true'")
+   assert insect.evaluate("(e)=>getComputedStyle(e).animationPlayState")=='running'
+   page.screenshot(path=f'qa-r6-{w}-r21-clean-home.png')
 """
 q=q.replace(anchor,checks+anchor)
 qa.write_text(q,encoding='utf-8')
