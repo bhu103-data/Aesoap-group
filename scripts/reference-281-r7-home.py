@@ -532,8 +532,8 @@ living = r"""<style id="r11-living-scenes">
 #art-catalogue .r8-scene #r9-insect{animation:r11-flight-path 18s linear infinite;filter:drop-shadow(0 1px 1.5px #37291745)}
 #art-catalogue .r8-scene #r9-insect .r9-wing{animation:r11-wingbeat .24s ease-in-out infinite alternate}
 #art-catalogue .r8-scene #r9-insect .r9-far{animation-delay:-.12s}
-#art-catalogue .r8-scene #r9-insect .r9-flight{animation:r11-flight-visible 18s linear infinite}
-#art-catalogue .r8-scene #r9-insect .r9-rest{animation:r11-rest-visible 18s linear infinite}
+#art-catalogue .r8-scene #r9-insect .r9-flight{animation:r11-flight-visible 18s step-end infinite}
+#art-catalogue .r8-scene #r9-insect .r9-rest{animation:r11-rest-visible 18s step-end infinite}
 @keyframes r11-flight-path{
 0%,100%{transform:translate(1500px,123px) rotate(-16deg) scale(var(--living-butterfly-scale));animation-timing-function:ease-in-out}
 10%{transform:translate(1410px,96px) rotate(-22deg) scale(var(--living-butterfly-scale));animation-timing-function:ease-out}
@@ -544,8 +544,8 @@ living = r"""<style id="r11-living-scenes">
 78%{transform:translate(1432px,110px) rotate(-20deg) scale(var(--living-butterfly-scale));animation-timing-function:ease-in-out}
 90%{transform:translate(1475px,105px) rotate(12deg) scale(var(--living-butterfly-scale))}}
 @keyframes r11-wingbeat{from{transform:scaleX(.46) rotate(-5deg)}to{transform:scaleX(1) rotate(5deg)}}
-@keyframes r11-flight-visible{0%,47%,71%,100%{opacity:1}50%,68%{opacity:0}}
-@keyframes r11-rest-visible{0%,47%,71%,100%{opacity:0}50%,68%{opacity:1}}
+@keyframes r11-flight-visible{0%{opacity:1}50%{opacity:0}68%,100%{opacity:1}}
+@keyframes r11-rest-visible{0%{opacity:0}50%{opacity:1}68%,100%{opacity:0}}
 #art-catalogue .r8-scene #daylight-beams{animation:r11-daylight 9s ease-in-out infinite alternate}
 #art-catalogue .r8-scene #daylight-receiver{animation:r11-receiver 9s ease-in-out infinite alternate}
 @keyframes r11-daylight{from{opacity:.35;transform:translate(-9px,-3px)}to{opacity:.83;transform:translate(10px,4px)}}
@@ -875,6 +875,11 @@ checks="""   insect=hero.locator('#r9-insect')
    page.screenshot(path=f'qa-r6-{w}-r17-flight-clearance.png')
    scene.evaluate("(s)=>{for(const a of s.getAnimations({subtree:true})){a.currentTime=10800}}")
    page.screenshot(path=f'qa-r6-{w}-r17-rest-clearance.png')
+   # R50: one opaque butterfly pose only, with matching photographed petal occlusion.
+   for t,rest in [(0,False),(8480,False),(8999,False),(9001,True),(10800,True),(12239,True),(12241,False),(12780,False),(17999,False)]:
+    scene.evaluate("(s,t)=>{for(const a of s.getAnimations({subtree:true})){a.pause();a.currentTime=t}}",t)
+    opacities=scene.evaluate("s=>['#r9-insect .r9-flight','#r9-insect .r9-rest','.r20-petal'].map(sel=>Number(getComputedStyle(s.querySelector(sel)).opacity))")
+    assert opacities==([0,1,1] if rest else [1,0,0]),(w,t,opacities)
    scene.evaluate("(s)=>{for(const a of s.getAnimations({subtree:true})){a.currentTime=0;a.play()}}")
 """
 q=q.replace(anchor,checks+anchor)
@@ -930,7 +935,7 @@ qa.write_text(q,encoding='utf-8')
 # the resting insect, not an invented vector flower or full-scene overlay.
 assert sha(p)==m['index_sha256']
 contact="""<style id="r20-flower-contact">
-#art-catalogue .r8-scene .r20-petal{pointer-events:none;animation:r11-rest-visible 18s linear infinite}
+#art-catalogue .r8-scene .r20-petal{pointer-events:none;animation:r11-rest-visible 18s step-end infinite}
 </style><script id="r20-flower-contact-js">
 (()=>{'use strict';function init(){const scene=document.querySelector('#art-catalogue .r8-scene'),insect=scene?.querySelector('#r9-insect');if(!insect||scene.querySelector('.r20-petal'))return;
 const photo=document.querySelector('#art-catalogue .r7-frame .ac-concept-scene'),src=photo?.getAttribute('src');if(!src)return;
@@ -2378,8 +2383,8 @@ for frame in range(1,5):
     pose_files[name]=sha(site/'media'/name)
 assert len(set(pose_files.values()))==4
 reference_motion=r"""<style id="r38-reference-hand-motion">
-#web-story .r22-page[data-r38-source=reference]{animation-name:r38-reference-cycle!important;animation-duration:6s!important;animation-timing-function:linear!important;transform:none!important;transform-origin:0 0!important}
-@keyframes r38-reference-cycle{0%,10%,55%,100%{opacity:0}12%,52%{opacity:1}}
+#web-story .r22-page[data-r38-source=reference]{animation-name:r38-reference-cycle!important;animation-duration:6s!important;animation-timing-function:step-end!important;transform:none!important;transform-origin:0 0!important}
+@keyframes r38-reference-cycle{0%{opacity:0}12%{opacity:1}53%,100%{opacity:0}}
 #web-story .r22-page[data-r38-source=reference]>g{animation-play-state:inherit}
 #web-story .r22-page .r38-pose{opacity:0;animation-duration:6s;animation-iteration-count:infinite;animation-timing-function:step-end;animation-play-state:inherit;pointer-events:none}
 #web-story .r38-pose[data-pose="1"]{animation-name:r38-pose1}
@@ -2402,7 +2407,7 @@ s=p.read_text(encoding='utf-8')
 assert s.count('</body>')==1
 p.write_text(s.replace('</body>',reference_motion+'</body>'),encoding='utf-8')
 assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
-m.update(index_sha256=sha(p),reading_reference_revision='r48-original-reference-poses-no-ghost-interpolation',reading_hand_motion_status='reference GIF hand/book frames composited locally; limited native source resolution, not live-action footage',reading_reference_source_sha256=sha(source),reading_reference_pose_files=pose_files)
+m.update(index_sha256=sha(p),reading_reference_revision='r49-original-poses-binary-visibility-candidate',reading_hand_motion_status='reference GIF hand/book frames composited locally; limited native source resolution, not live-action footage',reading_reference_source_sha256=sha(source),reading_reference_pose_files=pose_files)
 r.write_text(json.dumps(m,indent=2)+'\n')
 q=qa.read_text(encoding='utf-8')
 anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
@@ -2433,6 +2438,12 @@ checks="""   for sel,label in [('#art-catalogue .ac-hero','home'),('.r20-reading
      active=group.locator('.r38-pose').evaluate_all("(nodes)=>nodes.filter(n=>Number(getComputedStyle(n).opacity)>.8).map(n=>n.dataset.pose)")
      assert active==[active_pose],(w,label,phase,active)
      if crop:page.screenshot(path=f'qa-r6-{w}-r38-{label}-pose{active_pose}.png',clip=crop)
+    # R49: the composited hand must never fade into the resting photographic hand.
+    for phase,expected in [(600,None),(719,None),(721,'1'),(1319,'1'),(1321,'2'),(2039,'2'),(2041,'3'),(2699,'3'),(2701,'4'),(3121,'4'),(3179,'4'),(3181,None),(3300,None),(5999,None)]:
+     reference_phase(phase)
+     actual=group.evaluate("g=>({opacity:Number(getComputedStyle(g).opacity),visible:[...g.querySelectorAll('.r38-pose')].filter(n=>Number(getComputedStyle(n).opacity)===1).map(n=>n.dataset.pose)})")
+     assert actual['opacity']==(1 if expected else 0),(w,label,phase,actual)
+     assert actual['visible']==([expected] if expected else []),(w,label,phase,actual)
     if crop:
      pa=f'qa-r6-{w}-r38-{label}-rest.png';pb=f'qa-r6-{w}-r38-{label}-pose3.png'
      values=[subprocess.check_output(['ffmpeg','-v','error','-i',name,'-f','rawvideo','-pix_fmt','rgb24','-']) for name in (pa,pb)]
@@ -2988,18 +2999,20 @@ product_light=r"""<style id="r47-product-photographic-light">
 (()=>{const boot=()=>{
 const box=document.querySelector('#intro .atelier-product .atelier-visual'),img=box?.querySelector(':scope > img');if(!box||!img||box.querySelector('.r47-photo-shadow'))return;
 box.classList.add('r47-light-receiver');const shadow=document.createElement('span');shadow.className='r47-photo-shadow';shadow.setAttribute('aria-hidden','true');shadow.dataset.active='false';shadow.append(document.createElement('span'));box.append(shadow);
-const media=matchMedia('(prefers-reduced-motion: reduce)');let visible=false;
+const media=matchMedia('(prefers-reduced-motion: reduce)');let visible=false,pageActive=true;
 const layout=()=>{const b=box.getBoundingClientRect(),r=img.getBoundingClientRect();if(!img.naturalWidth||!r.width||!r.height)return;const ratio=Math.min(r.width/img.naturalWidth,r.height/img.naturalHeight),w=img.naturalWidth*ratio,h=img.naturalHeight*ratio;Object.assign(shadow.style,{left:(r.left-b.left+(r.width-w)/2-box.clientLeft)+'px',top:(r.top-b.top+(r.height-h)/2-box.clientTop)+'px',width:w+'px',height:h+'px'})};
-const sync=()=>{shadow.dataset.active=String(visible&&!document.hidden&&!media.matches&&document.documentElement.dataset.aesoapPageActive!=='false')};
-if('IntersectionObserver'in window)new IntersectionObserver(es=>{visible=es[0].isIntersecting;sync()},{threshold:0.08}).observe(box);else{visible=true;sync()}
+const sync=()=>{shadow.dataset.active=String(pageActive&&visible&&!document.hidden&&!media.matches&&document.documentElement.dataset.aesoapPageActive!=='false')};
+const measure=()=>{const r=box.getBoundingClientRect(),w=Math.max(0,Math.min(innerWidth,r.right)-Math.max(0,r.left)),h=Math.max(0,Math.min(innerHeight,r.bottom)-Math.max(0,r.top));visible=r.width*r.height>0&&w*h/(r.width*r.height)>=.08;sync()};
+if('IntersectionObserver'in window)new IntersectionObserver(es=>{visible=es[0].isIntersecting&&es[0].intersectionRatio>=.08;sync()},{threshold:[0,.08]}).observe(box);else{addEventListener('scroll',measure,{passive:true});addEventListener('resize',measure,{passive:true});measure()}
+new MutationObserver(sync).observe(document.documentElement,{attributes:true,attributeFilter:['data-aesoap-page-active']});
 if('ResizeObserver'in window){const ro=new ResizeObserver(layout);ro.observe(box);ro.observe(img)}else addEventListener('resize',layout,{passive:true});
-img.addEventListener('load',layout);document.addEventListener('visibilitychange',sync);media.addEventListener?media.addEventListener('change',sync):media.addListener(sync);addEventListener('pageshow',sync);addEventListener('pagehide',()=>shadow.dataset.active='false');layout();sync()
+img.addEventListener('load',layout);document.addEventListener('visibilitychange',sync);media.addEventListener?media.addEventListener('change',sync):media.addListener(sync);addEventListener('pageshow',()=>{pageActive=true;measure()});addEventListener('pagehide',()=>{pageActive=false;sync()});layout();sync()
 };if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot()})();
 </script>"""
 s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
 p.write_text(s.replace('</body>',product_light+'</body>'),encoding='utf-8')
 assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
-m.update(index_sha256=sha(p),optical_motion_revision='r47-native-photo-light-receiver-candidate')
+m.update(index_sha256=sha(p),optical_motion_revision='r52-native-photo-light-lifecycle-candidate')
 r.write_text(json.dumps(m,indent=2)+'\n')
 q=qa.read_text(encoding='utf-8')
 anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
@@ -3031,6 +3044,17 @@ gate="""   receiver=page.locator('#intro .atelier-product .atelier-visual')
    assert delta<12,(w,delta,'Unnaturally large global change')
    print('R47 actual product photograph pixel movement:',w,fraction,delta,flush=True)
    receiver.evaluate("e=>{for(const [a,s] of e.__r47Paused)if(s==='running')a.play();delete e.__r47Paused}")
+   # R52: product motion follows root suspension, page lifecycle, and restores only while visible.
+   page.evaluate("()=>{document.documentElement.dataset.aesoapPageActive='false'}")
+   page.wait_for_function("()=>document.querySelector('#intro .r47-photo-shadow').dataset.active==='false'")
+   assert layer.evaluate("e=>getComputedStyle(e).animationPlayState")=='paused'
+   page.evaluate("()=>{document.documentElement.dataset.aesoapPageActive='true'}")
+   page.wait_for_function("()=>document.querySelector('#intro .r47-photo-shadow').dataset.active==='true'")
+   page.evaluate("()=>dispatchEvent(new Event('pagehide'))")
+   page.wait_for_function("()=>document.querySelector('#intro .r47-photo-shadow').dataset.active==='false'")
+   assert layer.evaluate("e=>getComputedStyle(e).animationPlayState")=='paused'
+   page.evaluate("()=>dispatchEvent(new Event('pageshow'))")
+   page.wait_for_function("()=>document.querySelector('#intro .r47-photo-shadow').dataset.active==='true'")
    hero.scroll_into_view_if_needed()
    page.wait_for_function("()=>document.querySelector('#intro .r47-photo-shadow').dataset.active==='false'")
    assert layer.evaluate("(e)=>getComputedStyle(e).animationPlayState")=='paused'
@@ -3132,6 +3156,47 @@ assert q.count(anchor)==1
 checks="""   assert page.evaluate("()=>!(/Minji\\\\s+Kim/i.test(document.body.innerText))")
    assert page.evaluate("()=>!Array.from(document.querySelectorAll('[data-speaker]')).some(e=>/Minji\\\\s+Kim/i.test(e.dataset.speaker||''))")
    assert page.locator('#wl-3').evaluate("e=>/Minji\\\\s+Jung/i.test(e.innerText)||/Minji\\\\s+Jung/i.test(e.dataset.speaker||'')")
+"""
+q=q.replace(anchor,checks+anchor)
+compile(q,str(qa),'exec')
+qa.write_text(q,encoding='utf-8')
+
+
+# R53: default raster images to proportional rendering; repair explicit
+# fill declarations only. Preserve intentional cover crops and SVG animation.
+# Do not resize the actual image box, change original assets or claim upscaling.
+assert sha(p)==m['index_sha256']
+ratio_guard=r"""<style id="r53-raster-proportions">
+html body img{object-fit:contain}
+</style><script id="r53-raster-proportions-js">
+(()=>{'use strict';
+const seen=new WeakSet();
+function protect(i){if(!(i instanceof HTMLImageElement))return;
+ if(getComputedStyle(i).objectFit==='fill'){i.style.setProperty('object-fit','contain','important');i.dataset.r53Fit='contain'}
+}
+function bind(i){if(seen.has(i))return;seen.add(i);i.addEventListener('load',()=>protect(i));protect(i)}
+function scan(){for(const i of document.images){bind(i);protect(i)}}
+function init(){scan();new MutationObserver(es=>{for(const e of es){if(e.type==='attributes'){protect(e.target);continue}for(const n of e.addedNodes){if(n.nodeType!==1)continue;if(n.matches('img'))bind(n);for(const i of n.querySelectorAll('img'))bind(i)}}}).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['src','srcset','sizes','class','style']});let pending=false;addEventListener('resize',()=>{if(!pending){pending=true;requestAnimationFrame(()=>{pending=false;scan()})}},{passive:true});addEventListener('pageshow',scan)}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();
+</script>"""
+s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
+p.write_text(s.replace('</body>',ratio_guard+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),image_proportion_revision='r53-proportional-raster-rendering-candidate')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks="""   # R53: inspect every currently laid-out HTML raster image, not just one gallery.
+   page.evaluate("()=>{for(const i of document.images){if(i.getClientRects().length)i.loading='eager'}}")
+   page.wait_for_function("()=>[...document.images].filter(i=>i.getClientRects().length&&getComputedStyle(i).visibility!=='hidden').every(i=>i.complete)",timeout=30000)
+   image_geometry=page.evaluate('''()=>[...document.images].filter(i=>{const s=getComputedStyle(i);return i.getClientRects().length&&i.clientWidth>0&&i.clientHeight>0&&s.visibility!=='hidden'}).map(i=>{const s=getComputedStyle(i),px=v=>parseFloat(v)||0,w=i.clientWidth-px(s.paddingLeft)-px(s.paddingRight),h=i.clientHeight-px(s.paddingTop)-px(s.paddingBottom),nw=i.naturalWidth,nh=i.naturalHeight,f=s.objectFit;return {source:(i.currentSrc||i.src).startsWith('data:')?'inline':i.currentSrc||i.src,native:[nw,nh],content:[w,h],fit:f,decoded:i.complete&&nw>0&&nh>0,boxRatioError:nw&&nh&&w>0&&h>0?Math.abs((w/h)/(nw/nh)-1):null}})''')
+   assert len(image_geometry)>10,(w,len(image_geometry))
+   failures=[v for v in image_geometry if not v['decoded'] or v['content'][0]<=0 or v['content'][1]<=0 or v['fit']=='fill']
+   assert not failures,(w,failures)
+   data['r53_all_raster_proportions']=image_geometry
+   print('R53 proportional HTML images:',w,len(image_geometry),'intentional cover crops:',sum(v['fit']=='cover' for v in image_geometry),flush=True)
 """
 q=q.replace(anchor,checks+anchor)
 compile(q,str(qa),'exec')
