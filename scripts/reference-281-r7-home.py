@@ -2374,7 +2374,7 @@ checks='''   product=page.locator('#intro .atelier-product .atelier-visual>img[s
    assert product.is_visible()
    product.evaluate("(i)=>i.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'})")
    print('R40 native introduction geometry:',w,product.evaluate("(i)=>{const r=i.getBoundingClientRect(),s=getComputedStyle(i);return {x:r.x,y:r.y,w:r.width,h:r.height,display:s.display,visibility:s.visibility,chapter:i.closest('section')?.id}}"),flush=True)
-   page.wait_for_function("()=>{const i=document.querySelector('#intro .atelier-product .atelier-visual>img[src$=\"native-product-ritual.webp\"]'),r=i?.getBoundingClientRect(),s=i&&getComputedStyle(i);return !!r&&s.visibility==='visible'&&s.display!=='none'&&r.width>80&&r.height>80&&r.top<innerHeight&&r.bottom>0&&r.left>=-2&&r.right<=innerWidth+2}")
+   page.wait_for_function("()=>{const i=Array.from(document.querySelectorAll('#intro .atelier-product .atelier-visual>img')).find(n=>n.getAttribute('src')?.endsWith('native-product-ritual.webp')),r=i?.getBoundingClientRect(),s=i&&getComputedStyle(i);return !!r&&s.visibility==='visible'&&s.display!=='none'&&r.width>80&&r.height>80&&r.top<innerHeight&&r.bottom>0&&r.left>=-2&&r.right<=innerWidth+2}")
    page.screenshot(path=f'qa-r6-{w}-native-responsive-product.png')
    visible_stage=page.locator('#site-opening .atelier-hero .v150-stage')
    assert visible_stage.is_visible()
