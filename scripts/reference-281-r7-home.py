@@ -317,3 +317,60 @@ anchor2="   assert not errors,errors"
 assert q.count(anchor2)==1
 q=q.replace(anchor2,"   assert page.locator('.r9-botanical img').first.evaluate('(e)=>getComputedStyle(e).animationName')=='none'\n"+anchor2)
 qa.write_text(q,encoding='utf-8')
+
+# Independent R9 lighting study; preserve photo geometry and all existing media.
+# Director preflight: fixed camera, window-driven shadow motion, no generic particles.
+assert m['nature_revision']=='281-r9-candidate'
+assert sha(p)==m['index_sha256']
+light_study="""<style id="reference-r9-light-study">
+/* Separate the light field from the botanical photographic plate. */
+#web-story .r9-botanical .r9-photo{animation:none!important;transform:none!important}
+#web-story .r9-botanical:not(.r9-shadows)::before{
+ content:'';position:absolute;inset:-12% -8%;z-index:1;pointer-events:none;
+ background:url('media/v240-dapple-shadow.webp') center/cover no-repeat;
+ mix-blend-mode:multiply;opacity:.21;transform-origin:75% 15%;
+ animation:r9-light-study-shadow 24s ease-in-out infinite alternate;
+ animation-play-state:paused}
+#web-story .r9-botanical.r9-foreground::before{animation-duration:31s;animation-delay:-8s;transform-origin:20% 80%}
+#web-story .r9-botanical[data-r9-active=true]:not(.r9-shadows)::before{animation-play-state:running}
+#web-story .r9-botanical.r9-shadows .r9-photo{animation:r9-light-study-shadow 29s ease-in-out infinite alternate!important;animation-play-state:paused!important;transform:none}
+#web-story .r9-botanical.r9-shadows[data-r9-active=true] .r9-photo{animation-play-state:running!important}
+@keyframes r9-light-study-shadow{
+ 0%{transform:translate3d(-1%,0,0) rotate(-.4deg);opacity:.22}
+ 37%{transform:translate3d(.5%,.8%,0) rotate(.15deg);opacity:.32}
+ 72%{transform:translate3d(1.1%,-.4%,0) rotate(.35deg);opacity:.24}
+ 100%{transform:translate3d(.2%,.2%,0) rotate(-.1deg);opacity:.29}}
+/* Existing physical sources remain the only lighting cues in the hero. */
+#art-catalogue .r8-scene #daylight-beams,#art-catalogue .r8-scene #daylight-receiver{animation-timing-function:cubic-bezier(.37,.06,.44,.98)}
+#art-catalogue .r8-scene #r9-insect{animation-timing-function:cubic-bezier(.42,.04,.58,.98)}
+@media(prefers-reduced-motion:reduce){
+ #web-story .r9-botanical::before,#web-story .r9-botanical.r9-shadows .r9-photo{animation:none!important;transform:none!important}
+ #web-story .r9-botanical::before{opacity:.21}}
+</style>"""
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1 and 'reference-r9-light-study' not in s
+p.write_text(s.replace('</body>',light_study+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),lighting_revision='r9-independent-light-study')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
+assert q.count(anchor)==1
+checks="""   # Verify the fixed botanical plate and independent photographic shadow.
+   band=page.locator('.r9-botanical.r9-blossom')
+   band.scroll_into_view_if_needed()
+   page.wait_for_function("document.querySelector('.r9-botanical.r9-blossom').dataset.r9Active==='true'")
+   assert band.locator('img').evaluate("(e)=>getComputedStyle(e).animationName")=='none'
+   assert band.evaluate("(e)=>getComputedStyle(e,'::before').animationName")=='r9-light-study-shadow'
+   assert band.evaluate("(e)=>getComputedStyle(e,'::before').animationPlayState")=='running'
+   assert band.evaluate("(e)=>getComputedStyle(e,'::before').pointerEvents")=='none'
+   band.screenshot(path=f'qa-r6-{w}-botanical-light-study.png')
+   hero.scroll_into_view_if_needed()
+   page.wait_for_function("document.querySelector('.r9-botanical.r9-blossom').dataset.r9Active==='false'")
+   assert band.evaluate("(e)=>getComputedStyle(e,'::before').animationPlayState")=='paused'
+"""
+q=q.replace(anchor,checks+anchor)
+anchor="   assert not errors,errors"
+assert q.count(anchor)==1
+q=q.replace(anchor,"   assert page.locator('.r9-botanical.r9-blossom').evaluate(\"(e)=>getComputedStyle(e,'::before').animationName\")=='none'\n"+anchor)
+qa.write_text(q,encoding='utf-8')
