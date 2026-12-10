@@ -65,6 +65,7 @@ with sync_playwright() as pw:
     for name,engine,launch,w,h in profiles:
         browser=engine.launch(**launch)
         options={'viewport':{'width':w,'height':h}}
+        if mode=='mac':options.update(device_scale_factor=2)
         if name.startswith('ipad-'):options.update(is_mobile=True,has_touch=True,device_scale_factor=2,user_agent=UA['ipad'])
         if name.startswith('iphone-'):options.update(is_mobile=True,has_touch=True,device_scale_factor=3,user_agent=UA['iphone'])
         if name=='android-chromium':options.update(is_mobile=True,has_touch=True,user_agent=UA['android'])
@@ -164,6 +165,45 @@ with sync_playwright() as pw:
                 assert voices.locator('.r21-panel-gallery .r21-panel').evaluate_all("cards=>cards.every(c=>getComputedStyle(c).backgroundColor==='rgb(255, 255, 255)'&&getComputedStyle(c.querySelector('figcaption')).color==='rgb(41, 40, 35)')"),(name,state,'voices cards')
                 voices.evaluate("e=>e.scrollIntoView({block:'start',behavior:'instant'})")
                 page.screenshot(path=str(out/f'{name}-{state}-voices-white.png'),timeout=30000)
+            # R58+ exact-release gallery interaction checks. Exercise real touch
+            # on mobile contexts and keyboard plus pointer on desktop; preserve
+            # original source bytes and record each result against the pinned SHA.
+            if m.get('campaign_detail_revision'):
+                dialog=page.locator('#r58-campaign-detail')
+                page.wait_for_function("()=>document.querySelectorAll('#web-story .r58-photo-detail').length===6")
+                details=[]
+                touch=bool(options.get('has_touch'))
+                for section in ('wl-4','wl-7'):
+                    gallery=page.locator('#'+section+' .r21-panel-gallery')
+                    assert gallery.locator('.r58-photo-detail').count()==3,(name,state,section)
+                    for index,figure in enumerate(gallery.locator('.r21-panel').all()):
+                        button=figure.locator('.r58-photo-detail')
+                        image=figure.locator('img')
+                        image.evaluate("i=>{i.loading='eager';return i.decode()}")
+                        original=image.evaluate("i=>({src:i.currentSrc||i.src,width:i.naturalWidth,height:i.naturalHeight})")
+                        if touch:button.tap()
+                        else:button.click()
+                        assert dialog.is_visible(),(name,state,section,index,'detail not open')
+                        actual=dialog.locator('img').evaluate("i=>i.decode().then(()=>({src:i.currentSrc||i.src,width:i.naturalWidth,height:i.naturalHeight,fit:getComputedStyle(i).objectFit}))")
+                        assert actual['fit']=='contain' and all(actual[k]==original[k] for k in original),(name,state,section,index,original,actual)
+                        assert dialog.evaluate("d=>{const r=d.getBoundingClientRect();return r.left>=-1&&r.right<=innerWidth+1&&r.top>=-1&&r.bottom<=innerHeight+1}"),(name,state,section,index,'dialog overflow')
+                        if index==0:page.screenshot(path=str(out/f'{name}-{state}-{section}-original-detail.png'),timeout=30000)
+                        close=dialog.locator('button')
+                        if touch:close.tap()
+                        else:close.click()
+                        assert not dialog.is_visible()
+                        button.evaluate("b=>new Promise((resolve,reject)=>{let n=0;function check(){if(document.activeElement===b)return resolve(true);if(++n>60)return reject(Error('focus not restored'));requestAnimationFrame(check)}check()})")
+                        if not touch:
+                            button.press('Enter')
+                            assert dialog.is_visible()
+                            page.keyboard.press('Escape')
+                            assert not dialog.is_visible()
+                            button.evaluate("b=>new Promise((resolve,reject)=>{let n=0;function check(){if(document.activeElement===b)return resolve(true);if(++n>60)return reject(Error('focus not restored'));requestAnimationFrame(check)}check()})")
+                        assert not page.evaluate('document.documentElement.scrollWidth>innerWidth+2')
+                        details.append({'section':section,'index':index,'original':original,'input':'touch' if touch else 'pointer+keyboard','passed':True})
+                assert len(details)==6
+                (out/f'{name}-{state}-campaign-detail.json').write_text(json.dumps({'profile':name,'state':state,'index_sha256':expected,'details':details},indent=2))
+                print('Exact release original photo interaction:',name,state,len(details),flush=True)
             page.evaluate("()=>window.scrollTo({top:0,behavior:'instant'})")
 
         page.locator('.r22-global-tools .r22-bag').click()
