@@ -695,3 +695,36 @@ checks="""   for selector,label in [('#ac-craft','material'),('#ac-library','lib
 """
 q=q.replace(anchor,checks+anchor)
 qa.write_text(q,encoding='utf-8')
+
+
+# R16: fix actual 390px screenshot defect: the horizontally scrolling header
+# concealed the final campaign/conclusion links. Use a two-row compact nav
+# with all seven existing links visible and adequate touch targets.
+assert m['library_material_revision']=='281-r15-candidate' and sha(p)==m['index_sha256']
+navfix="""<style id="reference-281-r16-navigation">
+@media(max-width:599px){
+body.delivery-v77.web-first:not(.vdeck-on)>header{box-sizing:border-box;display:flex!important;flex-wrap:wrap!important;align-items:center!important;justify-content:space-between!important;padding:7px 14px 5px!important;gap:2px!important;height:auto!important;min-height:0!important;background:#28251c!important}
+body.delivery-v77.web-first:not(.vdeck-on)>header>nav{box-sizing:border-box;display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));width:100%!important;flex:1 1 100%!important;gap:0 4px!important;overflow:visible!important;padding:0!important;align-items:stretch;justify-content:stretch!important}
+body.delivery-v77.web-first:not(.vdeck-on)>header>nav>a{display:flex!important;align-items:center;justify-content:center;min-height:44px!important;min-width:0;padding:5px 2px!important;white-space:normal!important;text-align:center;font:500 10px/1.25 system-ui,sans-serif!important;letter-spacing:.025em!important}
+body.delivery-v77.web-first:not(.vdeck-on)>header>nav>a:focus-visible{outline-offset:-3px!important}
+html:has(body.delivery-v77.web-first:not(.vdeck-on)){scroll-padding-top:144px}
+}
+</style>"""
+s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
+p.write_text(s.replace('</body>',navfix+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),navigation_revision='281-r16-candidate')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
+assert q.count(anchor)==1
+checks="""   if w==390:
+    nav=page.locator('body > header nav')
+    assert nav.locator('a').count()==7
+    bounds=nav.locator('a').evaluate_all("(links)=>links.map(e=>{const r=e.getBoundingClientRect();return {left:r.left,right:r.right,h:r.height,text:e.textContent}})")
+    assert all(x['left']>=0 and x['right']<=w+1 and x['h']>=44 for x in bounds),bounds
+    assert nav.evaluate("(e)=>e.scrollWidth<=e.clientWidth+1")
+    page.screenshot(path=f'qa-r6-{w}-r16-navigation.png')
+"""
+q=q.replace(anchor,checks+anchor)
+qa.write_text(q,encoding='utf-8')
