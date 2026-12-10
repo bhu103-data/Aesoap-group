@@ -2916,8 +2916,14 @@ for line in lines:
   recoveries+=1
  out.append(line)
  if ('.scroll_into_view_if_needed()' in line or ('scrollIntoView(' in line and '.evaluate(' in line)) and line.strip().endswith(')'):
-  out.append(indent+'page.evaluate("()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))")\n')
-  out.append(indent+'page.wait_for_function("()=>document.documentElement.dataset.aesoapScrolling!==\\x27true\\x27",timeout=5000)\n')
+  if line.strip().startswith('if ') and ':' in line:
+   indent += ' '
+   original=out.pop()
+   prefix,statement=original.split(':',1)
+   out.append(prefix+':\n'+indent+statement.lstrip())
+  owner='fresh' if re.search(r'\bfresh\.',line) else 'probe' if re.search(r'\bprobe\.',line) else 'old' if re.search(r'\bold\.',line) else 'page'
+  out.append(indent+owner+'.evaluate("()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))")\n')
+  out.append(indent+owner+'.wait_for_function("()=>document.documentElement.dataset.aesoapScrolling!==\\x27true\\x27",timeout=5000)\n')
   settles+=1
 assert settles>=10 and recoveries>=4,(settles,recoveries)
 q=''.join(out)
