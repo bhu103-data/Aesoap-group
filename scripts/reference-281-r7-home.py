@@ -379,7 +379,7 @@ legacy="location.pathname+'?release=281-r1#ac-home'"
 # The first legacy script may use an escaped literal in the Python source,
 # but its emitted HTML contains this exact expression.
 assert s.count(legacy)==2, 'Expected exactly two legacy entry redirects'
-revision='281-r11-entry-candidate'
+revision='281-r12-entry-candidate'
 replacement="(()=>{const u=new URL(location.href);u.searchParams.set('release','"+revision+"');u.hash='ac-home';return u.pathname+u.search+u.hash})()"
 s=s.replace(legacy,replacement)
 # Mark the assembled revision without adding another user-visible heading.
@@ -394,4 +394,69 @@ anchor="   page.wait_for_selector('#art-catalogue .ac-photo-shadow',state='attac
 assert q.count(anchor)==1
 q=q.replace("page.goto(base+'?release=281-r6#intro'", "page.goto(base+'?release=281-r1&utm_source=qa#intro'")
 q=q.replace(anchor,anchor+"\n   page.wait_for_function(\"()=>location.hash==='#ac-home'&&new URLSearchParams(location.search).get('release')==='"+revision+"'\")\n   assert page.evaluate(\"()=>new URLSearchParams(location.search).get('utm_source')\")=='qa'\n   assert page.locator('meta[name=aesoap-home-revision]').get_attribute('content')=='"+revision+"'")
+qa.write_text(q,encoding='utf-8')
+
+
+# R12: an independent, accessible concept-product detail experience.
+# Reuse the original exhibition image; no duplicate product row or invented
+# claims. All existing comparison and demo shopping controls remain intact.
+assert sha(p)==m['index_sha256']
+assert m['editorial_revision']=='281-r10-candidate'
+detail="""<style id="reference-281-r12-product">
+#web-story #art-catalogue .r12-detail-trigger{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 16px;margin:8px 10px 0 0;background:#414b34;color:#fff4df;border:1px solid #414b34;font:400 14px/1.4 Georgia,serif;cursor:pointer}
+#web-story #art-catalogue .r12-detail-trigger:hover{background:#535e44}
+#web-story #art-catalogue .r12-detail-trigger:focus-visible,#r12-product-dialog button:focus-visible{outline:2px solid #9d763e;outline-offset:4px}
+#r12-product-dialog{box-sizing:border-box;width:min(860px,calc(100% - 28px));max-height:calc(100% - 32px);overflow:auto;padding:0;border:1px solid #9b8967;border-radius:0;background:#f0e7d4;color:#342e23;box-shadow:0 24px 70px #211a1455}
+#r12-product-dialog::backdrop{background:#1e211bcc}
+#r12-product-dialog .r12-close{position:absolute;right:10px;top:10px;z-index:2;min-width:44px;min-height:44px;border:1px solid #9b8967;background:#f0e7d4;color:#342e23;font:24px/1 Georgia,serif;cursor:pointer}
+#r12-product-dialog .r12-grid{display:grid;grid-template-columns:1fr 1fr;min-width:0}
+#r12-product-dialog .r12-photo{display:grid;place-items:center;min-width:0;min-height:320px;padding:30px;background:radial-gradient(ellipse at 50% 35%,#eee2c8,#c4af8b)}
+#r12-product-dialog .r12-photo img{display:block;width:100%;height:clamp(200px,29vw,410px);object-fit:contain;max-width:100%}
+#r12-product-dialog .r12-copy{padding:clamp(28px,5vw,58px);align-self:center;min-width:0}
+#r12-product-dialog h2{font:400 clamp(30px,4vw,48px)/1.08 Georgia,serif;letter-spacing:-.025em;margin:0 0 18px;color:#342e23}
+#r12-product-dialog p{font:400 15px/1.7 system-ui,sans-serif;margin:0 0 18px;color:#494333}
+#r12-product-dialog .r12-note{font-size:12px;border-top:1px solid #bca98b;padding-top:16px}
+#r12-product-dialog .r12-done{min-height:44px;padding:10px 18px;color:#fff4df;background:#414b34;border:1px solid #414b34;font:400 14px/1.4 Georgia,serif;cursor:pointer}
+@media(max-width:599px){#r12-product-dialog .r12-grid{grid-template-columns:1fr}#r12-product-dialog .r12-photo{min-height:0;padding:20px}#r12-product-dialog .r12-copy{padding:24px}}
+</style>
+<script id="reference-281-r12-product-js">
+(()=>{'use strict';function init(){
+const root=document.getElementById('art-catalogue'),feature=root?.querySelector('#ac-compare .ac-feature'),add=root?.querySelector('.r8-add'),image=feature?.querySelector('.ac-pack img');
+if(!root||!feature||!add||!image||document.getElementById('r12-product-dialog'))return;
+const trigger=document.createElement('button');trigger.type='button';trigger.className='r12-detail-trigger';trigger.textContent='Discover Aesoap';trigger.setAttribute('aria-haspopup','dialog');add.before(trigger);
+const dlg=document.createElement('dialog');dlg.id='r12-product-dialog';dlg.setAttribute('aria-labelledby','r12-title');
+dlg.innerHTML='<button class="r12-close" type="button" aria-label="Close product details">×</button><div class="r12-grid"><div class="r12-photo"></div><div class="r12-copy"><h2 id="r12-title">Aesoap Hand Wash</h2><p>A hand-care concept inspired by the quiet rhythm of everyday rituals, natural materials and considered design.</p><p class="r12-note">Classroom concept product. The image is a design representation, not proof of availability, ingredients or performance.</p><button class="r12-done" type="button">Return to the ritual</button></div></div>';
+const photo=document.createElement('img');photo.alt=image.alt||'Aesoap concept hand wash';photo.decoding='async';dlg.querySelector('.r12-photo').append(photo);document.body.append(dlg);
+trigger.addEventListener('click',()=>{photo.src=image.currentSrc||image.src;dlg.showModal()});
+for(const b of dlg.querySelectorAll('button'))b.addEventListener('click',()=>dlg.close());
+dlg.addEventListener('close',()=>trigger.focus());
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();
+</script>"""
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1
+p.write_text(s.replace('</body>',detail+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),product_detail_revision='281-r12-candidate')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
+assert q.count(anchor)==1
+checks="""   detail_trigger=page.locator('.r12-detail-trigger')
+   assert detail_trigger.count()==1
+   detail_trigger.click()
+   detail=page.locator('#r12-product-dialog')
+   assert detail.is_visible()
+   assert detail.locator('h2').inner_text()=='Aesoap Hand Wash'
+   detail.locator('img').evaluate('(i)=>i.decode()')
+   assert detail.locator('img').evaluate('(i)=>i.naturalWidth>0')
+   assert detail.evaluate('(e)=>e.scrollWidth<=e.clientWidth+2')
+   page.screenshot(path=f'qa-r6-{w}-r12-product-detail.png')
+   page.keyboard.press('Escape')
+   assert not detail.is_visible()
+   assert detail_trigger.evaluate('(e)=>document.activeElement===e')
+   hero.scroll_into_view_if_needed()
+"""
+q=q.replace(anchor,checks+anchor)
 qa.write_text(q,encoding='utf-8')
