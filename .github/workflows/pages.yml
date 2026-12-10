@@ -179,6 +179,14 @@ jobs:
           else:
               print('Revision-specific repair skipped for release', m['release'])
           PY
+      - name: Ensure free FFmpeg video toolchain
+        run: |
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          ffmpeg -version
+          ffprobe -version
       - name: Apply V281-R5 consolidated product exhibition and complete film grading
         run: |
           python3 - <<'PY'
