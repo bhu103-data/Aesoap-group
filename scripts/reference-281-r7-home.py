@@ -2819,3 +2819,40 @@ qa.write_text(q,encoding='utf-8')
 assert sha(p)==m['index_sha256']
 m.update(native_product_scene_revision='r40-distinct-introduction-not-hidden-opening')
 r.write_text(json.dumps(m,indent=2)+'\n')
+
+
+# R50 native gesture photograph from the existing approved film
+# Extract an actual image frame rather than enlarging the old soft bottle-
+# holding thumbnail. Retain the original source and the complete film/audio.
+# This illustrates hand washing, not a new product efficacy demonstration.
+assert sha(p)==m['index_sha256']
+film=site/m['film']
+assert sha(film)==m['film_sha256']
+gesture=site/'media/native-gesture-wash.webp'
+subprocess.run(['ffmpeg','-hide_banner','-loglevel','error','-y','-ss','34.95','-i',str(film),'-frames:v','1','-vf','crop=1920:840:0:60','-c:v','libwebp','-quality','94',str(gesture)],check=True)
+assert gesture.stat().st_size>10000
+s=p.read_text(encoding='utf-8')
+old="['v24-care.jpg','Existing concept photograph of hands holding the amber bottle','The gesture']"
+new="['native-gesture-wash.webp','Hand rinsing at a sink, frame from the existing concept film','The gesture']"
+assert s.count(old)==1,'Preserve the actual ritual grid target'
+s=s.replace(old,new)
+p.write_text(s,encoding='utf-8')
+assert sha(film)==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),native_gesture_revision='r50-approved-film-native-rinsing-frame',native_gesture_source_seconds=34.95,native_gesture_sha256=sha(gesture))
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks='''   gesture=page.locator('#intro .ritual-craft-grid img[src$="native-gesture-wash.webp"]')
+   assert gesture.count()==1
+   gesture.evaluate("(i)=>{i.loading='eager';return i.decode()}")
+   assert gesture.evaluate("(i)=>[i.naturalWidth,i.naturalHeight]")==[1920,840]
+   assert gesture.evaluate("(i)=>getComputedStyle(i).objectFit")=='contain'
+   gesture.evaluate("(e)=>e.scrollIntoView({block:'center',behavior:'instant'})")
+   assert gesture.is_visible()
+   assert gesture.evaluate("(i)=>{const r=i.getBoundingClientRect();return r.width>80&&r.height>60&&r.left>=-2&&r.right<=innerWidth+2&&r.bottom>0&&r.top<innerHeight}")
+   page.screenshot(path=f'qa-r6-{w}-r50-native-gesture.png')
+   assert page.locator('template[id^=wl-original]').count()==11
+'''
+q=q.replace(anchor,checks+anchor)
+qa.write_text(q,encoding='utf-8')
