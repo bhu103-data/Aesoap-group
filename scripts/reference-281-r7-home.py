@@ -693,3 +693,47 @@ checks="""   for selector,label in [('#ac-craft','material'),('#ac-library','lib
 """
 q=q.replace(anchor,checks+anchor)
 qa.write_text(q,encoding='utf-8')
+
+
+
+# Mobile art direction: preserve one continuous photographic plane, enlarge the
+# scene in its own frame, and keep every existing navigation link visible.
+# The source plate and all co-registered SVG layers share the same transform.
+assert sha(p)==m['index_sha256']
+mobile="""<style id="r16-mobile-composition">
+@media(max-width:599px){
+body.delivery-v77.web-first:not(.vdeck-on) header nav{flex-wrap:wrap!important;overflow:visible!important;gap:2px 13px!important;align-items:center!important;padding-bottom:4px!important}
+body.delivery-v77.web-first:not(.vdeck-on) header nav a{flex:0 0 auto!important;white-space:nowrap;min-height:32px;display:inline-flex;align-items:center;font-size:clamp(10px,2.65vw,12px)!important;letter-spacing:.065em!important}
+#web-story #art-catalogue .ac-hero .ac-scene{aspect-ratio:4/3!important}
+#web-story #art-catalogue .ac-hero .r7-frame{width:133.4%!important;left:-27.5%!important;top:0!important;transform:none!important}
+#web-story #art-catalogue .ac-hero .ac-copy{padding-top:23px!important}
+}
+</style>"""
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1
+p.write_text(s.replace('</body>',mobile+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),mobile_composition_revision='r16-mobile-composition-candidate')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
+assert q.count(anchor)==1
+checks="""   if w<600:
+    page.evaluate('window.scrollTo(0,0)')
+    nav=page.locator('body > header nav').first
+    if nav.count()==0: nav=page.locator('header nav').first
+    assert nav.is_visible()
+    links=nav.locator('a').evaluate_all("(nodes)=>nodes.filter(n=>n.getBoundingClientRect().width>0).map(n=>{const r=n.getBoundingClientRect();return {text:n.textContent,left:r.left,right:r.right,top:r.top,bottom:r.bottom}})")
+    assert len(links)>=6,links
+    assert all(x['left']>=-1 and x['right']<=w+1 for x in links),links
+    scene=hero.locator('.ac-scene')
+    geom=scene.evaluate("(e)=>{const a=e.getBoundingClientRect(),b=e.querySelector('.r7-frame').getBoundingClientRect(),c=e.querySelector('.r11-rockery').getBoundingClientRect();return {sceneH:a.height,sceneW:a.width,frameW:b.width,rockL:c.left,rockR:c.right,sceneL:a.left,sceneR:a.right}}")
+    assert geom['sceneH']>=geom['sceneW']*.72,geom
+    assert geom['frameW']>=geom['sceneW']*1.3,geom
+    assert geom['rockL']>=geom['sceneL'] and geom['rockR']<=geom['sceneR'],geom
+    assert not page.evaluate("document.documentElement.scrollWidth>innerWidth+2")
+    page.screenshot(path=f'qa-r16-{w}-mobile-composition.png')
+   hero.scroll_into_view_if_needed()
+"""
+q=q.replace(anchor,checks+anchor)
+qa.write_text(q,encoding='utf-8')
