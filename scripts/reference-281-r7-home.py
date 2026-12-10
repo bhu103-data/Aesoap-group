@@ -956,3 +956,64 @@ checks="""   petal=hero.locator('.r20-petal')
 """
 q=q.replace(anchor,checks+anchor)
 qa.write_text(q,encoding='utf-8')
+
+
+# R21: real multi-panel editorial hierarchy; archive photographs retain their
+# native detail instead of being enlarged to fill every card.
+assert sha(p)==m['index_sha256']
+assert m['flower_contact_revision']=='281-r20-candidate'
+panels=r"""<style id="reference-281-r21-multipanel">
+#web-story :is(#wl-4,#wl-5,#wl-7) .visual-scene{min-height:0!important;gap:clamp(20px,3.5vw,48px)!important;align-items:start!important}
+#web-story :is(#wl-4,#wl-5,#wl-7) .visual-heading{font-weight:400!important;font-size:clamp(32px,4.1vw,64px)!important;line-height:1.09!important;letter-spacing:-.03em!important;max-width:23ch!important}
+#web-story :is(#wl-4,#wl-5,#wl-7) .visual-keywords{gap:4px 20px!important;margin-top:18px!important}
+#web-story :is(#wl-4,#wl-5,#wl-7) .visual-keywords li{font-size:clamp(16px,1.5vw,23px)!important}
+#web-story :is(#wl-4,#wl-5,#wl-7) .r21-panel-gallery{display:grid!important;grid-template-columns:repeat(var(--r21-columns,3),minmax(0,1fr))!important;align-items:stretch!important;gap:clamp(10px,2vw,28px)!important;width:100%;min-width:0}
+#web-story .r21-panel-gallery .r21-panel{box-sizing:border-box;min-width:0;margin:0!important;padding:clamp(12px,2vw,24px)!important;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#eee3cd;color:#37392a;border:1px solid #ac9b7c;border-radius:0!important;box-shadow:none!important}
+#web-story .r21-panel-gallery .r21-panel img{display:block!important;width:auto!important;height:auto!important;max-width:min(100%,var(--r21-source-width,100%))!important;max-height:clamp(180px,30vw,320px)!important;object-fit:contain!important;object-position:center!important;filter:none!important;background:transparent!important;transform:none!important}
+#web-story .r21-panel-gallery .r21-panel figcaption{width:100%;margin:0!important;padding-top:10px!important;border-top:1px solid #b8aa8c;font:400 14px/1.5 Georgia,serif!important;color:#37392a!important;opacity:1!important;overflow-wrap:anywhere}
+#web-story #wl-5 .r21-panel-gallery .r21-panel{background:#e7dbc5;justify-content:flex-start}
+#web-story #wl-5 .r21-panel-gallery .r21-panel img{max-height:270px!important}
+#web-story #wl-7 .r21-panel-gallery .r21-panel{background:#343d2b;color:#f1e5cf;border-color:#777c60}
+#web-story #wl-7 .r21-panel-gallery .r21-panel figcaption{color:#f1e5cf!important;border-top-color:#888b70}
+@media(max-width:850px){#web-story :is(#wl-4,#wl-5,#wl-7) .r21-panel-gallery{grid-template-columns:repeat(2,minmax(0,1fr))!important}#web-story #wl-4 .r21-panel-gallery .r21-panel:last-child{grid-column:1/-1}}
+@media(max-width:599px){#web-story :is(#wl-4,#wl-5,#wl-7) .r21-panel-gallery{grid-template-columns:minmax(0,1fr)!important;gap:10px!important}#web-story .r21-panel-gallery .r21-panel{padding:14px!important}#web-story .r21-panel-gallery .r21-panel img{max-height:220px!important}}
+</style><script id="reference-281-r21-panels-js">
+(()=>{'use strict';function init(){
+for(const [id,count] of [['wl-4',3],['wl-5',2],['wl-7',3]]){
+const section=document.getElementById(id);if(!section)continue;
+const gallery=section.querySelector('.visual-gallery');if(!gallery||gallery.classList.contains('r21-panel-gallery'))continue;
+const figures=[...gallery.querySelectorAll('figure')];if(figures.length!==count)continue;
+gallery.classList.add('r21-panel-gallery');gallery.style.setProperty('--r21-columns',count);
+for(const figure of figures){figure.classList.add('r21-panel');const im=figure.querySelector('img');if(!im)continue;const sync=()=>{if(im.naturalWidth>0)im.style.setProperty('--r21-source-width',im.naturalWidth+'px')};if(im.complete)sync();else im.addEventListener('load',sync,{once:true});}
+}
+}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();window.addEventListener('load',init,{once:true});})();
+</script>"""
+s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
+p.write_text(s.replace('</body>',panels+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),multipanel_revision='281-r21-candidate')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks="""   # Check distinct editorial layouts and original image detail on all viewports.
+   for cid,count in [('wl-4',3),('wl-5',2),('wl-7',3)]:
+    gallery=page.locator('#'+cid+' .r21-panel-gallery')
+    assert gallery.count()==1,cid
+    gallery.scroll_into_view_if_needed()
+    assert gallery.locator('.r21-panel').count()==count,cid
+    measurements=[]
+    for card in gallery.locator('.r21-panel').all():
+     im=card.locator('img')
+     im.evaluate("(i)=>i.decode()")
+     record=im.evaluate("(i)=>({natural:i.naturalWidth,display:i.getBoundingClientRect().width})")
+     assert record['natural']>0 and 0<record['display']<=record['natural']+2,record
+     measurements.append(record)
+     assert card.evaluate('(e)=>e.scrollWidth<=e.clientWidth+2'),cid
+    assert gallery.evaluate('(e)=>e.scrollWidth<=e.clientWidth+2'),cid
+    assert not page.evaluate('document.documentElement.scrollWidth>innerWidth+2')
+    page.screenshot(path=f'qa-r6-{w}-r21-{cid}-panels.png')
+    print('R21 panel evidence:',w,cid,measurements,flush=True)
+"""
+q=q.replace(anchor,checks+anchor)
+qa.write_text(q,encoding='utf-8')
