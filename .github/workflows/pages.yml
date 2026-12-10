@@ -5,6 +5,8 @@ on:
     paths:
       - aesoap-release.json
       - 'aesoap-release-v*.part*'
+      - 'scripts/responsive-281-r1.py'
+      - '.github/workflows/pages.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -64,6 +66,31 @@ jobs:
           (site / '.nojekyll').touch()
           (site / 'release.json').write_text(json.dumps({'release': m['release'], 'film': m['film'], 'archive_sha256': m['archive_sha256'], 'caption_count': m['caption_count']}, indent=2) + '\n')
           print(f"Verified release V{m['release']}: {len(m['parts'])} parts, 28 captions, 11 original templates; archive {m['archive_sha256']}")
+          PY
+      - name: Apply verified V281 responsive entry and rendering repair
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, subprocess, sys
+          from pathlib import Path
+          m = json.loads(Path('aesoap-release.json').read_text())
+          if m['release'] == 281:
+              site = Path('site')
+              p = site / 'index.html'
+              sha = lambda path: hashlib.sha256(path.read_bytes()).hexdigest()
+              assert sha(p) == '0722c8309373597dfc8e946782cfe171fcb2e9c2ecdb67e62e14f80ac7e1e3f7'
+              assert sha(Path('scripts/responsive-281-r1.py')) == 'e0a1af8e98c9abcce3d882835b9bba293a6303d273d92014561713ea23d93066'
+              subprocess.run([sys.executable, 'scripts/responsive-281-r1.py', str(p)], check=True)
+              assert sha(p) == 'd4653c855171add39932b3b1168adf9e63809253c4039b493b20a29ef60a5088'
+              assert sha(site / m['film']) == m['film_sha256']
+              assert sha(site / m['caption']) == m['caption_sha256']
+              assert p.read_text().count(m['film']) == 3
+              f = site / 'release.json'
+              effective = json.loads(f.read_text())
+              effective.update(visual_revision='281-r1', index_sha256=sha(p))
+              f.write_text(json.dumps(effective, indent=2) + '\n')
+              print('Verified V281-R1: responsive art catalogue, legacy entry, intact media.')
+          else:
+              print('Revision-specific repair skipped for release', m['release'])
           PY
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
