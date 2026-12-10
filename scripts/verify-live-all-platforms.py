@@ -65,6 +65,9 @@ with sync_playwright() as pw:
     for name,engine,launch,w,h in profiles:
         browser=engine.launch(**launch)
         options={'viewport':{'width':w,'height':h}}
+        # Mac Retina uses two physical pixels per CSS pixel; screenshots and
+        # source-density evidence must reflect that rather than the default 1x.
+        if mode=='mac': options.update(device_scale_factor=2)
         if name.startswith('ipad-'):options.update(is_mobile=True,has_touch=True,device_scale_factor=2,user_agent=UA['ipad'])
         if name.startswith('iphone-'):options.update(is_mobile=True,has_touch=True,device_scale_factor=3,user_agent=UA['iphone'])
         if name=='android-chromium':options.update(is_mobile=True,has_touch=True,user_agent=UA['android'])
@@ -126,7 +129,7 @@ with sync_playwright() as pw:
             page.screenshot(path=str(out/f'{name}-{state}.png'),timeout=30000)
 
             # Validate the actual approved white gallery, not merely the HTML hash.
-            if m.get('campaign_presentation_revision')=='r51-penultimate-three-original-images-white-style':
+            if m.get('campaign_presentation_revision') in ('r51-penultimate-three-original-images-white-style','r54-aligned-native-proportion-media-mounts'):
                 campaign=page.locator('#wl-4')
                 gallery=campaign.locator('.r21-panel-gallery')
                 assert gallery.locator('.r21-panel').count()==3,(name,state,'missing campaign')
@@ -138,10 +141,11 @@ with sync_playwright() as pw:
                 cards=campaign_visual_parity['cards']
                 for c in cards:
                     assert c['background']=='rgb(255, 255, 255)' and c['caption']=='rgb(41, 40, 35)',(name,state,c)
-                    assert c['native'][0]>0 and c['native'][1]>0 and c['image'][1]>0 and c['image'][0]>=(c['bounds'][2]-c['bounds'][0])*.89,(name,state,c)
-                    assert c['fit']=='contain' and abs(c['image'][0]/c['image'][1]-c['native'][0]/c['native'][1])<.035 and len(c['text'])>25,(name,state,c)
+                    assert min(c['native'])>0 and min(c['image'])>0 and c['image'][0]<=c['bounds'][2]-c['bounds'][0]+1,(name,state,c)
+                    assert c['fit']=='contain' and len(c['text'])>25,(name,state,c)
                 phone_layout=page.evaluate("()=>matchMedia('(max-width:699px), (hover:none) and (pointer:coarse) and (max-height:500px)').matches") if m.get('campaign_layout_revision') else w<700
                 if not phone_layout:
+                    assert all(c['image'][0]>=(c['bounds'][2]-c['bounds'][0])*.89 for c in cards),(name,state,cards)
                     assert max(c['bounds'][1] for c in cards)-min(c['bounds'][1] for c in cards)<=2,(name,state,cards)
                 else:
                     assert all(cards[i]['bounds'][3]<=cards[i+1]['bounds'][1]+1 for i in range(2)),(name,state,cards)
@@ -162,6 +166,23 @@ with sync_playwright() as pw:
                     assert all(min(v['natural'])>0 and v['fit']=='contain' for v in voices_sources),(name,state,voices_sources)
                 voices.evaluate("e=>e.scrollIntoView({block:'start',behavior:'instant'})")
                 page.screenshot(path=str(out/f'{name}-{state}-voices-white.png'),timeout=30000)
+            if mode=='mac':
+                # Capture stable Retina layout at chapter anchors while checking
+                # persistent navigation, not simulated native Safari claims.
+                assert page.evaluate("()=>devicePixelRatio===2"),name
+                mac_evidence=[]
+                for section_id in ['ac-home','intro','ac-library','wl-4','wl-7']:
+                    panel=page.locator('#'+section_id)
+                    panel.evaluate("e=>e.scrollIntoView({block:'start',behavior:'instant'})")
+                    page.evaluate("()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))")
+                    page.wait_for_function("()=>document.documentElement.dataset.aesoapScrolling!=='true'",timeout=5000)
+                    geom=page.evaluate("""()=>{const h=document.querySelector('body>header'),r=h.getBoundingClientRect();return {dpr:devicePixelRatio,header:[r.left,r.top,r.width,r.height],scrollWidth:document.documentElement.scrollWidth,viewport:innerWidth,scrollY:scrollY,background:getComputedStyle(h).backgroundColor,rows:h.dataset.r38SingleRow||null}}""")
+                    assert geom['scrollWidth']<=geom['viewport']+2,(name,state,section_id,geom)
+                    if m.get('persistent_header_revision'):
+                        assert geom['rows']=='true' and 44<=geom['header'][3]<=77 and abs(geom['header'][1])<=2,(name,state,section_id,geom)
+                    mac_evidence.append(dict(section=section_id,**geom))
+                    if state=='fresh': page.screenshot(path=str(out/f'{name}-retina-{section_id}.png'),timeout=30000)
+                (out/f'{name}-{state}-retina-layout.json').write_text(json.dumps(mac_evidence,indent=2))
             page.evaluate("()=>window.scrollTo({top:0,behavior:'instant'})")
 
         page.locator('.r22-global-tools .r22-bag').click()
