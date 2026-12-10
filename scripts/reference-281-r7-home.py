@@ -1995,9 +1995,17 @@ assert s.count(old)==1
 s=s.replace(old,new)
 # Reconcile the catalogue CTA in the original HTML string. Its original
 # link remains a native hash link, not a fabricated slide or extra section.
-old='href="#wl-1">Explore the library <span>→</span>'
-assert s.count(old)==1
-s=s.replace(old,'href="#wl-2">Explore the library <span>→</span>')
+# The catalogue is assembled dynamically and may already use the corrected
+# destination. Scope the idempotent repair to library-entry link text.
+library_entry=r"""(<a\b[^>]*\bhref=["'])(#wl-1)(["'][^>]*>\s*Explore the library\b)"""
+s=re.sub(library_entry,lambda x:x.group(1)+'#wl-2'+x.group(3),s,flags=re.I)
+# Run after all DOM builders so the existing CTA is repaired even when its
+# markup originated inside a JavaScript string or was built using DOM APIs.
+entry_bridge=r"""<script id="classroom-library-entry-bridge">
+(()=>{'use strict';function sync(){for(const a of document.querySelectorAll('#ac-library a, #art-catalogue .ac-rail a, body > header nav a, #parody a')){if(a.hash==='#wl-1'&&/^(?:explore the library|continue to the women.s library|women.s library|library)(?:\\s|$)/i.test(a.textContent.trim()))a.setAttribute('href','#wl-2')}}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',sync,{once:true});else sync();window.addEventListener('pageshow',sync);})();
+</script>"""
+assert s.count('</body>')==1
+s=s.replace('</body>',entry_bridge+'</body>')
 # The existing responsive header's active-section label map needs the same
 # target as its updated link, not the legacy slide ID.
 s=s.replace("'#wl-1':'Library'","'#wl-2':'Library'")
@@ -2016,7 +2024,8 @@ gate="""   # Test the actual film bridge click and chapter destination, not just
    film_bridge.click()
    page.wait_for_function("()=>location.hash==='#wl-2'")
    assert page.evaluate("()=>{const e=document.getElementById('wl-2'),r=e.getBoundingClientRect();return r.top<innerHeight&&r.bottom>0}")
-   assert page.locator('#ac-library a[href="#wl-2"]').count()>=1
+   library_links=page.locator('#ac-library a').evaluate_all("(aa)=>aa.filter(a=>/^explore the library/i.test(a.textContent.trim())).map(a=>a.hash)")
+   assert library_links and all(x=='#wl-2' for x in library_links),library_links
    assert page.evaluate("()=>document.getElementById('wl-2').nextElementSibling===document.getElementById('wl-1')")
    data['classroom_film_bridge']='wl-2'
 """
