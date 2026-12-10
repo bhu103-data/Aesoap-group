@@ -1,0 +1,30 @@
+name: Native Safari scroll candidate A-B
+on:
+  push:
+    branches: [qa/native-safari-scroll-ab-20261210]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: aesoap-native-safari-scroll-ab
+  cancel-in-progress: false
+jobs:
+  native-safari:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m py_compile scripts/audit-native-safari-scroll.py
+      - run: python -m pip install selenium==4.35.0
+      - run: sudo safaridriver --enable
+      - run: python scripts/audit-native-safari-scroll.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-safari-scroll-ab
+          path: native-safari-scroll-evidence/
+          retention-days: 7
+          if-no-files-found: warn
