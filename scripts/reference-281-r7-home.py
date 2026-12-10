@@ -443,7 +443,7 @@ legacy="location.pathname+'?release=281-r1#ac-home'"
 # The first legacy script may use an escaped literal in the Python source,
 # but its emitted HTML contains this exact expression.
 assert s.count(legacy)==2, 'Expected exactly two legacy entry redirects'
-revision='281-r15-entry-candidate'
+revision='281-r16-entry-candidate'
 replacement="(()=>{const u=new URL(location.href);u.searchParams.set('release','"+revision+"');u.hash='ac-home';return u.pathname+u.search+u.hash})()"
 s=s.replace(legacy,replacement)
 # Mark the assembled revision without adding another user-visible heading.
@@ -528,7 +528,7 @@ qa.write_text(q,encoding='utf-8')
 
 # Living botanical scene: correct actual on-screen insect size, animate
 # independent optical layers and add local foliage shadows to every chapter.
-assert m['entry_revision']=='281-r15-entry-candidate' and m['product_detail_revision']=='281-r12-candidate' and sha(p)==m['index_sha256']
+assert m['entry_revision']=='281-r16-entry-candidate' and m['product_detail_revision']=='281-r12-candidate' and sha(p)==m['index_sha256']
 assert (site/'media/v240-dapple-shadow.webp').is_file()
 living = r"""<style id="r11-living-scenes">
 #art-catalogue .r8-scene{--living-butterfly-scale:1.0}
@@ -692,4 +692,126 @@ checks="""   for selector,label in [('#ac-craft','material'),('#ac-library','lib
    hero.scroll_into_view_if_needed()
 """
 q=q.replace(anchor,checks+anchor)
+qa.write_text(q,encoding='utf-8')
+
+
+# R16: fix actual 390px screenshot defect: the horizontally scrolling header
+# concealed the final campaign/conclusion links. Use a two-row compact nav
+# with all seven existing links visible and adequate touch targets.
+assert m['library_material_revision']=='281-r15-candidate' and sha(p)==m['index_sha256']
+navfix="""<style id="reference-281-r16-navigation">
+@media(max-width:599px){
+body.delivery-v77.web-first:not(.vdeck-on)>header{box-sizing:border-box;display:flex!important;flex-wrap:wrap!important;align-items:center!important;justify-content:space-between!important;padding:7px 14px 5px!important;gap:2px!important;height:auto!important;min-height:0!important;background:#28251c!important}
+body.delivery-v77.web-first:not(.vdeck-on)>header>nav{box-sizing:border-box;display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));width:100%!important;flex:1 1 100%!important;gap:0 4px!important;overflow:visible!important;padding:0!important;align-items:stretch;justify-content:stretch!important}
+body.delivery-v77.web-first:not(.vdeck-on)>header>nav>a{display:flex!important;align-items:center;justify-content:center;min-height:44px!important;min-width:0;padding:5px 2px!important;white-space:normal!important;text-align:center;font:500 10px/1.25 system-ui,sans-serif!important;letter-spacing:.025em!important}
+body.delivery-v77.web-first:not(.vdeck-on)>header>nav>a:focus-visible{outline-offset:-3px!important}
+html:has(body.delivery-v77.web-first:not(.vdeck-on)){scroll-padding-top:144px}
+}
+</style>"""
+s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
+p.write_text(s.replace('</body>',navfix+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),navigation_revision='281-r16-candidate')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
+assert q.count(anchor)==1
+checks="""   if w==390:
+    nav=page.locator('body > header nav')
+    assert nav.locator('a').count()==7
+    bounds=nav.locator('a').evaluate_all("(links)=>links.map(e=>{const r=e.getBoundingClientRect();return {left:r.left,right:r.right,h:r.height,text:e.textContent}})")
+    assert all(x['left']>=0 and x['right']<=w+1 and x['h']>=44 for x in bounds),bounds
+    assert nav.evaluate("(e)=>e.scrollWidth<=e.clientWidth+1")
+    page.screenshot(path=f'qa-r6-{w}-r16-navigation.png')
+"""
+q=q.replace(anchor,checks+anchor)
+qa.write_text(q,encoding='utf-8')
+
+
+# Product atelier: integrate the independently verified material navigation with R10's product sizing
+# and the three verified material detail dialogs. No new media or duplicate pack.
+assert m['editorial_revision']=='281-r10-candidate' and sha(p)==m['index_sha256']
+atelier = r"""<style id="r9-product-atelier">
+#web-story #art-catalogue .ac-exhibition .ac-feature.r9-atelier .ac-pack img{max-width:94%;max-height:100%;width:auto;object-fit:contain;filter:none!important;transform:none!important;animation:none!important}
+#web-story #art-catalogue .r9-atelier-link{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:100%;min-height:44px;padding:7px 4px;margin-top:6px;background:#454e34;color:#fff5e2!important;border:1px solid #7a8159;font:500 11px/1.35 Arial,sans-serif;text-decoration:none;text-align:center;letter-spacing:.04em}
+#web-story #art-catalogue .r9-atelier-link:is(:hover,:focus-visible){background:#303925}
+#web-story #art-catalogue .r9-atelier-link:focus-visible{outline:2px solid #7d5830;outline-offset:2px}
+#aesoap-material-dialog{border-color:#9b8f6b!important}
+#aesoap-material-dialog .material-link{background:#454e34!important}
+#aesoap-material-dialog .material-close{width:44px;height:44px}
+@media(max-width:599px){#web-story #art-catalogue .r9-atelier-link{font-size:10px;letter-spacing:0}}
+</style><script id="r9-product-atelier-js">
+(()=>{'use strict';
+function init(){
+ const root=document.getElementById('art-catalogue');if(!root)return;
+ const features=root.querySelectorAll('#ac-compare .ac-exhibition .ac-feature'),craft=root.querySelector('#ac-craft');
+ if(features.length!==1||!craft)return;
+ const feature=features[0],pack=feature.querySelector('.ac-pack img');
+ if(!pack||feature.querySelector('.r9-atelier-link'))return;
+ feature.classList.add('r9-atelier');
+ const link=document.createElement('a');link.className='r9-atelier-link';link.href='#ac-craft';link.textContent='Explore the materials →';feature.append(link);
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();
+</script>"""
+s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
+p.write_text(s.replace('</body>',atelier+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),product_revision='281-r16-material-integrated-candidate')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
+assert q.count(anchor)==1
+gate="""   # Product detail uses one existing pack and the original material gallery.
+   signature=page.locator('#art-catalogue #ac-compare .ac-exhibition .r9-atelier')
+   assert signature.count()==1
+   assert signature.locator('.ac-pack img').count()==1
+   signature.scroll_into_view_if_needed()
+   pack=signature.locator('.ac-pack img')
+   pack.evaluate("(i)=>i.loading='eager'")
+   pack.evaluate("(i)=>i.decode()")
+   assert pack.evaluate("(i)=>i.naturalWidth>0 && i.naturalHeight>0")
+   print('Signature source dimensions:',w,pack.evaluate("(i)=>[i.naturalWidth,i.naturalHeight]"),flush=True)
+   assert pack.evaluate("(i)=>getComputedStyle(i).filter")=='none'
+   assert signature.locator('.r9-atelier-link').get_attribute('href')=='#ac-craft'
+   assert signature.locator('.r9-atelier-link').evaluate("(e)=>e.getBoundingClientRect().height>=44")
+   page.screenshot(path=f'qa-r6-{w}-signature-product.png')
+   signature.locator('.r9-atelier-link').click()
+   assert page.locator('#ac-craft').is_visible()
+   gallery=page.locator('#art-catalogue .ac-gallery a')
+   assert gallery.count()==3
+   for card in gallery.all():
+    card.scroll_into_view_if_needed()
+    card.locator('img').evaluate("(i)=>i.loading='eager'")
+    card.locator('img').evaluate("(i)=>i.decode()")
+    card.click()
+    detail=page.locator('#aesoap-material-dialog')
+    assert detail.is_visible()
+    assert detail.locator('h2').inner_text().strip()
+    detail.locator('img').evaluate("(i)=>i.decode()")
+    assert detail.locator('img').evaluate("(i)=>i.naturalWidth>0")
+    detail.locator('.material-close').click()
+    assert not detail.is_visible()
+   hero.scroll_into_view_if_needed()
+"""
+q=q.replace(anchor,gate+anchor)
+qa.write_text(q,encoding='utf-8')
+
+
+
+# Collect per-chapter evidence, not just the presence of decorative CSS.
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+evidence="""   for chapter in chapters:
+    detail=page.locator('section[id='+json.dumps(chapter['id'])+']').first
+    detail.scroll_into_view_if_needed()
+    chapter['visible']=detail.is_visible()
+    chapter['geometry']=detail.evaluate("(e)=>{const r=e.getBoundingClientRect();return {left:r.left,right:r.right,width:r.width,height:r.height,scrollWidth:e.scrollWidth,clientWidth:e.clientWidth}}")
+    chapter['image_sources']=detail.evaluate("(e)=>Array.from(e.querySelectorAll('img')).filter(i=>i.getBoundingClientRect().width>0).map(i=>({src:i.currentSrc||i.src,width:i.naturalWidth,height:i.naturalHeight,displayWidth:Math.round(i.getBoundingClientRect().width),displayHeight:Math.round(i.getBoundingClientRect().height),loaded:i.complete&&i.naturalWidth>0}))")
+    chapter['motion_layer_count']=detail.locator(':scope > .r11-leaf-shadow').count()
+    assert chapter['visible'] and chapter['geometry']['width']>0,chapter['id']
+   data['visual_review_status']='pending human or actual screenshot review; geometry and asset inventory are not aesthetic approval'
+"""
+q=q.replace(anchor,evidence+anchor)
 qa.write_text(q,encoding='utf-8')
