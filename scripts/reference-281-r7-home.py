@@ -283,7 +283,7 @@ function init(){
  const photo=document.createElement('img');photo.className='r9-photo';photo.alt='';photo.src=src;photo.loading='lazy';photo.decoding='async';band.append(photo);
  target.before(band);live.push(band);if(observer)observer.observe(band);else visible.add(band);
  }
- document.addEventListener('visibilitychange',sync);mq.addEventListener?.('change',sync);new MutationObserver(sync).observe(document.documentElement,{attributes:true,attributeFilter:['data-aesoap-page-active']});new MutationObserver(sync).observe(figure,{childList:true,subtree:true});sync();
+ document.addEventListener('visibilitychange',sync);mq.addEventListener?.('change',sync);new MutationObserver(sync).observe(document.documentElement,{attributes:true,attributeFilter:['data-aesoap-page-active']});sync();
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
@@ -983,6 +983,7 @@ library.append(figure);
 const mq=matchMedia('(prefers-reduced-motion: reduce)');let visible=false;
 const sync=()=>{const active=visible&&!document.hidden&&!mq.matches&&document.documentElement.dataset.aesoapPageActive!=='false';figure.classList.toggle('r20-reading-active',active);for(const layer of figure.querySelectorAll('.r20-reading-glow,.r22-page,.r22-candle-light'))layer.style.animationPlayState=active?'running':'paused'};
 if('IntersectionObserver'in window)new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;sync()},{threshold:.02}).observe(figure);else visible=true;
+new MutationObserver(sync).observe(figure,{childList:true,subtree:true});
 document.addEventListener('visibilitychange',sync);mq.addEventListener?.('change',sync);new MutationObserver(sync).observe(hero,{attributes:true,attributeFilter:['data-r8-paused']});sync();
 }if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();})();
 </script>"""
