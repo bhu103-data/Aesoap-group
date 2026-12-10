@@ -554,8 +554,8 @@ living = r"""<style id="r11-living-scenes">
 #art-catalogue .r8-scene .local-candle:nth-child(2)>ellipse:last-child{animation-duration:2.3s;animation-delay:-.6s}
 #art-catalogue .r8-scene .local-candle:nth-child(3)>ellipse:last-child{animation-duration:1.4s;animation-delay:-.3s}
 @keyframes r11-flame{0%,100%{transform:scale(.88,.95) rotate(-3deg);opacity:.78}45%{transform:scale(1.12,1.14) rotate(4deg);opacity:1}75%{transform:scale(.94,.9) rotate(-1deg);opacity:.86}}
-#art-catalogue .r8-scene .water{stroke-width:1.15;stroke-dasharray:2 3 7 5 1 8;stroke-linecap:round;opacity:.48;animation:r11-flow 2.15s linear infinite}
-#art-catalogue .r8-scene .r11-water-glint{fill:none;stroke:#ffedbd;stroke-width:.78;stroke-linecap:round;stroke-dasharray:1 6 3 8 2 6;opacity:.42;animation:r11-flow 1.67s linear infinite}
+#art-catalogue .r8-scene .water{stroke-width:1.6;stroke-dasharray:5 8;opacity:.70;animation:r11-flow 1.45s linear infinite}
+#art-catalogue .r8-scene .r11-water-glint{fill:none;stroke:#ffedbd;stroke-width:1.2;stroke-linecap:round;stroke-dasharray:3 10;opacity:.65;animation:r11-flow 1.8s linear infinite}
 @keyframes r11-flow{to{stroke-dashoffset:-26}}
 #web-story .r11-positioned{position:relative}
 #web-story .r11-living-chapter>.r11-leaf-shadow{position:absolute;inset:0 0 auto auto;width:clamp(100px,32%,430px);height:clamp(82px,18vw,225px);overflow:hidden;pointer-events:none;z-index:2;opacity:.26;mix-blend-mode:multiply;mask-image:radial-gradient(ellipse at 92% 4%,#000 6%,#000a 40%,transparent 76%)}
@@ -2580,20 +2580,275 @@ q=q.replace(anchor,checks+anchor)
 qa.write_text(q,encoding='utf-8')
 
 
-# R46 optical realism: irregular water glints and staggered, restrained
-# photographic leaf shadows. Retain the actual source photo and film.
+# R37: desktop editorial canvas and chapter-heading clearance.
+# Retain all source images inside their editorial panels; retire only the
+# repeated decorative photographic backgrounds on the three affected chapters.
 assert sha(p)==m['index_sha256']
-m.update(optical_motion_revision='281-r46-optical-candidate')
+desktop_editorial=r"""<style id="r37-desktop-editorial-anchors">
+@media(min-width:1050px){
+#web-story :is(#wl-4,#wl-5,#wl-7).r25-library-panel{background-image:none!important;background-color:#292f22!important;isolation:isolate}
+#web-story :is(#wl-4,#wl-5,#wl-7).r25-library-panel::before,#web-story :is(#wl-4,#wl-5,#wl-7).r25-library-panel::after{background-image:none!important;animation:none!important}
+#web-story :is(#wl-4,#wl-5,#wl-7).r25-library-panel :is(.visual-scene,.atelier-campaign){background-image:none!important;background-color:transparent!important}
+#web-story :is(#wl-4,#wl-5,#wl-7).r25-library-panel :is(.visual-scene,.atelier-campaign)::before,#web-story :is(#wl-4,#wl-5,#wl-7).r25-library-panel :is(.visual-scene,.atelier-campaign)::after{background-image:none!important;animation:none!important}
+#web-story :is(#wl-4,#wl-5,#wl-7).r25-library-panel .visual-heading{color:#f3e6cf!important}
+}
+html:has(body.delivery-v77.web-first:not(.vdeck-on)){scroll-padding-top:var(--r22-header-height,144px)!important}
+#web-story :is(section[id^="wl-"],#ac-library){scroll-margin-top:8px!important}
+</style>"""
+s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
+p.write_text(s.replace('</body>',desktop_editorial+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),desktop_editorial_anchors_revision='281-r37-candidate')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks="""   if w>=1050:
+    for cid,count in [('wl-4',3),('wl-5',2),('wl-7',3)]:
+     section=page.locator('#'+cid)
+     section.evaluate("(e)=>e.scrollIntoView({block:'start',behavior:'instant'})")
+     page.wait_for_function('''(id)=>{const e=document.getElementById(id),h=document.querySelector('body > header'),t=e.querySelector('.visual-heading,h2,h3');if(!t)return false;const r=t.getBoundingClientRect(),b=h.getBoundingClientRect().bottom;return r.top>=b-1&&r.top<innerHeight&&r.bottom<=innerHeight+1}''',arg=cid)
+     assert section.locator('.r21-panel').count()==count
+     assert section.evaluate("e=>getComputedStyle(e).backgroundImage==='none'&&getComputedStyle(e,'::before').backgroundImage==='none'&&getComputedStyle(e,'::after').backgroundImage==='none'")
+     page.screenshot(path=f'qa-r6-{w}-r37-{cid}-heading.png')
+"""
+q=q.replace(anchor,checks+anchor)
+qa.write_text(q,encoding='utf-8')
+
+
+# Desktop product introduction: re-use the actual approved photographic
+# plate at its native resolution, rather than stretching v24's small crop.
+# The historic source image and original classroom templates remain intact.
+assert sha(p)==m['index_sha256']
+product_plate=site/'media/native-product-ritual.webp'
+subprocess.run(['ffmpeg','-hide_banner','-loglevel','error','-y','-i',str(asset),'-vf','crop=530:690:1010:190','-frames:v','1','-c:v','libwebp','-quality','95',str(product_plate)],check=True)
+assert product_plate.stat().st_size>2000
+s=p.read_text(encoding='utf-8')
+# The botanical opener now renders a separate art stage and intentionally
+# hides its legacy base photograph. Put the native photograph in the actual
+# product introduction, rather than asserting visibility of a hidden opener.
+old="wide.addEventListener?wide.addEventListener('change',imageMode):wide.addListener(imageMode);imageMode();"
+new=old+"const nativeIntro=product.querySelector('.atelier-visual>img');if(nativeIntro){nativeIntro.src='media/native-product-ritual.webp';nativeIntro.alt='Photographic Aesoap concept amber hand wash bottle in natural window light';}"
+assert s.count(old)==1,'Expected original product introduction runtime'
+s=s.replace(old,new)
+product_style="""<style id="native-desktop-product-plate">
+#web-story img[src$="native-product-ritual.webp"]{object-fit:contain!important;object-position:center!important;filter:none!important;transform:none!important;background:#302a20!important}
+</style>"""
+assert s.count('</body>')==1
+p.write_text(s.replace('</body>',product_style+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),native_desktop_product_revision='native-photographic-530x690-all-viewports-candidate',native_desktop_product_sha256=sha(product_plate))
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks='''   product=page.locator('#intro .atelier-product .atelier-visual>img[src$="native-product-ritual.webp"]')
+   assert product.count()==1
+   product.evaluate("(i)=>{i.loading='eager';return i.decode()}")
+   assert product.evaluate("(i)=>[i.naturalWidth,i.naturalHeight]")==[530,690]
+   assert product.evaluate("(i)=>getComputedStyle(i).objectFit")=='contain'
+   assert product.evaluate("(i)=>getComputedStyle(i).filter")=='none'
+   product.evaluate("(i)=>i.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'})")
+   print('R40 native intro geometry:',w,product.evaluate("(i)=>{const r=i.getBoundingClientRect(),s=getComputedStyle(i);return {x:r.x,y:r.y,w:r.width,h:r.height,display:s.display,visibility:s.visibility,chapter:i.closest('section')?.id}}"),flush=True)
+   page.wait_for_function("()=>{const i=Array.from(document.querySelectorAll('#intro .atelier-product img')).find(i=>i.getAttribute('src')?.endsWith('native-product-ritual.webp')),r=i?.getBoundingClientRect(),s=i&&getComputedStyle(i);return !!r&&s.visibility==='visible'&&s.display!=='none'&&r.width>80&&r.height>80&&r.top<innerHeight&&r.bottom>0&&r.left>=-2&&r.right<=innerWidth+2}")
+   # Capture the actually painted viewport, avoiding the locator's endless
+   # stability wait on the animated ancestor. Do not change site animation.
+   page.screenshot(path=f'qa-r6-{w}-native-responsive-product.png')
+   assert page.locator('template[id^=wl-original]').count()==11
+'''
+q=q.replace(anchor,checks+anchor)
+qa.write_text(q,encoding='utf-8')
+
+
+
+
+# Native archival texture plates: preserve the authentic small texture and
+# decorative textile sources; do not stretch them across large display boxes.
+assert sha(p)==m['index_sha256']
+for name in ['v180-texture-concept.webp','v150-left-textile.webp','v150-right-textile.webp']:
+ assert (site/'media'/name).is_file(),name
+texture_plates="""<style id="native-texture-plates">
+#web-story #art-catalogue #ac-craft .ac-gallery a:has(img[src$="v180-texture-concept.webp"]){background:#302a20!important;isolation:isolate}
+#web-story #art-catalogue #ac-craft .ac-gallery img[src$="v180-texture-concept.webp"]{display:block!important;object-fit:contain!important;object-position:center!important;width:min(100%,231px)!important;max-width:231px!important;height:auto!important;max-height:100px!important;aspect-ratio:231/100;align-self:center!important;justify-self:center!important;margin:auto!important;transform:none!important;filter:none!important}
+#web-story :is(#site-opening,#wl-11) img.v150-textile.left{object-fit:contain!important;object-position:center!important;max-width:108px!important;max-height:467px!important;transform:none!important;filter:none!important}
+#web-story :is(#site-opening,#wl-11) img.v150-textile.right{object-fit:contain!important;object-position:center!important;max-width:114px!important;max-height:455px!important;transform:none!important;filter:none!important}
+</style>"""
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1
+p.write_text(s.replace('</body>',texture_plates+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),native_texture_plates_revision='r35-native-textures-candidate')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks='''   texture=page.locator('#ac-craft .ac-gallery img[src$="v180-texture-concept.webp"]')
+   assert texture.count()==1
+   texture.evaluate("(i)=>{i.loading='eager';return i.decode()}")
+   assert texture.evaluate("(i)=>[i.naturalWidth,i.naturalHeight]")==[231,100]
+   def assert_native_image(im):
+    measure=im.evaluate("""(i)=>{const r=i.getBoundingClientRect(),s=getComputedStyle(i);return {w:r.width,h:r.height,nw:i.naturalWidth,nh:i.naturalHeight,fit:s.objectFit,scale:Math.min(r.width/i.naturalWidth,r.height/i.naturalHeight)}}""")
+    assert measure['w']>0 and measure['h']>0 and measure['fit']=='contain' and measure['scale']<=1.01,measure
+    return measure
+   records=[assert_native_image(texture)]
+   for im in page.locator(':is(#site-opening,#wl-11) img.v150-textile:visible').all():
+    im.evaluate("(i)=>{i.loading='eager';return i.decode()}")
+    records.append(assert_native_image(im))
+   data['native_texture_plates']=records
+   gallery=page.locator('#ac-craft .ac-gallery')
+   gallery.scroll_into_view_if_needed()
+   gallery.screenshot(path=f'qa-r6-{w}-native-texture-plates.png')
+'''
+q=q.replace(anchor,checks+anchor)
+qa.write_text(q,encoding='utf-8')
+
+
+
+# Visual inspection of the passing native-texture screenshots exposed uneven
+# photo baselines and overlaid captions. Give all three studies a deliberate
+# shared mounting frame with a separate, aligned editorial caption.
+assert sha(p)==m['index_sha256']
+atelier_alignment="""<style id="r36-material-atelier-alignment">
+#web-story #art-catalogue #ac-craft .ac-gallery{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:clamp(10px,1.2vw,20px)!important;align-items:stretch!important}
+#web-story #art-catalogue #ac-craft .ac-gallery a{box-sizing:border-box;display:grid!important;grid-template-rows:clamp(110px,9.5vw,148px) 1fr!important;height:auto!important;min-height:0!important;gap:12px;padding:clamp(10px,1vw,16px)!important;background:#302a20!important;color:#f0e3cb!important;border:1px solid #a38e6e!important;box-shadow:none!important;align-items:center!important;justify-items:center!important}
+#web-story #art-catalogue #ac-craft .ac-gallery a>img{display:block!important;grid-row:1;width:100%!important;height:100%!important;max-height:148px!important;max-width:100%!important;object-fit:contain!important;object-position:center!important;aspect-ratio:auto!important;align-self:center!important;justify-self:center!important;filter:none!important;transform:none!important;margin:0!important}
+#web-story #art-catalogue #ac-craft .ac-gallery a>img[src$="v180-texture-concept.webp"]{width:min(100%,231px)!important;height:auto!important;max-height:100px!important;max-width:231px!important;aspect-ratio:231/100!important}
+#web-story #art-catalogue #ac-craft .ac-gallery a>span:not(.ac-cinema-light){box-sizing:border-box;position:static!important;inset:auto!important;grid-row:2;align-self:stretch!important;justify-self:stretch!important;display:block!important;min-height:62px;padding:12px 0 4px!important;border-top:1px solid #8c795b;background:transparent!important;color:#f0e3cb!important;font:400 clamp(13px,1.1vw,16px)/1.35 Georgia,serif!important;letter-spacing:.025em!important;text-transform:none!important}
+#web-story #art-catalogue #ac-craft .ac-gallery a>span:not(.ac-cinema-light) small{color:#cbbda1!important;font:400 12px/1.4 Georgia,serif!important;margin-top:4px}
+#web-story #art-catalogue #ac-craft .ac-gallery .ac-cinema-light{display:none!important}
+@media(max-width:599px){
+#web-story #art-catalogue #ac-craft .ac-gallery{grid-template-columns:minmax(0,1fr)!important}
+#web-story #art-catalogue #ac-craft .ac-gallery a{grid-template-columns:minmax(0,44%) minmax(0,1fr)!important;grid-template-rows:minmax(126px,auto)!important;min-height:148px!important;gap:12px;padding:10px!important}
+#web-story #art-catalogue #ac-craft .ac-gallery a>img{grid-column:1;grid-row:1;height:112px!important;max-height:112px!important}
+#web-story #art-catalogue #ac-craft .ac-gallery a>img[src$="v180-texture-concept.webp"]{height:auto!important;max-height:100px!important}
+#web-story #art-catalogue #ac-craft .ac-gallery a>span:not(.ac-cinema-light){grid-column:2;grid-row:1;align-self:center!important;min-height:0;border-top:0;border-left:1px solid #8c795b;padding:8px 0 8px 12px!important;font-size:16px!important}
+}
+</style>"""
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1
+p.write_text(s.replace('</body>',atelier_alignment+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),material_atelier_alignment_revision='r36-editorial-mount-candidate')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks='''   gallery=page.locator('#ac-craft .ac-gallery')
+   gallery.scroll_into_view_if_needed()
+   mounts=gallery.locator('a').evaluate_all("""(cards)=>cards.map(c=>{const i=c.querySelector('img'),s=c.querySelector('span:not(.ac-cinema-light)'),r=i.getBoundingClientRect(),t=s.getBoundingClientRect(),b=c.getBoundingClientRect();return {image:[r.left,r.top,r.right,r.bottom],caption:[t.left,t.top,t.right,t.bottom],card:[b.left,b.top,b.right,b.bottom],text:s.textContent.trim(),position:getComputedStyle(s).position,scale:Math.min(r.width/i.naturalWidth,r.height/i.naturalHeight)}})""")
+   assert len(mounts)==3 and all(x['position']=='static' and x['text'] for x in mounts),mounts
+   assert all(x['card'][3]-x['card'][1]>=140 for x in mounts),mounts
+   print('Material mounts actual dimensions:',w,[(round(x['card'][2]-x['card'][0]),round(x['card'][3]-x['card'][1])) for x in mounts],flush=True)
+   for mount in mounts:
+    i,t,b=mount['image'],mount['caption'],mount['card']
+    assert i[0]>=b[0]-1 and i[2]<=b[2]+1 and t[0]>=b[0]-1 and t[2]<=b[2]+1 and t[3]<=b[3]+1,mount
+    assert (i[2]<=t[0]+1 if w<600 else i[3]<=t[1]+1),mount
+   assert mounts[2]['scale']<=1.01,mounts
+   if w>=600: assert max(x['caption'][1] for x in mounts)-min(x['caption'][1] for x in mounts)<=2,mounts
+   else: assert all(mounts[j]['card'][3]<=mounts[j+1]['card'][1]+1 for j in range(2)),mounts
+   data['material_atelier_alignment']=mounts
+   gallery.screenshot(path=f'qa-r6-{w}-editorial-material-alignment.png')
+'''
+q=q.replace(anchor,checks+anchor)
+qa.write_text(q,encoding='utf-8')
+
+
+# User-approved reference: the FIRST panel of r36-visual-audit.jpg shows
+# the existing v150 botanical product stage, not the separate reading plate.
+# Reuse precisely the same scene and bottle assets on desktop, tablet and phone.
+# Keep the reading hero, classroom narrative, shopping and full media intact.
+assert sha(p)==m['index_sha256']
+for name in ['v150-botanical-set.webp','v150-hero-bottle.webp']:
+ assert (site/'media'/name).is_file(),name
+reference_parity="""<style id="r37-reference-botanical-parity">
+#web-story #site-opening .atelier-hero .v150-stage-core .v150-set{image-rendering:auto}
+#web-story #site-opening .atelier-hero .v150-stage-core .v150-bottle{image-rendering:auto}
+@media(max-width:1049px){
+#web-story #site-opening .atelier-hero{--reference-art-height:clamp(300px,49vw,420px);position:relative!important;display:flex!important;flex-direction:column!important;min-height:0!important;height:auto!important;overflow:hidden!important;isolation:isolate;background:#29291e!important;color:#f9edd7!important;gap:0!important}
+#web-story #site-opening .atelier-hero::before,#web-story #site-opening .atelier-hero::after{display:none!important}
+#web-story #site-opening .atelier-hero>.atelier-visual{order:0;position:relative!important;inset:auto!important;display:block!important;width:100%!important;max-width:none!important;height:var(--reference-art-height)!important;min-height:0!important;max-height:none!important;aspect-ratio:auto!important;flex:none!important;overflow:hidden!important;background:#362b20!important;z-index:0!important;transform:none!important;filter:none!important}
+#web-story #site-opening .atelier-hero .atelier-visual>img,#web-story #site-opening .atelier-hero .atelier-visual::after,#web-story #site-opening .atelier-hero .atelier-visual>.ritual-embroidery,#web-story #site-opening .atelier-hero .atelier-visual>.thread-motion-layer{display:none!important}
+#web-story #site-opening .atelier-hero .v150-stage{display:block!important;position:absolute!important;inset:0!important;overflow:hidden!important;isolation:isolate;pointer-events:none}
+#web-story #site-opening .atelier-hero .v150-stage-core{position:absolute!important;left:50%!important;bottom:0!important;height:100%!important;width:calc(var(--reference-art-height)*2.4137931)!important;max-width:none!important;aspect-ratio:1260/522!important;transform:translateX(-50%)!important;scale:1!important;overflow:visible!important}
+#web-story #site-opening .atelier-hero .v150-stage-core>.v150-set{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;object-fit:contain!important;object-position:center!important;transform:none!important;scale:none!important;visibility:visible!important;opacity:1!important;mask-image:none!important;-webkit-mask-image:none!important;filter:none!important}
+#web-story #site-opening .atelier-hero .v150-stage-core>.v150-bottle{position:absolute!important;inset:auto!important;left:40.8%!important;bottom:9%!important;height:87%!important;width:auto!important;max-width:none!important;object-fit:contain!important;transform:translateX(-50%)!important;scale:none!important;visibility:visible!important;opacity:1!important;mask-image:none!important;-webkit-mask-image:none!important;filter:drop-shadow(5px 7px 6px #19180e35)!important;z-index:1}
+#web-story #site-opening .atelier-hero>.atelier-copy{order:1;position:relative!important;inset:auto!important;width:100%!important;max-width:none!important;height:auto!important;min-height:0!important;display:flex!important;flex-direction:column!important;justify-content:flex-start!important;align-items:flex-start!important;text-align:left!important;padding:clamp(22px,4vw,44px) clamp(22px,6vw,60px)!important;background:#29291e!important;color:#f9edd7!important;z-index:3!important}
+#web-story #site-opening .atelier-hero .atelier-title{max-width:16ch!important;font-size:clamp(35px,5.7vw,64px)!important;line-height:1.03!important;color:#f9edd7!important}
+#web-story #site-opening .atelier-hero .atelier-words{max-width:36ch!important;font-style:italic;color:#e8d8b9!important;line-height:1.5!important}
+#web-story #site-opening .atelier-hero .atelier-link{background:#963f2d!important;color:#fff0d4!important;border:1px solid #bc7859!important;min-height:44px!important;display:inline-flex!important;align-items:center!important;padding:12px 20px!important;text-decoration:none!important}
+#web-story #site-opening .atelier-hero .v150-chapter-rail,#web-story #site-opening .atelier-hero>.v150-textile{display:none!important}
+}
+@media(max-width:599px){
+#web-story #site-opening .atelier-hero{--reference-art-height:clamp(222px,73vw,300px)}
+#web-story #site-opening .atelier-hero .v150-stage-core{transform:translateX(-54%)!important}
+}
+@media(prefers-reduced-motion:reduce){#web-story #site-opening .v150-stage-core{scale:1!important;animation:none!important;transition:none!important}}
+</style>"""
+s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
+p.write_text(s.replace('</body>',reference_parity+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),reference_botanical_parity_revision='r37-approved-first-panel-all-devices-candidate',reference_botanical_sources=['v150-botanical-set.webp','v150-hero-bottle.webp'])
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks='''   approved=page.locator('#site-opening .atelier-hero')
+   assert approved.count()==1
+   approved.evaluate("(e)=>e.scrollIntoView({block:'start',behavior:'instant'})")
+   for selector,source,size in [('.v150-set','v150-botanical-set.webp',[1260,522]),('.v150-bottle','v150-hero-bottle.webp',[173,366])]:
+    im=approved.locator(selector)
+    assert im.count()==1
+    im.evaluate("(i)=>{i.loading='eager';return i.decode()}")
+    assert im.is_visible() and im.get_attribute('src').endswith(source)
+    assert im.evaluate("(i)=>[i.naturalWidth,i.naturalHeight]")==size
+   art=approved.evaluate("""e=>{const stage=e.querySelector('.v150-stage').getBoundingClientRect(),set=e.querySelector('.v150-set').getBoundingClientRect(),b=e.querySelector('.v150-bottle').getBoundingClientRect(),flower={x:set.left+set.width*.72,y:set.top+set.height*.39},c=e.querySelector('.atelier-copy').getBoundingClientRect();return {stage:[stage.left,stage.top,stage.right,stage.bottom],bottle:[b.left,b.top,b.right,b.bottom],flower,copy:[c.left,c.top,c.right,c.bottom],set:[set.width,set.height],bottleVisibleWidth:Math.max(0,Math.min(b.right,stage.right)-Math.max(b.left,stage.left)),sourceVisible:getComputedStyle(e.querySelector('.atelier-visual>img')).visibility!=='hidden'&&getComputedStyle(e.querySelector('.atelier-visual>img')).display!=='none'}}""")
+   assert art['bottleVisibleWidth']>=art['bottle'][2]-art['bottle'][0]-2,art
+   assert art['stage'][0]<=art['flower']['x']<=art['stage'][2] and art['stage'][1]<=art['flower']['y']<=art['stage'][3],art
+   assert abs(art['set'][0]/art['set'][1]-1260/522)<.035,art
+   assert not art['sourceVisible'],art
+   if w<1050: assert art['copy'][1]>=art['stage'][3]-2,art
+   assert approved.locator('.atelier-link').is_visible()
+   assert approved.evaluate("(e)=>e.scrollWidth<=e.clientWidth+2")
+   data['approved_botanical_reference']=art
+   approved.screenshot(path=f'qa-r6-{w}-approved-botanical-reference.png',animations='disabled')
+'''
+q=q.replace(anchor,checks+anchor)
+qa.write_text(q,encoding='utf-8')
+
+
+# R46: verify distinct native product in automatic post-deploy platform audit.
+assert sha(p)==m['index_sha256']
+m.update(native_product_scene_revision='r40-distinct-introduction-not-hidden-opening')
+r.write_text(json.dumps(m,indent=2)+'\n')
+
+
+# R46 optical candidate: only visible photographic shadows qualify as motion.
+# The rejected SVG water remains hidden; do not claim it as improved water.
+assert sha(p)==m['index_sha256']
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(optical_motion_revision='r46-visible-photographic-shadows-candidate')
 r.write_text(json.dumps(m,indent=2)+'\n')
 q=qa.read_text(encoding='utf-8')
 anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
 assert q.count(anchor)==1
-gate="""   optical=hero.locator('.r8-scene').evaluate('''e=>{const a=getComputedStyle(e.querySelector('.water')),b=getComputedStyle(e.querySelector('.r11-water-glint'));return {base:a.strokeDasharray,glint:b.strokeDasharray,baseDuration:a.animationDuration,glintDuration:b.animationDuration,baseOpacity:Number(a.opacity),glintOpacity:Number(b.opacity)}}''')
-   assert optical['base']!=optical['glint'] and optical['baseDuration']!=optical['glintDuration'],optical
-   assert 0<optical['glintOpacity']<optical['baseOpacity']<.6,optical
+gate="""   assert hero.locator('.r8-scene .r11-stream').evaluate('(e)=>getComputedStyle(e).display')=='none'
    phases=page.locator('.r11-living-chapter').evaluate_all("(es)=>es.map(e=>[e.style.getPropertyValue('--r46-shade-duration'),e.style.getPropertyValue('--r46-shade-delay')])")
    assert len(set(tuple(x) for x in phases))>=10,phases
-   print('R46 irregular optical motion:',w,optical,flush=True)
+   intro=page.locator('#intro')
+   intro.scroll_into_view_if_needed()
+   page.wait_for_function("()=>document.querySelector('#intro').dataset.r11Active==='true'")
+   shade=intro.locator(':scope > .r11-leaf-shadow')
+   assert shade.is_visible()
+   measure="(e)=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e,'::before');return {w:r.width,h:r.height,top:r.top,bottom:r.bottom,phase:s.transform,state:s.animationPlayState,opacity:Number(s.opacity),source:s.backgroundImage}}"
+   a=shade.evaluate(measure)
+   assert a['w']>0 and a['h']>0 and a['top']<page.viewport_size['height'] and a['bottom']>0 and a['state']=='running' and a['opacity']>0 and 'v240-dapple-shadow.webp' in a['source'],a
+   page.screenshot(path=f'qa-r6-{w}-r46-visible-shadow-a.png')
+   page.wait_for_timeout(650)
+   b=shade.evaluate(measure)
+   assert a['phase']!=b['phase'],(a,b)
+   page.screenshot(path=f'qa-r6-{w}-r46-visible-shadow-b.png')
+   hero.scroll_into_view_if_needed()
+   print('R46 visible photographic shadow movement:',w,a,b,flush=True)
 """
 q=q.replace(anchor,gate+anchor)
 qa.write_text(q,encoding='utf-8')
