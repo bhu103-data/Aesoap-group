@@ -11,6 +11,9 @@ on:
       - 'scripts/reference-281-r4.py'
       - 'styles/reference-281-r5.html'
       - 'scripts/reference-281-r5-film.py'
+      - 'scripts/reference-281-r6.py'
+      - 'styles/reference-281-r6-editorial.html'
+      - 'scripts/reference-281-r6-qa.py'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 permissions:
@@ -213,6 +216,51 @@ jobs:
           else:
               print('Revision-specific repair skipped for release', m['release'])
           PY
+      - name: Apply R6 quiet optical and editorial design
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,json,subprocess,sys
+          manifest=json.loads(Path('aesoap-release.json').read_text())
+          if manifest['release'] != 281:
+              print('R6 applies only to verified V281-R5')
+              sys.exit(0)
+          site=Path('site')
+          p=site/'index.html'
+          r=site/'release.json'
+          m=json.loads(r.read_text())
+          sha=lambda x:hashlib.sha256(x.read_bytes()).hexdigest()
+          assert m['visual_revision']=='281-r5'
+          assert sha(p)=='82e74706712b41699839c9715f42989d316261b41206ab7fb76440b24889bf21'
+          film=site/m['film']
+          assert sha(film)==m['film_sha256']
+          assert sha(site/manifest['caption'])==manifest['caption_sha256']
+          subprocess.run([sys.executable,'scripts/reference-281-r6.py',str(p)],check=True)
+          assert sha(p)=='8f36f3789f28540701b3f12067b2879c99c5f75ae8f7b4a4b5bfb8d0b27e02af'
+          assert sha(film)==m['film_sha256']
+          assert sha(site/manifest['caption'])==manifest['caption_sha256']
+          m.update(visual_revision='281-r6',index_sha256=sha(p))
+          r.write_text(json.dumps(m,indent=2)+'\n')
+          PY
+      - name: Gate R6 on actual browser checks before publishing
+        timeout-minutes: 8
+        run: |
+          if python3 -c "import json; assert json.load(open('site/release.json')).get('visual_revision') == '281-r6'"; then
+            python3 -m venv /tmp/aesoap-qa
+            /tmp/aesoap-qa/bin/pip install --disable-pip-version-check playwright==1.56.0
+            /tmp/aesoap-qa/bin/python -m playwright install --with-deps chromium
+            /tmp/aesoap-qa/bin/python scripts/reference-281-r6-qa.py
+          fi
+      - name: Retain R6 browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: r6-browser-evidence
+          path: |
+            qa-r6-*.png
+            qa-r6.json
+          if-no-files-found: ignore
+          retention-days: 7
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
