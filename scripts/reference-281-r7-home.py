@@ -2374,3 +2374,24 @@ checks="""   for sel,label in [('#art-catalogue .ac-hero','home'),('.r20-reading
 """
 q=q.replace(anchor,checks+anchor)
 qa.write_text(q,encoding='utf-8')
+
+
+# Cold-entry acceptance: observe genuinely autonomous animation without
+# changing the timeline, manually seeking, or forcing animation play.
+q=qa.read_text(encoding='utf-8')
+anchor="  browser.close()"
+assert q.count(anchor)==1
+cold_checks="""  for w,h in [(1440,900),(390,844)]:
+   fresh=browser.new_page(viewport={'width':w,'height':h},reduced_motion='no-preference')
+   fresh.goto(base+'?reading-cold=1#ac-home',wait_until='load')
+   fresh.wait_for_function("()=>document.documentElement.dataset.aesoapBoot==='ready'")
+   for sel,label in [('#art-catalogue .ac-hero','home'),('.r20-reading-study','library')]:
+    if label=='library':fresh.locator(sel).scroll_into_view_if_needed()
+    result=fresh.evaluate('''async sel=>{const g=document.querySelector(sel+' .r22-page[data-r38-source=reference]');if(!g)throw Error('missing reference hand');const start=performance.now(),seen=new Set();let first=null,frames=0;while(performance.now()-start<6700){await new Promise(r=>requestAnimationFrame(r));const visible=Number(getComputedStyle(g).opacity)>.85;if(visible){for(const n of g.querySelectorAll('.r38-pose'))if(Number(getComputedStyle(n).opacity)>.85){seen.add(n.dataset.pose);frames++;if(first===null)first=performance.now()-start}}if(seen.size===4)break}return {seen:[...seen],first,frames,active:g.dataset.r38Playing}}''',sel)
+    assert set(result['seen'])=={'1','2','3','4'} and result['first'] is not None and result['first']<4600 and result['frames']>=4 and result['active']=='true',(w,label,result)
+    print('R39 unforced cold-entry four-pose playback:',w,label,result,flush=True)
+    fresh.screenshot(path=f'qa-r6-{w}-r39-{label}-cold-entry.png')
+   fresh.close()
+"""
+q=q.replace(anchor,cold_checks+anchor)
+qa.write_text(q,encoding='utf-8')
