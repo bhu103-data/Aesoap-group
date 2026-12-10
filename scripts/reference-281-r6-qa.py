@@ -111,6 +111,85 @@ try:
    out.append({'width':w,**data,'movie_duration':48.55,'errors':errors})
    page.close()
   browser.close()
+  # R16: independent WebKit engine regression, not a physical iOS device test.
+  # Chrome retains the full original film/caption gate above.
+  if __import__('os').environ.get('AESOAP_WEBKIT_QA')=='1':
+   wk=pw.webkit.launch()
+   revision=json.loads((site/'release.json').read_text())['entry_revision']
+   for w,h in [(1440,900),(768,1024),(390,844),(414,896)]:
+    options={'viewport':{'width':w,'height':h}}
+    if w<=414:
+     options.update(is_mobile=True,has_touch=True,device_scale_factor=3)
+    ctx=wk.new_context(**options)
+    page=ctx.new_page()
+    errors=[]
+    page.on('pageerror',lambda e:errors.append(str(e)))
+    page.goto(base+'?release=281-r1&utm_source=webkit#intro',wait_until='load')
+    page.wait_for_function("(rev)=>location.hash==='#ac-home'&&new URLSearchParams(location.search).get('release')===rev",arg=revision)
+    assert page.evaluate("()=>new URLSearchParams(location.search).get('utm_source')")=='webkit'
+    assert page.locator('meta[name=aesoap-home-revision]').get_attribute('content')==revision
+    hero=page.locator('#art-catalogue .ac-hero')
+    hero.scroll_into_view_if_needed()
+    page.wait_for_function("()=>document.querySelector('.r7-frame .ac-concept-scene')?.naturalWidth>=1600")
+    assert not hero.locator('.r11-landscape').is_visible()
+    assert hero.locator('#r9-insect').count()==1
+    assert not page.evaluate("document.documentElement.scrollWidth>innerWidth+2")
+    assert hero.locator('.r8-motion-toggle').count()==0
+    assert page.evaluate("()=>window.__aesoapDecorativeAudit.remaining().length===0")
+    assert hero.locator('.r22-page').count()==1
+    page.wait_for_function("()=>document.querySelector('#art-catalogue .ac-hero').dataset.r7Active==='true'")
+    assert hero.locator('.r22-page').evaluate("(e)=>getComputedStyle(e).animationPlayState")=='running'
+    page.screenshot(path=f'qa-r6-webkit-{w}-hero.png')
+    study=page.locator('.r20-reading-study')
+    study.scroll_into_view_if_needed()
+    page.wait_for_function("()=>document.querySelector('.r20-reading-study').classList.contains('r20-reading-active')")
+    assert study.locator('.r22-page').count()==1
+    page.wait_for_function("()=>getComputedStyle(document.querySelector('.r20-reading-study .r22-page')).animationPlayState==='running'")
+    page.wait_for_function("()=>getComputedStyle(document.querySelector('#art-catalogue .ac-hero .r22-page')).animationPlayState==='paused'")
+    page.screenshot(path=f'qa-r6-webkit-{w}-reading.png')
+    for cid,count in [('wl-4',3),('wl-5',2),('wl-7',3)]:
+     gallery=page.locator('#'+cid+' .r21-panel-gallery')
+     gallery.scroll_into_view_if_needed()
+     assert gallery.locator('.r21-panel').count()==count,cid
+     assert gallery.evaluate('(e)=>e.scrollWidth<=e.clientWidth+2'),cid
+     page.screenshot(path=f'qa-r6-webkit-{w}-{cid}-panels.png')
+    hero.scroll_into_view_if_needed()
+    page.locator('.r12-detail-trigger').click()
+    dialog=page.locator('#r12-product-dialog')
+    assert dialog.is_visible()
+    dialog.locator('img').evaluate('(i)=>i.decode()')
+    assert dialog.locator('img').evaluate('(i)=>i.naturalWidth>0')
+    assert dialog.evaluate('(e)=>e.scrollWidth<=e.clientWidth+2')
+    page.screenshot(path=f'qa-r6-webkit-{w}-product.png')
+    dialog.locator('.r12-close').click()
+    assert not dialog.is_visible()
+    chapters=page.evaluate("""()=>[...new Set(document.querySelectorAll('main section[id],#web-story section[id],#art-catalogue section[id]'))].filter(e=>e.getBoundingClientRect().height>0&&getComputedStyle(e).visibility!=='hidden'&&getComputedStyle(e).display!=='none').map(e=>({id:e.id,title:e.querySelector('h1,h2,h3')?.textContent?.trim()||'',width:Math.round(e.getBoundingClientRect().width),height:Math.round(e.getBoundingClientRect().height)}))""")
+    assert chapters
+    for i,chapter in enumerate(chapters):
+     page.evaluate("(id)=>document.getElementById(id).scrollIntoView({block:'start',behavior:'instant'})",chapter['id'])
+     assert not page.evaluate("document.documentElement.scrollWidth>innerWidth+2"),chapter
+     if w in (1440,390,414):
+      page.screenshot(path=f'qa-r6-webkit-{w}-chapter-{i:02d}.png')
+    v=page.locator('#parody .vd-film video').first
+    media={'h264_supported':bool(v.evaluate("(v)=>v.canPlayType('video/mp4; codecs=avc1.640028')")),'playback_verified':False}
+    if media['h264_supported']:
+     v.evaluate("(v)=>{v.preload='metadata';if(v.readyState===0)v.load()}")
+     page.wait_for_function("()=>{const v=document.querySelector('#parody .vd-film video');return v&&Number.isFinite(v.duration)&&v.readyState>=1}",timeout=30000)
+     assert abs(v.evaluate('(v)=>v.duration')-48.55)<.1
+     v.evaluate("(v)=>{v.muted=true;return v.play()}")
+     page.wait_for_function("()=>{const v=document.querySelector('#parody .vd-film video');return v.currentTime>.5&&!v.paused}",timeout=15000)
+     v.evaluate("(v)=>v.pause()")
+     media['playback_verified']=True
+    else:
+     media['limitation']='Linux WebKit build lacks H.264; physical iOS Safari playback remains unverified.'
+    page.emulate_media(reduced_motion='reduce')
+    assert hero.locator('.r8-scene').evaluate("(e)=>getComputedStyle(e).display==='none'")
+    assert not hero.locator('.r11-landscape').is_visible()
+    assert hero.locator('.r22-page').evaluate("(e)=>getComputedStyle(e).animationName")=='none'
+    assert errors == [],errors
+    out.append({'engine':'webkit-linux','width':w,'height':h,'revision':revision,'chapters':chapters,'media':media,'errors':errors,'physical_ios_verified':False})
+    ctx.close()
+   wk.close()
 finally:server.shutdown()
 print(json.dumps(out,indent=2))
 Path('qa-r6.json').write_text(json.dumps(out,indent=2))
