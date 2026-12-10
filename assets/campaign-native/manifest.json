@@ -1,0 +1,26 @@
+[
+  {
+    "file": "campaign-shanghai.jpeg",
+    "width": 990,
+    "height": 1265,
+    "sha256": "c477dcdd708d59cb894245c594958bd7de47e11dac99a20267f55e005539849b",
+    "bytes": 169058,
+    "source": "Aesop_Proposal_Revised.pdf, page 4, xref 59"
+  },
+  {
+    "file": "campaign-sisterhood.jpeg",
+    "width": 2048,
+    "height": 1150,
+    "sha256": "c492b5c05a23442a9b5a2fac4c1b9edf8f3dc68f3a0c6b26093bc29273506eb0",
+    "bytes": 192053,
+    "source": "Aesop_Proposal_Revised.pdf, page 4, xref 61"
+  },
+  {
+    "file": "campaign-malaysia.jpeg",
+    "width": 411,
+    "height": 735,
+    "sha256": "c673675a54ec593832eb223da400045f26be09a3672f58b5664585d406b7c3aa",
+    "bytes": 40690,
+    "source": "Aesop_Proposal_Revised.pdf, page 4, xref 63"
+  }
+]
