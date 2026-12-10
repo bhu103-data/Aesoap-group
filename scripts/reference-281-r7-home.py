@@ -1695,3 +1695,45 @@ classroom_gate="""   assert page.evaluate("()=>{const b=document.getElementById(
 """
 q=q.replace(anchor,classroom_gate+anchor)
 qa.write_text(q,encoding='utf-8')
+
+
+# Keep the optional presentation mode in the same classroom order as the
+# responsive website. It has its own legacy slide sequence; the original
+# v272 slide content lookup remains keyed by original slide number.
+assert sha(p)==m['index_sha256'] and m['classroom_order_revision']=='minji-brand-before-library'
+s=p.read_text(encoding='utf-8')
+deck=re.search(r'const slides=(\[\{"src": "intro"[\s\S]*?\}\]), \$=id=>document\.getElementById\(id\), root=\$\(',s)
+assert deck,'Expected independent presentation slide sequence'
+slides=json.loads(deck.group(1))
+li=next(i for i,d in enumerate(slides) if d['src']=='wl-1')
+bi=next(i for i,d in enumerate(slides) if d['src']=='wl-2')
+assert bi==li+1 and slides[li]['start']==240 and slides[bi]['start']==252
+lib=slides[li];brand=slides[bi]
+assert lib['who']==brand['who']=='Minji Jung'
+# Original source IDs, images, original slide index and durations stay intact.
+lib['start']=240+brand['dur'];brand['start']=240
+lib['k']='09 / WOMEN’S LIBRARY';brand['k']='08 / THE BRAND'
+slides[li:bi+1]=[brand,lib]
+assert slides[bi+1]['start']==lib['start']+lib['dur']
+s=s[:deck.start(1)]+json.dumps(slides,ensure_ascii=False)+s[deck.end(1):]
+# Update generated chapter shortcuts, including the opening rail, but do not
+# redirect links meant to open the specific original Women’s Library slide.
+s=s.replace("['wl-1','Chapter II / The Women’s Library']","['wl-2','Chapter II / The Women’s Library']")
+s=s.replace("['wl-1','Women’s Library'],['wl-11','Our story']","['wl-2','Women’s Library'],['wl-11','Our story']")
+s=s.replace("['#wl-1','Women’s Library']","['#wl-2','Women’s Library']")
+p.write_text(s,encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),classroom_presentation_revision='minji-brand-before-library-both-modes',classroom_presentation_starts={'wl-2':240,'wl-1':272,'wl-3':284})
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+extra="""   # Inspect actual delivered source as well as the rendered DOM so the
+   # optional presentation sequence cannot silently retain the previous order.
+   sequence=page.evaluate('''()=>{const script=[...document.scripts].find(s=>s.textContent.includes('const slides=[{"src": "intro"'));if(!script)return null;const match=script.textContent.match(/const slides=(\\[\\{"src": "intro"[\\s\\S]*?\\}\\]), \\$=id=>document\\.getElementById\\(id\\), root=\\$\\(/);return match?JSON.parse(match[1]).filter(d=>['wl-1','wl-2','wl-3'].includes(d.src)).map(d=>[d.src,d.start,d.dur,d.who]):null}''')
+   assert sequence==[['wl-2',240,32,'Minji Jung'],['wl-1',272,12,'Minji Jung'],['wl-3',284,55,'Minji Jung']],sequence
+   assert page.evaluate("()=>document.getElementById('wl-2').nextElementSibling===document.getElementById('wl-1')")
+   data['classroom_sequence']=sequence
+"""
+q=q.replace(anchor,extra+anchor)
+qa.write_text(q,encoding='utf-8')
