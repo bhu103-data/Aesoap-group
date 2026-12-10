@@ -3435,7 +3435,6 @@ compile(q,str(qa),'exec')
 qa.write_text(q,encoding='utf-8')
 
 
-
 # Editorial photographs must look like photographs mounted on warm paper,
 # not tiny pictures inside a large tinted rectangular placeholder.
 # Scope to single-story galleries only. Keep multi-panel campaign exhibits,
