@@ -2293,6 +2293,7 @@ assert len(set(pose_files.values()))==4
 reference_motion=r"""<style id="r38-reference-hand-motion">
 #web-story .r22-page[data-r38-source=reference]{animation-name:r38-reference-cycle!important;animation-timing-function:linear!important;transform:none!important;transform-origin:0 0!important}
 @keyframes r38-reference-cycle{0%,21%,35%,100%{opacity:0}22%,34%{opacity:1}}
+#web-story .r22-page[data-r38-source=reference]>g{animation-play-state:inherit}
 #web-story .r22-page .r38-pose{opacity:0;animation-duration:9s;animation-iteration-count:infinite;animation-timing-function:step-end;animation-play-state:inherit;pointer-events:none}
 #web-story .r38-pose[data-pose="1"]{animation-name:r38-pose1}
 #web-story .r38-pose[data-pose="2"]{animation-name:r38-pose2}
@@ -2353,6 +2354,10 @@ checks="""   for sel,label in [('#art-catalogue .ac-hero','home'),('.r20-reading
    hero.scroll_into_view_if_needed()
    page.wait_for_function("()=>!document.querySelector('.r20-reading-study').classList.contains('r20-reading-active')")
    assert page.locator('.r20-reading-study .r38-pose').first.evaluate("e=>getComputedStyle(e).animationPlayState")=='paused'
+   assert page.locator('.r20-reading-study .r38-pose').evaluate_all("(nodes)=>nodes.every(e=>getComputedStyle(e).animationPlayState==='paused')")
+   library_group=page.locator('.r20-reading-study .r22-page[data-r38-source=reference]')
+   assert library_group.evaluate("e=>getComputedStyle(e.firstElementChild).animationPlayState==='paused'")
+   assert library_group.evaluate("e=>e.getAnimations({subtree:true}).every(a=>a.playState==='paused')")
 """
 q=q.replace(anchor,checks+anchor)
 qa.write_text(q,encoding='utf-8')
