@@ -3149,6 +3149,12 @@ ratio_style=r"""<style id="r53-sitewide-image-proportions">
 #web-story :is(.atelier-visual,.atelier-tile-image,.visual-gallery,.r21-panel-gallery,.ac-exhibition,.ac-gallery,.ac-editorial) img:not(.r9-photo):not(.v150-set):not(.v150-bottle),
 body :is(#r12-product-dialog,#aesoap-material-dialog,#r8-bag-dialog) img{object-fit:contain!important;object-position:center!important}
 #web-story img[data-r53-fit=contain],body img[data-r53-fit=contain]{object-fit:contain!important;object-position:center!important}
+/* Measured R53 regression: legacy Campaign selectors override contain. */
+#web-story #wl-7 .r21-panel-gallery .r21-panel img:is([src$="v24-care.jpg"],[src$="v24-share.jpg"]){display:block!important;object-fit:contain!important;object-position:center!important;width:auto!important;height:auto!important;max-width:100%!important;max-height:none!important;min-height:0!important;aspect-ratio:auto!important;transform:none!important;scale:none!important}
+#web-story #wl-7 .r21-panel-gallery .r21-panel .atelier-tile-image:has(img:is([src$="v24-care.jpg"],[src$="v24-share.jpg"])){height:auto!important;min-height:0!important;max-height:none!important;aspect-ratio:auto!important;display:flex!important;align-items:center!important;justify-content:center!important;overflow:visible!important}
+#web-story #wl-7 .r21-panel-gallery .r21-panel img[src$="v24-care.jpg"]{max-width:min(100%,207px)!important}
+#web-story #wl-7 .r21-panel-gallery .r21-panel img[src$="v24-share.jpg"]{max-width:min(100%,213px)!important}
+
 </style><script id="r53-image-proportion-guard">
 (()=>{'use strict';const root=document.querySelector('#web-story');if(!root)return;
 const inspect=i=>{if(!(i instanceof HTMLImageElement)||!i.naturalWidth||!i.naturalHeight)return;
@@ -3161,7 +3167,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
 p.write_text(s.replace('</body>',ratio_style+'</body>'),encoding='utf-8')
 assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
-m.update(index_sha256=sha(p),image_proportion_revision='r53-all-visible-native-aspect-candidate',image_proportion_policy='no stretching; whole editorial images; intentionally cropped photographic background planes preserve source aspect')
+m.update(index_sha256=sha(p),image_proportion_revision='r54-campaign-native-and-svg-aspect-candidate',image_proportion_policy='no stretching; whole editorial images; intentionally cropped photographic background planes preserve source aspect')
 r.write_text(json.dumps(m,indent=2)+'\n')
 q=qa.read_text(encoding='utf-8')
 anchor="   data['chapters']=chapters"
@@ -3176,6 +3182,19 @@ gate="""   # Inspect decoded image content boxes and CSS scaling, not simply the
    assert len(media_ratio)>=15,(w,media_ratio)
    failures=[x for x in media_ratio if not x['loaded'] or x['anisotropy']>.025 or x['shear'] or (x['editorial'] and x['fit'] not in ['contain','scale-down','none'])]
    assert not failures,(w,failures)
+   # Require the complete original Campaign assets at native scale.
+   for name,dims in [('v24-care.jpg',[207,194]),('v24-share.jpg',[213,194])]:
+    photo=page.locator('#wl-7 .r21-panel-gallery img[src$="'+name+'"]')
+    assert photo.count()==1,(w,name,photo.count())
+    actual=photo.evaluate("i=>{const r=i.getBoundingClientRect();return {size:[r.width,r.height],native:[i.naturalWidth,i.naturalHeight],fit:getComputedStyle(i).objectFit}}")
+    assert actual['native']==dims and actual['fit']=='contain',actual
+    assert actual['size'][0]<=dims[0]+1 and abs((actual['size'][0]/actual['size'][1])/(dims[0]/dims[1])-1)<.025,(w,name,actual)
+    print('R54 complete Campaign photo at native proportions:',w,name,actual,flush=True)
+   svg_ratio=page.evaluate('''()=>[...document.querySelectorAll('#web-story svg image')].filter(i=>{const href=i.getAttribute('href')||i.getAttribute('xlink:href')||'';return /home-reading-plate-r7|r38-reference-hand-|r39-|r47-/.test(href)}).map(i=>({src:(i.getAttribute('href')||i.getAttribute('xlink:href')).split('/').pop(),mode:i.getAttribute('preserveAspectRatio')||'xMidYMid meet',parent:i.ownerSVGElement.getAttribute('preserveAspectRatio')||'xMidYMid meet'}))''')
+   assert len(svg_ratio)>=2,(w,svg_ratio)
+   assert all(not i['mode'].startswith('none') and not i['parent'].startswith('none') for i in svg_ratio),(w,svg_ratio)
+   data['native_svg_photo_proportions']=svg_ratio
+
    data['sitewide_image_proportions']=media_ratio
    print('R53 all visible decoded image proportions:',w,len(media_ratio),json.dumps(media_ratio),flush=True)
    for cid in ['ac-home','intro','compare','ac-craft','ac-library','wl-4','wl-5','wl-7','wl-11']:
