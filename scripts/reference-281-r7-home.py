@@ -1318,3 +1318,180 @@ checks="""   tools=page.locator('body > header > .r22-global-tools')
 """
 q=q.replace(anchor,checks+anchor)
 qa.write_text(q,encoding='utf-8')
+
+
+# Reader realism: a restrained, photo-registered reflected-light pass.
+# This is the original reader's actual pixel texture, never a new face or
+# simulated hand performance. Keep the lens depth of field and skin texture.
+assert sha(p)==m['index_sha256']
+assert m['reading_visible_revision']=='281-r22-candidate'
+reader=r"""<style id="r24-natural-reader-light">
+#art-catalogue .r8-scene .r24-reader-receiver{pointer-events:none;opacity:.26;animation:r24-bounced-daylight 16s ease-in-out infinite alternate;animation-play-state:paused}
+#art-catalogue .ac-hero[data-r7-active=true]:not([data-r8-paused=true]) .r24-reader-receiver{animation-play-state:running}
+@keyframes r24-bounced-daylight{0%{opacity:.20}43%{opacity:.35}100%{opacity:.52}}
+@media(prefers-reduced-motion:reduce){#art-catalogue .r24-reader-receiver{animation:none!important;opacity:.30}}
+</style><script id="r24-natural-reader-light-js">
+(()=>{'use strict';function init(){
+ const hero=document.querySelector('#art-catalogue .ac-hero'),scene=hero?.querySelector('.r8-scene'),photo=hero?.querySelector('.r7-frame .ac-concept-scene');
+ if(!scene||!photo||scene.querySelector('.r24-reader-receiver'))return;
+ const defs=scene.querySelector('defs'),ns='http://www.w3.org/2000/svg';
+ // Measured against the original 1672x941 photograph, not screen coordinates.
+ // Hair rim, cheek and sweater receive a gentle local lift; the label,
+ // foreground candle and book edges retain their original photographed pixels.
+ defs.insertAdjacentHTML('beforeend','<radialGradient id="r24-reader-soft"><stop stop-color="white"/><stop offset=".60" stop-color="white" stop-opacity=".84"/><stop offset="1" stop-color="white" stop-opacity="0"/></radialGradient><mask id="r24-reader-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="1672" height="941"><rect width="1672" height="941" fill="black"/><g fill="url(#r24-reader-soft)"><ellipse cx="732" cy="535" rx="48" ry="66" transform="rotate(12 732 535)"/><ellipse cx="697" cy="654" rx="79" ry="81" transform="rotate(-17 697 654)"/><ellipse cx="782" cy="697" rx="51" ry="29" transform="rotate(-17 782 697)"/></g></mask><filter id="r24-reader-exposure" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="gamma" amplitude="1" exponent=".91" offset="0"/><feFuncG type="gamma" amplitude="1" exponent=".94" offset="0"/><feFuncB type="gamma" amplitude="1" exponent=".96" offset="0"/></feComponentTransfer></filter>');
+ const receiver=document.createElementNS(ns,'image');receiver.setAttribute('href',photo.getAttribute('src'));receiver.setAttribute('width','1672');receiver.setAttribute('height','941');receiver.setAttribute('mask','url(#r24-reader-mask)');receiver.setAttribute('filter','url(#r24-reader-exposure)');receiver.setAttribute('class','r24-reader-receiver');receiver.setAttribute('aria-hidden','true');
+ const paper=scene.querySelector('.r22-page');
+ if(paper)paper.before(receiver);else scene.append(receiver);
+}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();})();
+</script>"""
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1
+p.write_text(s.replace('</body>',reader+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),reader_light_revision='r24-local-photographic-receiver',reader_asset_status='original 1672x941 plate; no new face resolution or real hand performance claimed')
+r.write_text(json.dumps(m,indent=2)+'\n')
+# Extract a native-pixel portrait study for real visual inspection. No
+# upscaling or sharpening is used to imply nonexistent photographic detail.
+subprocess.run(['ffmpeg','-hide_banner','-loglevel','error','-y','-i',str(site/'media/home-reading-plate-r7.webp'),'-vf','crop=420:350:560:440','-frames:v','1','qa-r6-r24-reader-native-crop.png'],check=True)
+q=qa.read_text(encoding='utf-8')
+anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
+assert q.count(anchor)==1
+gate="""   hero.scroll_into_view_if_needed()
+   page.wait_for_function("()=>document.querySelector('#art-catalogue .ac-hero').dataset.r7Active==='true'")
+   receiver=hero.locator('.r24-reader-receiver')
+   assert receiver.count()==1
+   assert receiver.get_attribute('href')=='media/home-reading-plate-r7.webp'
+   assert receiver.get_attribute('mask')=='url(#r24-reader-mask)'
+   state=receiver.evaluate('''(e)=>{const a=e.getAnimations()[0];a.pause();a.currentTime=0;const x=Number(getComputedStyle(e).opacity);a.currentTime=16000;const y=Number(getComputedStyle(e).opacity);return [x,y]}''')
+   assert state[1]-state[0]>.25,state
+   if w>=1050:
+    hero.evaluate("e=>{e.__readerAnimations=e.getAnimations({subtree:true}).map(a=>[a,a.playState]);for(const [a] of e.__readerAnimations)a.pause()}")
+    receiver.evaluate("(e)=>e.getAnimations()[0].currentTime=0")
+    page.screenshot(path=f'qa-r6-{w}-r24-reader-soft.png')
+    receiver.evaluate("(e)=>e.getAnimations()[0].currentTime=16000")
+    page.screenshot(path=f'qa-r6-{w}-r24-reader-lit.png')
+    hero.evaluate("e=>{for(const [a,s] of e.__readerAnimations)if(s==='running')a.play();delete e.__readerAnimations}")
+   receiver.evaluate("(e)=>e.getAnimations()[0].play()")
+   page.locator('#wl-11').scroll_into_view_if_needed()
+   page.wait_for_function("()=>document.querySelector('#art-catalogue .ac-hero').dataset.r7Active==='false'")
+   assert receiver.evaluate("(e)=>getComputedStyle(e).animationPlayState")=='paused'
+   hero.scroll_into_view_if_needed()
+   print('Original reader light receiver:',w,state,flush=True)
+"""
+q=q.replace(anchor,gate+anchor)
+qa.write_text(q,encoding='utf-8')
+
+
+# Desktop-first composition: keep the original woman, book and bottle unobscured.
+# The reference plate's reader begins at about x=600/1672; keep copy in its
+# dark left-hand negative space, rather than scaling the whole photo or face.
+assert sha(p)==m['index_sha256']
+desktop=r"""<style id="r20-desktop-reading-composition">
+@media(min-width:1050px){
+#web-story #art-catalogue .ac-hero .ac-copy{width:min(34%,570px)!important;max-width:570px!important;padding:clamp(54px,10vh,120px) 0 92px 5.5%!important}
+#web-story #art-catalogue .ac-hero .ac-copy h1{font-size:clamp(42px,4.5vw,79px)!important;line-height:1.04!important;letter-spacing:-.04em!important;max-width:10ch!important}
+#web-story #art-catalogue .ac-hero .ac-deck{font-size:clamp(17px,1.5vw,25px)!important;max-width:23ch!important;margin-bottom:22px!important}
+#web-story #art-catalogue .ac-hero:before{background:linear-gradient(90deg,#17130db3 0%,#17130d65 22%,#17130d16 35%,transparent 48%),linear-gradient(0deg,#18150f59,transparent 16%)!important}
+#web-story #art-catalogue .ac-hero .r8-actions{gap:8px!important;align-items:flex-start}
+#web-story #art-catalogue .ac-hero .r8-actions :is(a,button){white-space:normal;text-align:left;min-height:44px}
+#web-story #art-catalogue .ac-hero .ac-rail{left:5.5%!important;right:5.5%!important;gap:12px 26px!important}
+#web-story #art-catalogue #ac-library .r20-reading-study{grid-template-columns:minmax(0,1.75fr) minmax(0,.7fr);padding:clamp(20px,3vw,52px);gap:clamp(24px,4vw,72px)}
+#web-story #art-catalogue #ac-library .r20-reading-study svg{max-height:600px;object-fit:contain}
+}
+@media(min-width:1050px) and (max-height:700px){
+#web-story #art-catalogue .ac-hero .ac-copy{padding-top:35px!important;padding-bottom:80px!important}
+#web-story #art-catalogue .ac-hero .ac-copy h1{font-size:clamp(39px,3.8vw,64px)!important}
+}
+</style>"""
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1 and 'r20-desktop-reading-composition' not in s
+p.write_text(s.replace('</body>',desktop+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),desktop_composition_revision='r20-reader-desktop-candidate')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
+assert q.count(anchor)==1
+checks="""   if w>=1050:
+    hero.scroll_into_view_if_needed()
+    result=hero.evaluate('''(e)=>{const p=e.querySelector('.r7-frame').getBoundingClientRect(),c=e.querySelector('.ac-copy'),h=c.querySelector('h1').getBoundingClientRect(),d=c.querySelector('.ac-deck').getBoundingClientRect(),a=e.querySelector('.r8-actions').getBoundingClientRect();return {plateWidth:p.width,plateHeight:p.height,readerX:p.left+p.width*600/1672,bookX:p.left+p.width*760/1672,copyRight:Math.max(h.right,d.right,a.right),copyTop:h.top,copyBottom:a.bottom,heroBottom:e.getBoundingClientRect().bottom}}''')
+    assert result['copyRight']<result['bookX'],result
+    assert result['copyBottom']<=result['heroBottom']-35,result
+    assert abs(result['plateWidth']/result['plateHeight']-1672/941)<.03,result
+    print('Desktop reader and copy clearance:',w,result,flush=True)
+    page.screenshot(path=f'qa-r6-{w}-r20-desktop-reader.png')
+"""
+q=q.replace(anchor,checks+anchor)
+qa.write_text(q,encoding='utf-8')
+
+
+# Optional independently rendered rockery study. Never revive the rejected
+# matcha/countertop composite. The left foreground is a separate garden;
+# the original product, reader and matcha bowl are not modified.
+assert sha(p)==m['index_sha256']
+assert m['rockery_visual_status']=='rejected-overlay-hidden-pending-real-asset'
+import shutil
+blender=shutil.which('blender')
+assert blender, 'Independent rockery requires Blender; do not substitute a flat polygon'
+subprocess.run([blender,'-b','-t','4','--python-exit-code','1','--python','scripts/render-independent-rockery.py'],check=True,timeout=300)
+asset=site/'media/r20-independent-rockery.png'
+route=site/'media/r20-independent-rockery-path.json'
+assert asset.is_file() and asset.stat().st_size>18000 and route.is_file()
+meta=json.loads(route.read_text())
+assert meta['width']==640 and meta['height']==560 and len(meta['points'])==7
+path_data='M'+' L'.join(f'{x} {y}' for x,y in meta['points'])
+garden=r"""<style id="r20-independent-garden">
+#web-story #art-catalogue .r7-frame .r20-independent-garden{display:none;position:absolute;left:7.5%;top:56%;width:22%;aspect-ratio:640/560;pointer-events:none;z-index:2;isolation:isolate}
+#web-story #art-catalogue .r20-independent-garden::before{content:'';position:absolute;left:12%;right:10%;top:82%;height:8%;background:radial-gradient(ellipse,#120d07bd 0%,#120d0754 45%,transparent 74%);transform:scaleX(1.03);filter:blur(3px);pointer-events:none}
+#web-story #art-catalogue .r20-independent-garden img{filter:brightness(.86) saturate(.79) sepia(.08)}
+#web-story #art-catalogue .r20-independent-garden img,#web-story #art-catalogue .r20-independent-garden svg{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:contain;pointer-events:none}
+#web-story #art-catalogue .r20-garden-stream{fill:none;stroke:#ffefc5;stroke-width:1.4;stroke-linecap:round;stroke-dasharray:3 15;opacity:.48;animation:r20-garden-flow 1.8s linear infinite;filter:drop-shadow(0 0 1px #e6e0bd)}
+@keyframes r20-garden-flow{to{stroke-dashoffset:-42}}
+#web-story #art-catalogue .ac-hero:not([data-r7-active=true]) .r20-garden-stream,#web-story #art-catalogue .ac-hero[data-r8-paused=true] .r20-garden-stream{animation-play-state:paused}
+@media(min-width:1050px){#web-story #art-catalogue .r7-frame .r20-independent-garden{display:block}}
+@media(prefers-reduced-motion:reduce){#web-story #art-catalogue .r20-garden-stream{animation:none!important;opacity:.28}}
+</style><script id="r20-independent-garden-js">
+(()=>{'use strict';function init(){
+ const hero=document.querySelector('#art-catalogue .ac-hero'),frame=hero?.querySelector('.r7-frame');if(!frame||frame.querySelector('.r20-independent-garden'))return;
+ const garden=document.createElement('div');garden.className='r20-independent-garden';garden.setAttribute('aria-hidden','true');
+ garden.innerHTML='<img src="media/r20-independent-rockery.png" width="640" height="560" alt=""><svg viewBox="0 0 640 560"><path class="r20-garden-stream" d="__PATH__"/></svg>';
+ frame.append(garden);
+}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();})();
+</script>""".replace('__PATH__',path_data)
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1
+p.write_text(s.replace('</body>',garden+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),rockery_independent_revision='r20-blender-candidate',rockery_asset_sha256=sha(asset),rockery_motion_kind='modelled cascade with projected animated glint, not fluid simulation')
+r.write_text(json.dumps(m,indent=2)+'\n')
+shutil.copyfile(asset,'qa-r6-r20-independent-rockery.png')
+q=qa.read_text(encoding='utf-8')
+anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
+assert q.count(anchor)==1
+checks="""   garden=hero.locator('.r20-independent-garden')
+   assert garden.count()==1
+   if w>=1050:
+    hero.scroll_into_view_if_needed()
+    assert garden.is_visible()
+    garden.locator('img').evaluate('(i)=>i.decode()')
+    assert garden.locator('img').evaluate('(i)=>i.naturalWidth===640 && i.naturalHeight===560')
+    geom=garden.evaluate('''(e)=>{const g=e.getBoundingClientRect(),f=e.parentElement.getBoundingClientRect(),s=e.closest('.ac-scene').getBoundingClientRect();return {width:g.width,height:g.height,left:g.left,right:g.right,top:g.top,bottom:g.bottom,sceneLeft:s.left,sceneRight:s.right,sceneBottom:s.bottom,readerLeft:f.left+f.width*600/1672,productLeft:f.left+f.width*1110/1672}}''')
+    assert geom['width']>180 and geom['height']>150 and geom['right']<geom['readerLeft'],geom
+    assert geom['right']<geom['productLeft'],geom
+    stream=garden.locator('.r20-garden-stream')
+    a=stream.evaluate('(e)=>getComputedStyle(e).strokeDashoffset')
+    page.wait_for_timeout(400)
+    b=stream.evaluate('(e)=>getComputedStyle(e).strokeDashoffset')
+    assert a!=b,(a,b)
+    page.screenshot(path=f'qa-r6-{w}-r20-rockery-context.png')
+    page.locator('#wl-11').scroll_into_view_if_needed()
+    page.wait_for_function("()=>document.querySelector('#art-catalogue .ac-hero').dataset.r7Active==='false'")
+    assert stream.evaluate('(e)=>getComputedStyle(e).animationPlayState')=='paused'
+    hero.scroll_into_view_if_needed()
+    page.wait_for_function("()=>document.querySelector('#art-catalogue .ac-hero').dataset.r7Active==='true'")
+    print('Independent rockery projected geometry:',w,geom,flush=True)
+   else:
+    assert not garden.is_visible()
+"""
+q=q.replace(anchor,checks+anchor)
+qa.write_text(q,encoding='utf-8')
