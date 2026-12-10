@@ -8,7 +8,7 @@ permissions:
 jobs:
   live:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 12
     steps:
       - name: Install browser engine
         run: |
@@ -29,10 +29,10 @@ jobs:
               m=json.loads(read('release.json'))
               h=hashlib.sha256(read('index.html')).hexdigest()
               assert h==m['index_sha256'],{'expected':m['index_sha256'],'actual':h}
-              assert m.get('first_paint_revision') and m.get('library_layout_revision'),'Required upgrades are not live'
+              assert m.get('first_paint_revision')=='281-r34-current-photo-candidate' and m.get('library_layout_revision'),'R35 photographic first-paint release is not live yet'
               return m
           # Do not begin on an obsolete release while Pages is propagating.
-          for attempt in range(20):
+          for attempt in range(40):
               try:
                   manifest=snapshot()
                   time.sleep(3)
@@ -40,7 +40,7 @@ jobs:
                   break
               except Exception as exc:
                   print('Waiting for coherent live release:',str(exc),flush=True)
-                  if attempt==19:raise
+                  if attempt==39:raise
                   time.sleep(6)
           rev=manifest['entry_revision']
           expected=manifest['index_sha256']
@@ -71,6 +71,7 @@ jobs:
                               page.wait_for_function("()=>document.documentElement.dataset.aesoapBoot==='ready'",timeout=20000)
                           info=page.evaluate("""()=>({revision:document.querySelector('meta[name=aesoap-home-revision]').content,boot:document.documentElement.dataset.aesoapBoot||null,controls:window.__aesoapDecorativeAudit.remaining(),panels:document.querySelectorAll('.r21-panel-gallery').length,photo:document.querySelector('.r7-frame .ac-concept-scene').naturalWidth,captionCount:document.querySelectorAll('template[id^=wl-original]').length,overflow:document.documentElement.scrollWidth>innerWidth+2,href:location.href})""")
                           if manifest.get('first_paint_revision'):
+                              page.wait_for_function("()=>window.__livePaintFrames.some(x=>x.boot==='ready')",timeout=5000)
                               frames=page.evaluate("()=>window.__livePaintFrames")
                               assert frames and all(x['opacity']=='0' for x in frames if x['boot']=='pending'),frames
                               assert all(x['boot'] in ('pending','ready') for x in frames),frames
