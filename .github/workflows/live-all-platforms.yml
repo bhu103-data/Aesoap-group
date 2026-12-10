@@ -64,3 +64,59 @@ jobs:
           path: platform-evidence/
           retention-days: 3
           if-no-files-found: ignore
+
+
+  ios-safari-simulator:
+    needs: snapshot
+    runs-on: macos-15
+    timeout-minutes: 15
+    env:
+      EXPECTED_INDEX_SHA: ${{ needs.snapshot.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Launch native iOS Safari on available Xcode simulator
+        shell: bash
+        run: |
+          mkdir -p platform-evidence
+          xcrun simctl list devices available -j > platform-evidence/ios-devices.json
+          python - <<'PY' > /tmp/aesoap-ios-udid
+          import json
+          d=json.load(open('platform-evidence/ios-devices.json'))
+          choices=[(runtime,x) for runtime,devices in d['devices'].items() if 'iOS' in runtime for x in devices if x.get('isAvailable') and x['name'].startswith('iPhone')]
+          assert choices, 'No available iPhone simulator runtime on this runner; native iOS Safari unverified'
+          runtime,device=choices[-1]
+          json.dump({'runtime':runtime,'device':device,'native_safari_visual_capture_only':True,'physical_iphone':False,'dom_and_response_hash_verified_in_this_app':False},open('platform-evidence/ios-simulator.json','w'),indent=2)
+          print(device['udid'])
+          PY
+          udid="$(cat /tmp/aesoap-ios-udid)"
+          xcrun simctl boot "$udid" || xcrun simctl list devices | grep "$udid" | grep Booted
+          xcrun simctl bootstatus "$udid" -b
+          xcrun simctl status_bar "$udid" override --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3 --batteryState unplugged --batteryLevel 100
+          xcrun simctl launch "$udid" com.apple.mobilesafari
+          xcrun simctl openurl "$udid" "https://bhu103-data.github.io/Aesoap-group/?utm_source=ios-simulator#intro"
+          sleep 8
+          xcrun simctl io "$udid" screenshot platform-evidence/ios-safari-entry.png
+          sleep 5
+          xcrun simctl io "$udid" screenshot platform-evidence/ios-safari-settled.png
+          xcrun simctl openurl "$udid" "https://bhu103-data.github.io/Aesoap-group/?release=281-r1&utm_source=ios-simulator#intro"
+          sleep 8
+          xcrun simctl io "$udid" screenshot platform-evidence/ios-safari-legacy.png
+          python - <<'PY'
+          import json,os,hashlib,urllib.request
+          base='https://bhu103-data.github.io/Aesoap-group/'
+          req=lambda u:urllib.request.Request(u,headers={'Cache-Control':'no-cache','Accept-Encoding':'identity','User-Agent':'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'})
+          m=json.load(urllib.request.urlopen(req(base+'release.json'),timeout=30))
+          raw=urllib.request.urlopen(req(base),timeout=30).read()
+          assert hashlib.sha256(raw).hexdigest()==m['index_sha256']==os.environ['EXPECTED_INDEX_SHA'],'Release changed during simulator capture; retest against latest deployed hash'
+          print('Native iOS Safari screenshots captured. Visual review required; HTTP hash verified separately, not in Safari itself.')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-ios-safari-simulator-evidence
+          path: platform-evidence/
+          retention-days: 3
+          if-no-files-found: ignore
