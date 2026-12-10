@@ -693,3 +693,87 @@ checks="""   for selector,label in [('#ac-craft','material'),('#ac-library','lib
 """
 q=q.replace(anchor,checks+anchor)
 qa.write_text(q,encoding='utf-8')
+
+
+# Film viewing experience: retain the complete approved film and original
+# controls; let the original volume slider remain accessible on small screens.
+assert sha(p)==m['index_sha256']
+film_ui=r"""<style id="r14-film-controls-accessibility">
+#web-story #parody .v279-controls{flex-wrap:wrap;align-items:center;padding:10px 12px!important;gap:8px!important}
+#web-story #parody .v279-controls button:focus-visible,#web-story #parody .v279-controls input:focus-visible{outline:2px solid #f1d6a2!important;outline-offset:3px}
+#web-story #parody .v279-controls input[type=range]{accent-color:#e6c992;cursor:pointer;min-height:26px}
+#web-story #parody .v279-controls .v279-seek{min-width:100px!important;flex:1 1 140px}
+#web-story #parody .v279-controls .v279-volume{min-width:64px;max-width:120px}
+@media(max-width:599px){
+#web-story #parody .v279-controls{padding:8px!important;gap:6px!important}
+#web-story #parody .v279-controls .v279-volume{display:revert!important;min-width:64px!important;max-width:88px!important;flex:0 1 88px}
+#web-story #parody .v279-controls .v279-seek{flex:1 1 105px!important;min-width:85px!important}
+#web-story #parody .v279-controls button{min-width:44px;min-height:44px}
+}
+@media(prefers-reduced-motion:reduce){#web-story #parody .v279-controls *{transition:none!important;scroll-behavior:auto!important}}
+</style><script id="r14-film-controls-accessibility-js">
+(()=>{'use strict';function init(){
+ const host=document.getElementById('parody');if(!host)return;
+ function label(){
+ const controls=host.querySelector('.v279-controls');if(!controls)return false;
+ controls.setAttribute('role','group');controls.setAttribute('aria-label','Film playback controls');
+ for(const [selector,name] of [['.v279-seek','Playback position'],['.v279-volume','Volume']]){
+ const e=controls.querySelector(selector);const input=e?.matches('input[type=range]')?e:e?.querySelector('input[type=range]');
+ if(input&&!input.hasAttribute('aria-label')&&!input.hasAttribute('aria-labelledby')&&!input.labels?.length)input.setAttribute('aria-label',name);
+ }return true;
+ }
+ if(!label()){const mo=new MutationObserver(()=>{if(label())mo.disconnect()});mo.observe(host,{childList:true,subtree:true});setTimeout(()=>mo.disconnect(),5000)}
+}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init()})();
+</script>"""
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1 and 'r14-film-controls-accessibility' not in s
+p.write_text(s.replace('</body>',film_ui+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),film_controls_revision='r14-accessible-candidate')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   v.evaluate(\"(v)=>v.pause()\")"
+assert q.count(anchor)==1
+check="""   controls=page.locator('#parody .v279-controls')
+   assert controls.count()==1
+   assert controls.get_attribute('aria-label')=='Film playback controls'
+   controls.scroll_into_view_if_needed()
+   assert controls.evaluate('(e)=>e.scrollWidth<=e.clientWidth+2')
+   seek=controls.locator('.v279-seek')
+   volume=controls.locator('.v279-volume')
+   assert seek.count()==1 and seek.is_visible()
+   assert volume.count()==1 and volume.is_visible()
+   for slider in controls.locator('input[type=range]').all():
+    assert slider.evaluate('(e)=>!!(e.getAttribute("aria-label")||e.getAttribute("aria-labelledby")||e.labels?.length)')
+   original_time=v.evaluate('(v)=>v.currentTime')
+   v.evaluate('(v)=>{v.currentTime=22}')
+   page.wait_for_function("()=>Math.abs(document.querySelector('#parody .vd-film video').currentTime-22)<2")
+   assert v.evaluate('(v)=>Math.abs(v.duration-48.55)<.1')
+   page.screenshot(path=f'qa-r6-{w}-r14-film-controls.png')
+   v.evaluate('(v,t)=>{v.currentTime=t}',original_time)
+   print('Film control layout, original timeline and 28 cues preserved:',w,flush=True)
+"""
+q=q.replace(anchor,anchor+'\n'+check)
+qa.write_text(q,encoding='utf-8')
+
+
+# Canonical release entry. Fix the previously failed lighting/device study's
+# actual root cause: the URL, release marker and QA expected version diverged.
+# Keep this independent from the visual effects and all approved media.
+assert sha(p)==m['index_sha256']
+old_revision=m['entry_revision']
+public_revision='281-r15-sync-'+sha(p)[:12]
+s=p.read_text(encoding='utf-8')
+assert s.count(old_revision)>=3
+s=s.replace(old_revision,public_revision)
+early="""<script id="aesoap-canonical-entry">(()=>{const u=new URL(location.href);window.aesoapLegacyEntry=['','#intro','#ac-home'].includes(u.hash);if(window.aesoapLegacyEntry)u.hash='ac-home';u.searchParams.set('release','__REV__');try{history.replaceState(history.state,'',u.pathname+u.search+u.hash)}catch(_){}document.documentElement.dataset.aesoapRelease='__REV__';})();</script>""".replace('__REV__',public_revision)
+s,n=re.subn(r'<script>window\.aesoapLegacyEntry=location\.hash===.*?</script>',lambda _:early,s,count=1,flags=re.S)
+assert n==1 and 'release=281-r1' not in s
+p.write_text(s,encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),entry_revision=public_revision,public_revision=public_revision)
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+assert old_revision in q
+q=q.replace(old_revision,public_revision)
+qa.write_text(q,encoding='utf-8')
