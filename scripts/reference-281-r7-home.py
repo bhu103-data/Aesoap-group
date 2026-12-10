@@ -379,7 +379,7 @@ legacy="location.pathname+'?release=281-r1#ac-home'"
 # The first legacy script may use an escaped literal in the Python source,
 # but its emitted HTML contains this exact expression.
 assert s.count(legacy)==2, 'Expected exactly two legacy entry redirects'
-revision='281-r12-entry-candidate'
+revision='281-r13-entry-candidate'
 replacement="(()=>{const u=new URL(location.href);u.searchParams.set('release','"+revision+"');u.hash='ac-home';return u.pathname+u.search+u.hash})()"
 s=s.replace(legacy,replacement)
 # Mark the assembled revision without adding another user-visible heading.
@@ -459,4 +459,121 @@ checks="""   detail_trigger=page.locator('.r12-detail-trigger')
    hero.scroll_into_view_if_needed()
 """
 q=q.replace(anchor,checks+anchor)
+qa.write_text(q,encoding='utf-8')
+
+
+# Living botanical scene: correct actual on-screen insect size, animate
+# independent optical layers and add local foliage shadows to every chapter.
+assert m['entry_revision']=='281-r13-entry-candidate' and m['product_detail_revision']=='281-r12-candidate' and sha(p)==m['index_sha256']
+assert (site/'media/v240-dapple-shadow.webp').is_file()
+living = r"""<style id="r11-living-scenes">
+#art-catalogue .r8-scene{--living-butterfly-scale:1.55}
+#art-catalogue .r8-scene #r9-insect{animation:r11-flight-path 18s linear infinite;filter:drop-shadow(0 1px 1.5px #37291745)}
+#art-catalogue .r8-scene #r9-insect .r9-wing{animation:r11-wingbeat .24s ease-in-out infinite alternate}
+#art-catalogue .r8-scene #r9-insect .r9-far{animation-delay:-.12s}
+#art-catalogue .r8-scene #r9-insect .r9-flight{animation:r11-flight-visible 18s linear infinite}
+#art-catalogue .r8-scene #r9-insect .r9-rest{animation:r11-rest-visible 18s linear infinite}
+@keyframes r11-flight-path{
+0%,100%{transform:translate(1460px,325px) rotate(-16deg) scale(var(--living-butterfly-scale))}
+10%{transform:translate(1365px,285px) rotate(-22deg) scale(var(--living-butterfly-scale))}
+20%{transform:translate(1240px,240px) rotate(-8deg) scale(var(--living-butterfly-scale))}
+30%{transform:translate(1330px,177px) rotate(14deg) scale(var(--living-butterfly-scale))}
+42%{transform:translate(1450px,182px) rotate(7deg) scale(var(--living-butterfly-scale))}
+50%,68%{transform:translate(1490px,220px) rotate(-12deg) scale(var(--living-butterfly-scale))}
+78%{transform:translate(1390px,246px) rotate(-20deg) scale(var(--living-butterfly-scale))}
+90%{transform:translate(1430px,300px) rotate(12deg) scale(var(--living-butterfly-scale))}}
+@keyframes r11-wingbeat{from{transform:scaleX(.46) rotate(-5deg)}to{transform:scaleX(1) rotate(5deg)}}
+@keyframes r11-flight-visible{0%,47%,71%,100%{opacity:1}50%,68%{opacity:0}}
+@keyframes r11-rest-visible{0%,47%,71%,100%{opacity:0}50%,68%{opacity:1}}
+#art-catalogue .r8-scene #daylight-beams{animation:r11-daylight 9s ease-in-out infinite alternate}
+#art-catalogue .r8-scene #daylight-receiver{animation:r11-receiver 9s ease-in-out infinite alternate}
+@keyframes r11-daylight{from{opacity:.35;transform:translate(-9px,-3px)}to{opacity:.83;transform:translate(10px,4px)}}
+@keyframes r11-receiver{from{opacity:.40}to{opacity:.91}}
+#art-catalogue .r8-scene .local-candle>ellipse:last-child{transform-box:fill-box;transform-origin:50% 95%;animation:r11-flame 1.8s ease-in-out infinite alternate}
+#art-catalogue .r8-scene .local-candle:nth-child(2)>ellipse:last-child{animation-duration:2.3s;animation-delay:-.6s}
+#art-catalogue .r8-scene .local-candle:nth-child(3)>ellipse:last-child{animation-duration:1.4s;animation-delay:-.3s}
+@keyframes r11-flame{0%,100%{transform:scale(.88,.95) rotate(-3deg);opacity:.78}45%{transform:scale(1.12,1.14) rotate(4deg);opacity:1}75%{transform:scale(.94,.9) rotate(-1deg);opacity:.86}}
+#art-catalogue .r8-scene .water{stroke-width:1.6;stroke-dasharray:5 8;opacity:.70;animation:r11-flow 1.45s linear infinite}
+#art-catalogue .r8-scene .r11-water-glint{fill:none;stroke:#ffedbd;stroke-width:1.2;stroke-linecap:round;stroke-dasharray:3 10;opacity:.65;animation:r11-flow 1.8s linear infinite}
+@keyframes r11-flow{to{stroke-dashoffset:-26}}
+#web-story .r11-positioned{position:relative}
+#web-story .r11-living-chapter>.r11-leaf-shadow{position:absolute;inset:0 0 auto auto;width:clamp(100px,32%,430px);height:clamp(82px,18vw,225px);overflow:hidden;pointer-events:none;z-index:2;opacity:.26;mix-blend-mode:multiply;mask-image:radial-gradient(ellipse at 92% 4%,#000 6%,#000a 40%,transparent 76%)}
+#web-story .r11-leaf-shadow:before{content:'';position:absolute;inset:-15%;background:url('media/v240-dapple-shadow.webp') center/cover no-repeat;animation:r11-leaf-shade 12s ease-in-out infinite alternate;animation-play-state:paused;transform-origin:90% 0}
+#web-story .r11-living-chapter[data-r11-active=true]>.r11-leaf-shadow:before{animation-play-state:running}
+#web-story .r11-living-chapter.r11-library>.r11-leaf-shadow{opacity:.20;mix-blend-mode:screen}
+#web-story .r11-living-chapter.r11-film>.r11-leaf-shadow{opacity:.10;height:80px}
+@keyframes r11-leaf-shade{from{transform:translate(-4%,1%) rotate(-1.6deg);opacity:.66}to{transform:translate(4%,-1%) rotate(1.6deg);opacity:1}}
+@media(max-width:1049px){#art-catalogue .r8-scene{--living-butterfly-scale:1.85}}
+@media(max-width:599px){#art-catalogue .r8-scene{--living-butterfly-scale:2.1}#web-story .r11-living-chapter>.r11-leaf-shadow{width:42%;height:86px;opacity:.19}}
+@media(prefers-reduced-motion:reduce){#web-story .r11-leaf-shadow:before{animation:none!important;transform:none!important}}
+</style><script id="r11-living-scenes-js">
+(()=>{'use strict';
+function init(){
+ const root=document.getElementById('web-story'),hero=root?.querySelector('#art-catalogue .ac-hero'),scene=hero?.querySelector('.r8-scene');if(!root||!hero||!scene||root.querySelector('.r11-leaf-shadow'))return;
+ const water=scene.querySelector('.water');if(water){const glint=water.cloneNode(false);glint.setAttribute('class','r11-water-glint');glint.setAttribute('transform','translate(1.4 0)');water.after(glint)}
+ const ids=['site-opening','intro','compare','retail','parody','value','reviews','audience','ac-craft','ac-compare','ac-library','ac-finale',...Array.from({length:11},(_,i)=>'wl-'+(i+1))];
+ const chapters=ids.map(id=>document.getElementById(id)).filter(Boolean),visible=new Set(),mq=matchMedia('(prefers-reduced-motion: reduce)');
+ const sync=()=>chapters.forEach(e=>e.dataset.r11Active=String(visible.has(e)&&!document.hidden&&!mq.matches&&hero.dataset.r8Paused!=='true'));
+ const observer='IntersectionObserver'in window?new IntersectionObserver(entries=>{for(const e of entries){if(e.isIntersecting)visible.add(e.target);else visible.delete(e.target)}sync()},{threshold:0}):null;
+ for(const e of chapters){
+  e.classList.add('r11-living-chapter');if(getComputedStyle(e).position==='static')e.classList.add('r11-positioned');
+  if(e.id.startsWith('wl-')||e.id==='ac-library')e.classList.add('r11-library');if(e.id==='parody')e.classList.add('r11-film');
+  const shade=document.createElement('span');shade.className='r11-leaf-shadow';shade.setAttribute('aria-hidden','true');e.append(shade);if(observer)observer.observe(e);else visible.add(e);
+ }
+ document.addEventListener('visibilitychange',sync);mq.addEventListener?.('change',sync);new MutationObserver(sync).observe(hero,{attributes:true,attributeFilter:['data-r8-paused']});sync();
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();
+</script>"""
+s=p.read_text(encoding='utf-8');assert s.count('</body>')==1
+p.write_text(s.replace('</body>',living+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),living_revision='281-r13-candidate')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+# Existing R8 animation-name test must follow the new independent water animation.
+assert q.count("=='r8-water'")==1
+q=q.replace("=='r8-water'","=='r11-flow'")
+anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
+assert q.count(anchor)==1
+checks="""   # Measure real changes in photo-space, not only presence of animation CSS.
+   hero.scroll_into_view_if_needed()
+   page.wait_for_function("()=>document.querySelector('#art-catalogue .ac-hero').dataset.r7Active==='true'")
+   insect=hero.locator('#r9-insect')
+   assert insect.evaluate("(e)=>getComputedStyle(e).animationName")=='r11-flight-path'
+   insect.evaluate("(e)=>{e.getAnimations()[0].currentTime=800}")
+   wing=hero.locator('#r9-insect .r9-near')
+   wing.evaluate("(e)=>{e.getAnimations()[0].currentTime=180}")
+   first=insect.evaluate("(e)=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height}}")
+   page.screenshot(path=f'qa-r11-{w}-motion-a.png')
+   page.wait_for_timeout(850)
+   second=insect.evaluate("(e)=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height}}")
+   assert first['w']>=max(27,w*.035),first
+   assert abs(first['x']-second['x'])+abs(first['y']-second['y'])>4,(first,second)
+   water=hero.locator('.r8-scene .water')
+   a=water.evaluate("(e)=>getComputedStyle(e).strokeDashoffset")
+   page.wait_for_timeout(350)
+   b=water.evaluate("(e)=>getComputedStyle(e).strokeDashoffset")
+   assert a!=b,(a,b)
+   page.screenshot(path=f'qa-r11-{w}-motion-b.png')
+   assert hero.locator('.r11-water-glint').count()==1
+   chapter_count=page.evaluate("()=>['site-opening','intro','compare','retail','parody','value','reviews','audience','ac-craft','ac-compare','ac-library','ac-finale',...Array.from({length:11},(_,i)=>'wl-'+(i+1))].filter(id=>document.getElementById(id)).length")
+   assert chapter_count>=19
+   assert page.locator('.r11-living-chapter > .r11-leaf-shadow').count()==chapter_count
+   for cid in ['intro','retail','value','wl-11']:
+    chapter=page.locator('#'+cid)
+    chapter.scroll_into_view_if_needed()
+    page.wait_for_function("(id)=>document.getElementById(id).dataset.r11Active==='true'",arg=cid)
+    leaf=chapter.locator('.r11-leaf-shadow')
+    before=leaf.evaluate("(e)=>getComputedStyle(e,'::before').transform")
+    page.wait_for_timeout(400)
+    after=leaf.evaluate("(e)=>getComputedStyle(e,'::before').transform")
+    assert before!=after,(cid,before,after)
+   hero.scroll_into_view_if_needed()
+   print('R11 observed movement:',w,first,second,'chapters:',chapter_count,flush=True)
+"""
+q=q.replace(anchor,checks+anchor)
+reduced="   assert not errors,errors"
+assert q.count(reduced)==1
+q=q.replace(reduced,"   assert page.locator('#intro > .r11-leaf-shadow').evaluate(\"(e)=>getComputedStyle(e,'::before').animationName\")=='none'\n"+reduced)
 qa.write_text(q,encoding='utf-8')
