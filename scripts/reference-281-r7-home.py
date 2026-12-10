@@ -2671,32 +2671,35 @@ qa.write_text(q,encoding='utf-8')
 
 
 
-# R42: the existing visual QA measured motion immediately after scrolling,
-# before the intentionally short scroll-idle budget had released animation.
-# Keep the same active/offscreen assertions and actual scroll performance
-# gate. Wait for the production lifecycle, not a forced style or test flag.
+# R43: wait for real scroll delivery and actual decorative motion recovery.
+# A scroll event can arrive a frame after scrollIntoView returns, so do
+# not treat the absence of the flag in that instant as proof of recovery.
 assert sha(p)==m['index_sha256']
 q=qa.read_text(encoding='utf-8')
 lines=q.splitlines(keepends=True)
 out=[]
 settles=0
+recoveries=0
 for line in lines:
+ if line.lstrip().startswith('#'):
+  out.append(line);continue
+ indent=line[:len(line)-len(line.lstrip())]
+ # Preserve all original assertions; add a bounded real-style wait before
+ # any direct assertion of an actively playing decorative animation.
+ match=re.match(r"""^(\s*)assert (.+?)\.evaluate\((["'])(.*?)\3\)\s*==\s*(["'])running\5\s*$""",line.rstrip('\n'))
+ if match and 'animationPlayState' in match.group(4):
+  locator=match.group(2)
+  out.append(indent+'from playwright.sync_api import expect\n')
+  out.append(indent+'expect('+locator+').to_have_css("animation-play-state","running",timeout=5000)\n')
+  recoveries+=1
  out.append(line)
- if line.lstrip().startswith('#'):continue
- # The scrolling performance test itself is a multiline page.evaluate
- # calling scrollTo, not these ordinary locator scrolls.
  if ('.scroll_into_view_if_needed()' in line or ('scrollIntoView(' in line and '.evaluate(' in line)) and line.strip().endswith(')'):
-  indent=line[:len(line)-len(line.lstrip())]
-  out.append(indent+'page.wait_for_function("()=>document.documentElement.dataset.aesoapScrolling!==\\x27true\\x27",timeout=3000)\n')
+  out.append(indent+'page.evaluate("()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))")\n')
+  out.append(indent+'page.wait_for_function("()=>document.documentElement.dataset.aesoapScrolling!==\\x27true\\x27",timeout=5000)\n')
   settles+=1
-assert settles>=10,settles
+assert settles>=10 and recoveries>=4,(settles,recoveries)
 q=''.join(out)
-needle='   assert insect.evaluate("(e)=>getComputedStyle(e).animationPlayState")==\\x27running\\x27'
-# Original source uses ordinary single quotes, not literal escape tokens.
-needle=needle.replace('\\x27',"'")
-assert q.count(needle)>=2
-q=q.replace(needle,'   page.wait_for_function("()=>{const e=document.querySelector(\\x27#art-catalogue .ac-hero #r9-insect\\x27);return document.documentElement.dataset.aesoapScrolling!==\\x27true\\x27&&e&&getComputedStyle(e).animationPlayState===\\x27running\\x27}",timeout=3000)\n'+needle)
 qa.write_text(q,encoding='utf-8')
 compile(q,str(qa),'exec')
-m.update(scroll_lifecycle_qa_revision='r42-scroll-settled-regression')
+m.update(scroll_lifecycle_qa_revision='r43-real-motion-recovery')
 r.write_text(json.dumps(m,indent=2)+'\n')
