@@ -3494,16 +3494,26 @@ wide_gate="""  # Actual raster inspection outside the bounded scene; don't mista
    if left>24 and width-right>24:
     y=max(80,bounds['y']+40);hh=min(height-y-20,bounds['height']-80)
     assert hh>100,(width,height,bounds)
-    import subprocess
+    import subprocess, collections, math
+    # Sample the exact saved viewport, not a second screenshot after scrolling.
+    # Record both sides and their paint layers before enforcing the same gate.
+    png=f'qa-r6-r60-{width}x{height}-whole.png'
+    ratios={}
     for side,x,ww in [('left',8,left-16),('right',right+8,width-right-16)]:
-     clip={'x':x,'y':y,'width':ww,'height':hh}
+     ix,iy=math.ceil(x),math.ceil(y)
+     iw,ih=math.floor(x+ww)-ix,math.floor(y+hh)-iy
+     assert iw>0 and ih>100 and ix+iw<=width and iy+ih<=height,(width,height,bounds,ix,iy,iw,ih)
      fn=f'qa-r6-r60-{width}x{height}-{side}-gutter.png'
-     wide.screenshot(path=fn,clip=clip)
+     crop=f'crop={iw}:{ih}:{ix}:{iy}:exact=1'
+     subprocess.run(['ffmpeg','-v','error','-y','-i',png,'-vf',crop,'-frames:v','1',fn],check=True)
      rgb=subprocess.check_output(['ffmpeg','-v','error','-i',fn,'-f','rawvideo','-pix_fmt','rgb24','-'])
-     assert len(rgb)>3000
-     white=sum(max(abs(rgb[i+j]-v) for j,v in enumerate((250,249,246)))<=8 for i in range(0,len(rgb),3))/(len(rgb)/3)
-     print('R60 actual neutral gutter pixels:',width,height,side,white,flush=True)
-     assert white>=.95,(width,height,side,white)
+     assert len(rgb)==iw*ih*3,(len(rgb),iw,ih)
+     colors=collections.Counter(tuple(rgb[i:i+3]) for i in range(0,len(rgb),3))
+     white=sum(n for c,n in colors.items() if max(abs(c[j]-v) for j,v in enumerate((250,249,246)))<=8)/(iw*ih)
+     ratios[side]=white
+     paint=wide.evaluate('''([x,y,w,h])=>{const info=(e,p=null)=>{const s=getComputedStyle(e,p),r=e.getBoundingClientRect();return {tag:e.tagName,id:e.id,cls:typeof e.className==='string'?e.className:e.className.baseVal,background:s.backgroundColor,backgroundImage:s.backgroundImage,position:s.position,z:s.zIndex,shadow:s.boxShadow,opacity:s.opacity,content:s.content,rect:[r.x,r.y,r.width,r.height]}};return [.15,.5,.85].map(f=>{const px=x+w/2,py=y+h*f;return {point:[px,py],stack:document.elementsFromPoint(px,py).slice(0,10).map(e=>({element:info(e),before:info(e,'::before'),after:info(e,'::after')}))}})}''',[ix,iy,iw,ih])
+     print('R67 gutter paint diagnosis:',width,height,side,json.dumps({'hero':bounds,'crop':[ix,iy,iw,ih],'topColors':colors.most_common(6),'neutral':white,'paint':paint}),flush=True)
+    assert all(v>=.95 for v in ratios.values()),(width,height,ratios)
   wide.close()
 """
 q=q.replace(anchor,wide_gate+anchor)
