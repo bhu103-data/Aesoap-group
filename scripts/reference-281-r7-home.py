@@ -3593,3 +3593,57 @@ rail_gate="""  # Compare the actual five-link rail under both rendering engines.
 q=q.replace(anchor,rail_gate+anchor)
 compile(q,str(qa),'exec')
 qa.write_text(q,encoding='utf-8')
+
+
+
+# Compact desktop windows (including MacBook with Safari/Chrome toolbars)
+# must keep modal controls and copy visible without forcing the underlying
+# document to scroll. Use viewport geometry, never user-agent sniffing.
+assert sha(p)==m['index_sha256']
+compact_desktop=r"""<style id="mac-compact-desktop-dialogs">
+@media(min-width:1050px) and (max-height:820px){
+body.delivery-v77.web-first:not(.vdeck-on) :is(#r8-bag-dialog,#r12-product-dialog,#r22-account-dialog,#aesoap-material-dialog){box-sizing:border-box;max-height:calc(100vh - 32px)!important;max-height:calc(100dvh - 32px)!important;overflow:auto!important;overscroll-behavior:contain;scroll-padding-block:16px}
+#r12-product-dialog .r12-photo{min-height:0!important;padding:clamp(16px,3vh,26px)!important}
+#r12-product-dialog .r12-photo img{height:auto!important;max-height:min(48vh,350px)!important;width:auto!important;max-width:100%!important;object-fit:contain!important}
+#r12-product-dialog .r12-copy{padding:clamp(20px,3.5vh,34px)!important}
+#r12-product-dialog .r12-copy h2{font-size:clamp(28px,4.8vh,42px)!important;margin-bottom:12px!important}
+#r12-product-dialog .r12-copy p{margin-bottom:12px!important}
+#r12-product-dialog .r12-close{z-index:5}
+}
+@media(min-width:1050px) and (min-resolution:2dppx){
+#web-story #art-catalogue .ac-gallery img,#web-story .r25-library-panel img,#r12-product-dialog img{image-rendering:auto}
+}
+</style>"""
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1 and 'mac-compact-desktop-dialogs' not in s
+p.write_text(s.replace('</body>',compact_desktop+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),mac_compact_window_revision='compact-modal-viewport-native-photo-fit')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks="""   if w>=1050:
+    previous_viewport=page.viewport_size
+    page.set_viewport_size({'width':1100,'height':650})
+    page.evaluate("()=>window.scrollTo({top:0,behavior:'instant'})")
+    page.locator('.r22-global-tools .r22-bag').click()
+    dialog=page.locator('#r8-bag-dialog')
+    assert dialog.is_visible()
+    assert dialog.evaluate("e=>{const r=e.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight+1&&r.left>=0&&r.right<=innerWidth+1}")
+    page.screenshot(path=f'qa-r6-{w}-compact-desktop-bag.png')
+    page.keyboard.press('Escape')
+    assert not dialog.is_visible()
+    page.locator('.r22-global-tools .r22-account').click()
+    account=page.locator('#r22-account-dialog')
+    assert account.is_visible()
+    assert account.evaluate("e=>{const r=e.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight+1&&r.left>=0&&r.right<=innerWidth+1}")
+    page.screenshot(path=f'qa-r6-{w}-compact-desktop-account.png')
+    page.keyboard.press('Escape')
+    assert not account.is_visible()
+    assert not page.evaluate('document.documentElement.scrollWidth>innerWidth+2')
+    page.set_viewport_size(previous_viewport)
+"""
+q=q.replace(anchor,checks+anchor)
+compile(q,str(qa),'exec')
+qa.write_text(q,encoding='utf-8')
