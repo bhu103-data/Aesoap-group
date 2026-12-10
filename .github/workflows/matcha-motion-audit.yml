@@ -8,7 +8,7 @@ permissions:
 jobs:
   inspect:
     runs-on: ubuntu-24.04
-    timeout-minutes: 6
+    timeout-minutes: 10
     steps:
       - name: Check free footage and extract moving-frame evidence
         shell: bash
@@ -21,9 +21,10 @@ jobs:
           p=pathlib.Path('evidence'); results=[]
           # Source pages and free editing license verified before this run.
           sources=[
-            ('33050650','Anh Nguyen','https://www.pexels.com/video/preparing-refreshing-matcha-green-tea-drinks-33050650/'),
-            ('8295304','Anna Pou','https://www.pexels.com/video/a-person-pouring-syrup-on-the-milk-8295304/'),
-            ('7123737','KATRIN BOLOVTSOVA','https://www.pexels.com/video/person-pouring-milk-into-a-drinking-glass-7123737/')]
+            ('5928820','Charlotte May','https://www.pexels.com/video/person-pouring-milk-on-a-drink-5928820/'),
+            ('5929438','Charlotte May','https://www.pexels.com/video/person-pouring-milk-on-a-drink-5929438/'),
+            ('8004729','Darina Belonogova','https://www.pexels.com/video/a-person-preparing-a-matcha-latte-8004729/'),
+            ('6955623','Thirdman','https://www.pexels.com/video/matcha-drink-in-a-glass-6955623/')]
           for id,author,url in sources:
             f=pathlib.Path('/tmp/matcha')/(id+'.mp4')
             rec={'id':id,'credit':author,'source':url,'license':'https://www.pexels.com/license/','status':'unverified'}
