@@ -953,7 +953,7 @@ checks="""   petal=hero.locator('.r20-petal')
    assert hero.locator('#r9-insect .r9-rest').evaluate("(e)=>Number(getComputedStyle(e).opacity)")>.9
    # Check synchronized pose changes at the landing and takeoff boundaries.
    # Two translucent butterflies must never be visible simultaneously.
-   pose_samples=hero.evaluate("""e=>{const f=e.querySelector('#r9-insect .r9-flight'),r=e.querySelector('#r9-insect .r9-rest'),p=e.querySelector('.r20-petal'),targets=[f,r,p],animations=targets.map(x=>x.getAnimations()[0]);if(animations.some(a=>!a))return [];const previous=animations.map(a=>[a.currentTime,a.playState]);try{return [8400,8999,9000,9001,10800,12239,12240,12241,12800].map(t=>{animations.forEach(a=>{a.pause();a.currentTime=t});return [t,...targets.map(x=>Number(getComputedStyle(x).opacity))]})}finally{animations.forEach((a,i)=>{a.currentTime=previous[i][0];if(previous[i][1]==='running')a.play()})}}""")
+   pose_samples=hero.evaluate('''e=>{const f=e.querySelector('#r9-insect .r9-flight'),r=e.querySelector('#r9-insect .r9-rest'),p=e.querySelector('.r20-petal'),targets=[f,r,p],animations=targets.map(x=>x.getAnimations()[0]);if(animations.some(a=>!a))return [];const previous=animations.map(a=>[a.currentTime,a.playState]);try{return [8400,8999,9000,9001,10800,12239,12240,12241,12800].map(t=>{animations.forEach(a=>{a.pause();a.currentTime=t});return [t,...targets.map(x=>Number(getComputedStyle(x).opacity))]})}finally{animations.forEach((a,i)=>{a.currentTime=previous[i][0];if(previous[i][1]==='running')a.play()})}}''')
    assert len(pose_samples)==9 and all(abs(f+r-1)<.01 and min(f,r)<.01 and abs(r-p)<.01 for t,f,r,p in pose_samples),pose_samples
    data['butterfly_pose_transition']=pose_samples
 
