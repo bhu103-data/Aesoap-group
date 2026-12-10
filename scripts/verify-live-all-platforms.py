@@ -1,0 +1,99 @@
+"""Check one exact public release across real desktop operating systems.
+Never count a UA string or Playwright WebKit alone as native Safari."""
+import hashlib,json,os,platform,re,sys,time
+from pathlib import Path
+from urllib.request import Request,urlopen
+from urllib.parse import urljoin
+BASE='https://bhu103-data.github.io/Aesoap-group/'
+def fetch(path,ua):
+    req=Request(urljoin(BASE,path),headers={'User-Agent':ua,'Accept-Encoding':'identity','Cache-Control':'no-cache','Pragma':'no-cache'})
+    with urlopen(req,timeout=30) as r:return r.read()
+sha=lambda b:hashlib.sha256(b).hexdigest()
+UA={
+ 'mac-safari':'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15',
+ 'mac-chrome':'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+ 'windows':'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+ 'ipad':'Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
+ 'iphone':'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
+ 'android':'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36'
+}
+def snapshot(expected=''):
+    for attempt in range(4):
+        try:
+            nonce=str(time.time_ns())
+            m=json.loads(fetch('release.json?sync='+nonce,UA['mac-safari']))
+            digest=m['index_sha256']
+            assert not expected or expected==digest,(expected,digest)
+            for name,ua in UA.items():
+                for path in ('','?sync='+nonce):
+                    html=fetch(path,ua)
+                    assert sha(html)==digest,(name,path,sha(html),digest)
+                    assert m['film'].encode() in html,(name,'film reference missing')
+                    marker=re.search(rb'<meta name="aesoap-home-revision" content="([^"]+)"',html)
+                    assert marker and marker.group(1).decode()==m['entry_revision'],name
+            return m
+        except Exception:
+            if attempt==3:raise
+            time.sleep(15)
+mode=sys.argv[1]
+out=Path('platform-evidence');out.mkdir(exist_ok=True)
+expected=os.environ.get('EXPECTED_INDEX_SHA','').strip()
+if mode=='snapshot':
+    m=snapshot(expected)
+    Path('platform-evidence/manifest.json').write_text(json.dumps(m,indent=2))
+    with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('sha='+m['index_sha256']+'\n')
+    print('All six public UA responses match',m['entry_revision'],m['index_sha256'])
+    sys.exit(0)
+assert re.fullmatch('[a-f0-9]{64}',expected),'Expected exact published document hash'
+m=snapshot(expected)
+rev=m['entry_revision']
+if mode=='mac':assert platform.system()=='Darwin'
+if mode=='windows':assert platform.system()=='Windows'
+from playwright.sync_api import sync_playwright
+results=[]
+with sync_playwright() as pw:
+    if mode=='mac':
+        profiles=[('mac-webkit-1440',pw.webkit,{},1440,900),('mac-webkit-1280',pw.webkit,{},1280,800),('mac-chrome',pw.chromium,{'channel':'chrome'},1440,900)]
+    elif mode=='windows':
+        profiles=[('windows-chrome',pw.chromium,{'channel':'chrome'},1440,900)]
+    else:
+        profiles=[('ipad-webkit',pw.webkit,{},768,1024),('iphone-webkit',pw.webkit,{},390,844),('android-chromium',pw.chromium,{},412,915)]
+    for name,engine,launch,w,h in profiles:
+        browser=engine.launch(**launch)
+        options={'viewport':{'width':w,'height':h}}
+        if name=='ipad-webkit':options.update(is_mobile=True,has_touch=True,device_scale_factor=2,user_agent=UA['ipad'])
+        if name=='iphone-webkit':options.update(is_mobile=True,has_touch=True,device_scale_factor=3,user_agent=UA['iphone'])
+        if name=='android-chromium':options.update(is_mobile=True,has_touch=True,user_agent=UA['android'])
+        ctx=browser.new_context(**options)
+        page=ctx.new_page();errors=[]
+        page.on('pageerror',lambda e:errors.append(str(e)))
+        for state,url in [('fresh',BASE),('refresh',None),('legacy',BASE+'?release=281-r1&utm_source=platform-sync#intro')]:
+            response=page.reload(wait_until='load',timeout=60000) if url is None else page.goto(url,wait_until='load',timeout=60000)
+            assert response and response.ok,(name,state)
+            assert sha(response.body())==expected,(name,state,'wrong HTML response')
+            page.wait_for_function("(r)=>document.querySelector('meta[name=aesoap-home-revision]')?.content===r",arg=rev,timeout=30000)
+            if state=='legacy':
+                page.wait_for_function("(r)=>location.hash==='#ac-home'&&new URLSearchParams(location.search).get('release')===r&&new URLSearchParams(location.search).get('utm_source')==='platform-sync'",arg=rev,timeout=30000)
+            if m.get('first_paint_revision'):
+                page.wait_for_function("()=>document.documentElement.dataset.aesoapBoot==='ready'",timeout=30000)
+            page.wait_for_function("()=>document.querySelector('.r7-frame .ac-concept-scene')?.naturalWidth>=1600&&document.querySelectorAll('.r22-global-tools .r22-control').length===3",timeout=30000)
+            assert not page.evaluate('document.documentElement.scrollWidth>innerWidth+2'),(name,state,'horizontal overflow')
+            assert page.locator('.r8-motion-toggle').count()==0
+            assert page.locator('template[id^=wl-original]').count()==11
+            assert page.locator('#r8-bag-dialog').count()==1
+            assert page.locator('#parody .vd-film video').count()>=1
+            if m.get('classroom_order_revision'):
+                assert page.evaluate("()=>!!(document.querySelector('#wl-2').compareDocumentPosition(document.querySelector('#wl-1'))&Node.DOCUMENT_POSITION_FOLLOWING)")
+            if m.get('header_composition_revision'):
+                assert page.evaluate("""()=>{const h=document.querySelector('body>header').getBoundingClientRect();return [...document.querySelectorAll('body>header nav>a,body>header .r22-control')].every(e=>{const r=e.getBoundingClientRect();return r.height>=43&&r.top>=h.top-1&&r.bottom<=h.bottom+1&&r.left>=-1&&r.right<=innerWidth+1})}"""),(name,state,'header clipping')
+            page.screenshot(path=str(out/f'{name}-{state}.png'),timeout=30000)
+        page.locator('.r22-global-tools .r22-bag').click()
+        assert page.locator('#r8-bag-dialog').is_visible()
+        page.screenshot(path=str(out/f'{name}-bag.png'))
+        page.locator('#r8-bag-dialog .r8-close').click()
+        assert not page.locator('#r8-bag-dialog').is_visible()
+        assert not errors,(name,errors)
+        results.append({'profile':name,'os':platform.platform(),'arch':platform.machine(),'browser':browser.version,'revision':rev,'index_sha256':expected,'fresh_refresh_legacy_cart':'passed','actual_mac_os':platform.system()=='Darwin','native_safari_app':False,'physical_mobile':False})
+        ctx.close();browser.close()
+(out/f'{mode}.json').write_text(json.dumps(results,indent=2))
+print(json.dumps(results,indent=2))
