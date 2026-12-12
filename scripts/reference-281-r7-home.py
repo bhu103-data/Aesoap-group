@@ -3623,6 +3623,8 @@ anchor="   data['chapters']=chapters"
 assert q.count(anchor)==1
 checks=r"""   # R74: scroll input pauses decorative animation, preserves the real hero
    # photo, then restores the full scene after 240ms. Desktop is exercised at DPR2.
+   page.locator('#art-catalogue .ac-hero').scroll_into_view_if_needed()
+   page.wait_for_function("()=>document.querySelector('#art-catalogue .ac-hero').dataset.r7Active==='true'")
    motion=page.evaluate('''async()=>{const root=document.documentElement,hero=document.querySelector('#art-catalogue .ac-hero'),scene=hero?.querySelector('.r8-scene'),photo=hero?.querySelector('.r7-frame .ac-concept-scene'),insect=hero?.querySelector('#r9-insect');if(!hero||!scene||!photo||!insect)throw Error('R74 scene elements missing');window.dispatchEvent(new WheelEvent('wheel',{deltaY:80,bubbles:true}));const active=root.dataset.aesoapInputScroll==='true',paused=getComputedStyle(insect).animationPlayState,sceneDuring=getComputedStyle(scene).display,photoVisible=getComputedStyle(photo).visibility==='visible'&&photo.getBoundingClientRect().width>0;await new Promise(r=>setTimeout(r,320));return {active,paused,sceneDuring,photoVisible,settled:!root.hasAttribute('data-aesoap-input-scroll'),sceneRestored:getComputedStyle(scene).display!=='none',resumed:getComputedStyle(insect).animationPlayState,dpr:devicePixelRatio,width:innerWidth}}''')
    assert motion['active'] and motion['paused']=='paused' and motion['photoVisible'] and motion['settled'] and motion['sceneRestored'] and motion['resumed']=='running', (w,motion)
    if motion['dpr']>=1.5 and w>=1050: assert motion['sceneDuring']=='none', (w,motion)
