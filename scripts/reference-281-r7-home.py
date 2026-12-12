@@ -1206,6 +1206,9 @@ anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
 assert q.count(anchor)==1
 gate="""   hero.scroll_into_view_if_needed()
    page.wait_for_function("()=>document.querySelector('#art-catalogue .ac-hero').dataset.r7Active==='true'")
+   # R74 hides expensive desktop composites only while scrolling; wait for
+   # the 240ms idle restoration before measuring the independent R23 light.
+   page.wait_for_function("()=>!document.documentElement.hasAttribute('data-aesoap-input-scroll') && getComputedStyle(document.querySelector('#art-catalogue .r8-scene')).display!=='none'")
    beam=hero.locator('#daylight-beams')
    recv=hero.locator('#daylight-receiver')
    assert hero.locator('#window-light').get_attribute('data-light-model')=='masked-translucent-window'
