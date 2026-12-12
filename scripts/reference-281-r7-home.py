@@ -1230,9 +1230,9 @@ gate="""   hero.scroll_into_view_if_needed()
     import base64
     metrics=page.evaluate('''async (args)=>{
      const [a,b]=await Promise.all(args.map(async s=>{const i=new Image();i.src='data:image/png;base64,'+s;await i.decode();const c=document.createElement('canvas');c.width=i.width;c.height=i.height;const ctx=c.getContext('2d');ctx.drawImage(i,0,0);return ctx.getImageData(0,0,i.width,i.height)}));
-     const f=document.querySelector('.r7-frame').getBoundingClientRect(),points=[[965,370],[1050,300],[1210,600]];
-     return points.map(([x,y])=>{const px=Math.round(f.left+x*f.width/1672),py=Math.round(f.top+y*f.height/941);if(px<16||py<16||px>=a.width-16||py>=a.height-16)return null;
-     let sum=0;for(let dy=-12;dy<=12;dy++)for(let dx=-12;dx<=12;dx++){const k=((py+dy)*a.width+px+dx)*4;sum+=.2126*(b.data[k]-a.data[k])+.7152*(b.data[k+1]-a.data[k+1])+.0722*(b.data[k+2]-a.data[k+2])}return sum/625})}''',[base64.b64encode(a).decode(),base64.b64encode(b).decode()])
+     const f=document.querySelector('.r7-frame').getBoundingClientRect(),dpr=window.devicePixelRatio||1,radius=Math.max(12,Math.round(12*dpr)),points=[[965,370],[1050,300],[1210,600]];
+     return points.map(([x,y])=>{const px=Math.round((f.left+x*f.width/1672)*dpr),py=Math.round((f.top+y*f.height/941)*dpr);if(px<16||py<16||px>=a.width-16||py>=a.height-16)return null;
+     let sum=0;for(let dy=-radius;dy<=radius;dy++)for(let dx=-radius;dx<=radius;dx++){const k=((py+dy)*a.width+px+dx)*4;sum+=.2126*(b.data[k]-a.data[k])+.7152*(b.data[k+1]-a.data[k+1])+.0722*(b.data[k+2]-a.data[k+2])}return sum/((2*radius+1)**2)})}''',[base64.b64encode(a).decode(),base64.b64encode(b).decode()])
     print('R23 actual window/wall/label luminance delta:',metrics,flush=True)
     assert any(x is not None and x>.15 for x in metrics[:2]),metrics
     assert metrics[2] is None or abs(metrics[2])<2,metrics
