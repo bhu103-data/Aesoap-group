@@ -3613,6 +3613,11 @@ m.update(index_sha256=sha(p),scroll_input_revision='r74-temporary-composite-susp
 r.write_text(json.dumps(m,indent=2)+'\n',encoding='utf-8')
 
 q=qa.read_text(encoding='utf-8')
+
+sample_anchor='   samples=insect.evaluate("(e)=>{const a=e.getAnimations()[0];'
+wait_code='   page.wait_for_function("()=>!document.documentElement.hasAttribute(\'data-aesoap-input-scroll\') && getComputedStyle(document.querySelector(\'#art-catalogue .r8-scene\')).display!==\'none\'")\n'
+assert q.count(sample_anchor)==1
+q=q.replace(sample_anchor,wait_code+sample_anchor)
 old_context="page=browser.new_page(viewport={'width':w,'height':h})"
 new_context="context=browser.new_context(viewport={'width':w,'height':h},device_scale_factor=2 if w>=1050 else 1)\n   page=context.new_page()"
 assert q.count(old_context)==1
