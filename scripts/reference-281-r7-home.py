@@ -3575,3 +3575,60 @@ checks="""   # On the website, the hidden legacy timer must not mutate its text
 q=q.replace(anchor,checks+anchor)
 compile(q,str(qa),'exec')
 qa.write_text(q,encoding='utf-8')
+
+
+# R74: preserve the original hero photo and layout while suspending expensive
+# decorative compositing during active scroll input. Retina desktop temporarily
+# skips only the full-screen optical SVG/shadow; all effects return after input.
+assert sha(p)==m['index_sha256']
+scroll_input_patch=r"""<style id="r74-scroll-input-performance">
+html[data-aesoap-input-scroll=true] #web-story :is(.r7-frame,.r20-reading-study,#site-opening .v150-stage) *,
+html[data-aesoap-input-scroll=true] #web-story :is(.r7-frame,.r20-reading-study,#site-opening .v150-stage){
+  animation-play-state:paused!important
+}
+@media (min-width:1050px) and (min-resolution:1.5dppx){
+ html[data-aesoap-input-scroll=true] #web-story #art-catalogue .r8-scene,
+ html[data-aesoap-input-scroll=true] #web-story #art-catalogue .ac-photo-shadow{
+   display:none!important
+ }
+ html[data-aesoap-input-scroll=true] #web-story #art-catalogue .r7-frame .ac-concept-scene{
+   filter:none!important;transform:none!important
+ }
+}
+</style><script id="r74-scroll-input-performance-js">
+(()=>{'use strict';const root=document.documentElement;let timer=0;
+function settle(){if(timer)clearTimeout(timer);timer=0;delete root.dataset.aesoapInputScroll}
+function start(){root.dataset.aesoapInputScroll='true';if(timer)clearTimeout(timer);timer=setTimeout(settle,240)}
+for(const event of ['wheel','touchmove','scroll'])window.addEventListener(event,start,{passive:true,capture:true});
+window.addEventListener('keydown',e=>{if(['ArrowDown','ArrowUp','PageDown','PageUp','Home','End',' '].includes(e.key)&&!e.target.closest('input,textarea,select,button,[contenteditable]'))start()});
+window.addEventListener('pagehide',settle);document.addEventListener('visibilitychange',()=>{if(document.hidden)settle()});
+})();
+</script>"""
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1
+assert 'r74-scroll-input-performance' not in s
+p.write_text(s.replace('</body>',scroll_input_patch+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),scroll_input_revision='r74-temporary-composite-suspension')
+r.write_text(json.dumps(m,indent=2)+'\n',encoding='utf-8')
+
+q=qa.read_text(encoding='utf-8')
+old_context="page=browser.new_page(viewport={'width':w,'height':h})"
+new_context="context=browser.new_context(viewport={'width':w,'height':h},device_scale_factor=2 if w>=1050 else 1)\n   page=context.new_page()"
+assert q.count(old_context)==1
+q=q.replace(old_context,new_context)
+assert q.count('   page.close()')==1
+q=q.replace('   page.close()','   context.close()')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks=r"""   # R74: scroll input pauses decorative animation, preserves the real hero
+   # photo, then restores the full scene after 240ms. Desktop is exercised at DPR2.
+   motion=page.evaluate('''async()=>{const root=document.documentElement,hero=document.querySelector('#art-catalogue .ac-hero'),scene=hero?.querySelector('.r8-scene'),photo=hero?.querySelector('.r7-frame .ac-concept-scene'),insect=hero?.querySelector('#r9-insect');if(!hero||!scene||!photo||!insect)throw Error('R74 scene elements missing');window.dispatchEvent(new WheelEvent('wheel',{deltaY:80,bubbles:true}));const active=root.dataset.aesoapInputScroll==='true',paused=getComputedStyle(insect).animationPlayState,sceneDuring=getComputedStyle(scene).display,photoVisible=getComputedStyle(photo).visibility==='visible'&&photo.getBoundingClientRect().width>0;await new Promise(r=>setTimeout(r,320));return {active,paused,sceneDuring,photoVisible,settled:!root.hasAttribute('data-aesoap-input-scroll'),sceneRestored:getComputedStyle(scene).display!=='none',resumed:getComputedStyle(insect).animationPlayState,dpr:devicePixelRatio,width:innerWidth}}''')
+   assert motion['active'] and motion['paused']=='paused' and motion['photoVisible'] and motion['settled'] and motion['sceneRestored'] and motion['resumed']=='running', (w,motion)
+   if motion['dpr']>=1.5 and w>=1050: assert motion['sceneDuring']=='none', (w,motion)
+   else: assert motion['sceneDuring']!='none', (w,motion)
+   print('R74 scroll compositor suspension/restoration:',w,motion,flush=True)
+"""
+q=q.replace(anchor,checks+anchor)
+compile(q,str(qa),'exec')
+qa.write_text(q,encoding='utf-8')
