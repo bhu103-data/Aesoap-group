@@ -3256,7 +3256,7 @@ checks='''   perf=[]
     assert sample['samples']>=25 and sample['p95']<=50 and sample['slow']<=max(3,int(sample['samples']*.12)),(w,sample)
     assert sample['scrollDistance']>=100 and max(sample['longTasks'] or [0])<=300,(w,sample)
     assert sample['pausedFrames']>=sample['samples']-4,(w,sample)
-    page.wait_for_function("()=>document.documentElement.dataset.aesoapScrolling!=='true'",timeout=3000)
+    page.wait_for_function("()=>document.documentElement.dataset.aesoapScrolling!=='true' && !document.documentElement.hasAttribute('data-aesoap-input-scroll')",timeout=3000)
     if w>=1050 and cid=='ac-home':
      state=sample['opticalState']
      assert state and state['header']=='none' and state['headerBackground']=='rgb(250, 249, 246)' and all(state[key]=='none' for key in ['window','receiver','shadow']) and state['photo']>=1600,state
@@ -3300,7 +3300,7 @@ for line in lines:
   # Apply the wait to the actual page owning the scrolled locator.
   owner='fresh' if 'fresh.locator(' in line else 'page'
   out.append(indent+owner+'.evaluate("()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))")\n')
-  out.append(indent+owner+'.wait_for_function("()=>document.documentElement.dataset.aesoapScrolling!==\\x27true\\x27",timeout=5000)\n')
+  out.append(indent+owner+'.wait_for_function("()=>document.documentElement.dataset.aesoapScrolling!==\\x27true\\x27 && !document.documentElement.hasAttribute(\x27data-aesoap-input-scroll\x27)",timeout=5000)\n')
   settles+=1
 assert settles>=10 and recoveries>=4,(settles,recoveries)
 q=''.join(out)
@@ -3461,7 +3461,7 @@ gate="""   # Inspect decoded image content boxes and CSS scaling, not simply the
    for node in page.locator('#web-story section[id]:visible').all():
     node.evaluate("e=>e.scrollIntoView({block:'start',behavior:'instant'})")
     page.evaluate("()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))")
-    page.wait_for_function("()=>document.documentElement.dataset.aesoapScrolling!==\x27true\x27",timeout=5000)
+    page.wait_for_function("()=>document.documentElement.dataset.aesoapScrolling!==\x27true\x27 && !document.documentElement.hasAttribute(\x27data-aesoap-input-scroll\x27)",timeout=5000)
     node.locator('img:visible').evaluate_all("async ns=>{for(const i of ns){i.loading='eager';await i.decode()}}")
    media_ratio=page.evaluate('''()=>{const result=[];for(const i of document.images){const r=i.getBoundingClientRect(),s=getComputedStyle(i);if(!r.width||!r.height||s.visibility==='hidden'||!i.checkVisibility?.({checkOpacity:true,checkVisibilityCSS:true}))continue;const n=x=>parseFloat(x)||0,w=i.clientWidth-n(s.paddingLeft)-n(s.paddingRight),h=i.clientHeight-n(s.paddingTop)-n(s.paddingBottom);if(w<=0||h<=0)continue;const nw=i.naturalWidth,nh=i.naturalHeight,fit=s.objectFit;let sx=w/nw,sy=h/nh;if(fit==='contain'||fit==='cover'||fit==='scale-down'||fit==='none'){let k=fit==='cover'?Math.max(sx,sy):fit==='none'?1:fit==='scale-down'?Math.min(1,sx,sy):Math.min(sx,sy);sx=sy=k}let tx=1,ty=1,rotated=false;for(let el=i;el&&el!==document.body;el=el.parentElement){const cs=getComputedStyle(el);if(cs.transform!=='none'){const t=new DOMMatrixReadOnly(cs.transform),x=Math.hypot(t.a,t.b),y=Math.hypot(t.c,t.d);tx*=x;ty*=y;if(Math.abs(t.a*t.c+t.b*t.d)>Math.max(.001,x*y*.015))rotated=true}if(cs.scale&&cs.scale!=='none'){const a=cs.scale.split(' ').map(Number);if(a.every(Number.isFinite)){tx*=a[0];ty*=a[1]??a[0]}}}result.push({src:(i.currentSrc||i.src).startsWith('data:')?'inline image':(i.currentSrc||i.src).split('/').pop(),chapter:i.closest('section[id]')?.id||'ui',native:[nw,nh],box:[w,h],fit,loaded:i.complete&&nw>0,anisotropy:Math.abs(sx*tx/(sy*ty)-1),shear:rotated,editorial:!!i.closest('.r21-panel-gallery,.ac-exhibition,.ac-gallery,.ac-editorial,.atelier-tile-image')&&!i.matches('.r9-photo,.v150-set,.v150-bottle')})}return result}''')
    assert len(media_ratio)>=15,(w,media_ratio)
@@ -3486,7 +3486,7 @@ gate="""   # Inspect decoded image content boxes and CSS scaling, not simply the
     panel=page.locator('#'+cid)
     panel.evaluate("e=>e.scrollIntoView({block:'start',behavior:'instant'})")
     page.evaluate("()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))")
-    page.wait_for_function("()=>document.documentElement.dataset.aesoapScrolling!==\x27true\x27",timeout=5000)
+    page.wait_for_function("()=>document.documentElement.dataset.aesoapScrolling!==\x27true\x27 && !document.documentElement.hasAttribute(\x27data-aesoap-input-scroll\x27)",timeout=5000)
     page.screenshot(path=f'qa-r6-{w}-r53-proportions-{cid}.png')
    assert not page.evaluate('document.documentElement.scrollWidth>innerWidth+2')
 """
