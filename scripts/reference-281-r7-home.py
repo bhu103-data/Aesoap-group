@@ -3600,10 +3600,10 @@ html[data-aesoap-input-scroll=true] #web-story :is(.r7-frame,.r20-reading-study,
 }
 </style><script id="r74-scroll-input-performance-js">
 (()=>{'use strict';const root=document.documentElement;let timer=0;
-function settle(){if(timer)clearTimeout(timer);timer=0;delete root.dataset.aesoapInputScroll}
-function start(){root.dataset.aesoapInputScroll='true';if(timer)clearTimeout(timer);timer=setTimeout(settle,240)}
+function settle(){if(timer)clearTimeout(timer);timer=0;if(root.hasAttribute('data-aesoap-input-scroll'))delete root.dataset.aesoapInputScroll}
+function start(){if(root.dataset.aesoapInputScroll!=='true')root.dataset.aesoapInputScroll='true';if(timer)clearTimeout(timer);timer=setTimeout(settle,240)}
 for(const event of ['wheel','touchmove','scroll'])window.addEventListener(event,start,{passive:true,capture:true});
-window.addEventListener('keydown',e=>{if(['ArrowDown','ArrowUp','PageDown','PageUp','Home','End',' '].includes(e.key)&&!e.target.closest('input,textarea,select,button,[contenteditable]'))start()});
+window.addEventListener('keydown',e=>{if(!e.defaultPrevented&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&['ArrowDown','ArrowUp','PageDown','PageUp','Home','End',' '].includes(e.key)&&!e.target?.closest?.('input,textarea,select,button,[contenteditable]'))start()});
 window.addEventListener('pagehide',settle);document.addEventListener('visibilitychange',()=>{if(document.hidden)settle()});
 })();
 </script>"""
@@ -3638,6 +3638,12 @@ checks=r"""   # R74: scroll input pauses decorative animation, preserves the rea
    if motion['dpr']>=1.5 and w>=1050: assert motion['sceneDuring']=='none', (w,motion)
    else: assert motion['sceneDuring']!='none', (w,motion)
    print('R74 scroll compositor suspension/restoration:',w,motion,flush=True)
+   # A wheel burst should invalidate the root scroll-state selector only on
+   # entry and exit, not repeatedly during high-frequency input.
+   page.wait_for_function("()=>!document.documentElement.hasAttribute('data-aesoap-input-scroll')")
+   burst=page.evaluate('''async()=>{const root=document.documentElement,changes=[];const observer=new MutationObserver(records=>changes.push(...records.map(r=>r.oldValue)));observer.observe(root,{attributes:true,attributeOldValue:true,attributeFilter:['data-aesoap-input-scroll']});try{for(let i=0;i<6;i++){window.dispatchEvent(new WheelEvent('wheel',{deltaY:20,bubbles:true}));await new Promise(r=>setTimeout(r,45))}const held=root.dataset.aesoapInputScroll==='true';await new Promise(r=>setTimeout(r,320));return {held,settled:!root.hasAttribute('data-aesoap-input-scroll'),changes}}finally{observer.disconnect()}}''')
+   assert burst['held'] and burst['settled'] and burst['changes']==[None,'true'], (w,burst)
+   print('R74 scroll burst root writes:',w,burst,flush=True)
 """
 q=q.replace(anchor,checks+anchor)
 compile(q,str(qa),'exec')
