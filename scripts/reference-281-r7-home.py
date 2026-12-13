@@ -981,7 +981,7 @@ const figure=document.createElement('figure');figure.className='r20-reading-stud
 figure.innerHTML='<svg viewBox="420 430 640 400" role="img" aria-label="A woman reading by a softly glowing candle"><defs><radialGradient id="r20-study-candle"><stop stop-color="#ffd18c" stop-opacity=".27"/><stop offset=".45" stop-color="#eeb970" stop-opacity=".10"/><stop offset="1" stop-color="#eeb970" stop-opacity="0"/></radialGradient></defs><image href="media/home-reading-plate-r7.webp" width="1672" height="941"/><ellipse class="r20-reading-glow" cx="474" cy="753" rx="46" ry="55" fill="url(#r20-study-candle)" aria-hidden="true"/></svg><figcaption>A quiet moment for herself.</figcaption>';
 library.append(figure);
 const mq=matchMedia('(prefers-reduced-motion: reduce)');let visible=false;
-const sync=()=>{const r=figure.getBoundingClientRect();const intersects=r.width>0&&r.height>0&&r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth;const active=intersects&&!document.hidden&&!mq.matches&&document.documentElement.dataset.aesoapPageActive!=='false';figure.classList.toggle('r20-reading-active',active);};
+const sync=()=>{let active=false;if(!document.hidden&&!mq.matches&&document.documentElement.dataset.aesoapPageActive!=='false'){const r=figure.getBoundingClientRect();active=r.width>0&&r.height>0&&r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth}if(figure.classList.contains('r20-reading-active')!==active)figure.classList.toggle('r20-reading-active',active);};
 let measureQueued=false;const measure=()=>{if(measureQueued)return;measureQueued=true;requestAnimationFrame(()=>{measureQueued=false;sync()})};window.addEventListener('scroll',measure,{passive:true});window.addEventListener('resize',measure,{passive:true});window.addEventListener('load',measure,{once:true});
 new MutationObserver(sync).observe(document.documentElement,{attributes:true,attributeFilter:['data-aesoap-page-active']});
 new MutationObserver(sync).observe(figure,{childList:true,subtree:true});
@@ -1028,7 +1028,8 @@ clean="""<style id="r21-quiet-home">
 </style><script id="r21-quiet-home-js">
 (()=>{'use strict';function init(){const h=document.querySelector('#art-catalogue .ac-hero');if(!h)return;
 let onScreen=false,pageActive=true;const mq=matchMedia('(prefers-reduced-motion: reduce)');
-const sync=()=>{const available=pageActive&&!document.hidden&&!mq.matches;document.documentElement.dataset.aesoapPageActive=String(available);const active=available&&onScreen;h.dataset.r7Active=String(active);h.dataset.r8Paused=String(!active)};
+const setState=(node,key,value)=>{const next=String(value);if(node.dataset[key]!==next)node.dataset[key]=next};
+const sync=()=>{const available=pageActive&&!document.hidden&&!mq.matches;setState(document.documentElement,'aesoapPageActive',available);const active=available&&onScreen;setState(h,'r7Active',active);setState(h,'r8Paused',!active)};
 const measure=()=>{const r=h.getBoundingClientRect();onScreen=r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth;sync()};
 if('IntersectionObserver'in window)new IntersectionObserver(entries=>{onScreen=entries[0].isIntersecting;sync()},{threshold:0}).observe(h);
 else{window.addEventListener('scroll',measure,{passive:true});window.addEventListener('resize',measure,{passive:true})}
@@ -1206,6 +1207,9 @@ anchor="   page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')"
 assert q.count(anchor)==1
 gate="""   hero.scroll_into_view_if_needed()
    page.wait_for_function("()=>document.querySelector('#art-catalogue .ac-hero').dataset.r7Active==='true'")
+   # R74 hides expensive desktop composites only while scrolling; wait for
+   # the 240ms idle restoration before measuring the independent R23 light.
+   page.wait_for_function("()=>!document.documentElement.hasAttribute('data-aesoap-input-scroll') && getComputedStyle(document.querySelector('#art-catalogue .r8-scene')).display!=='none'")
    beam=hero.locator('#daylight-beams')
    recv=hero.locator('#daylight-receiver')
    assert hero.locator('#window-light').get_attribute('data-light-model')=='masked-translucent-window'
@@ -1227,9 +1231,9 @@ gate="""   hero.scroll_into_view_if_needed()
     import base64
     metrics=page.evaluate('''async (args)=>{
      const [a,b]=await Promise.all(args.map(async s=>{const i=new Image();i.src='data:image/png;base64,'+s;await i.decode();const c=document.createElement('canvas');c.width=i.width;c.height=i.height;const ctx=c.getContext('2d');ctx.drawImage(i,0,0);return ctx.getImageData(0,0,i.width,i.height)}));
-     const f=document.querySelector('.r7-frame').getBoundingClientRect(),points=[[965,370],[1050,300],[1210,600]];
-     return points.map(([x,y])=>{const px=Math.round(f.left+x*f.width/1672),py=Math.round(f.top+y*f.height/941);if(px<16||py<16||px>=a.width-16||py>=a.height-16)return null;
-     let sum=0;for(let dy=-12;dy<=12;dy++)for(let dx=-12;dx<=12;dx++){const k=((py+dy)*a.width+px+dx)*4;sum+=.2126*(b.data[k]-a.data[k])+.7152*(b.data[k+1]-a.data[k+1])+.0722*(b.data[k+2]-a.data[k+2])}return sum/625})}''',[base64.b64encode(a).decode(),base64.b64encode(b).decode()])
+     const f=document.querySelector('.r7-frame').getBoundingClientRect(),dpr=window.devicePixelRatio||1,radius=Math.max(12,Math.round(12*dpr)),points=[[965,370],[1050,300],[1210,600]];
+     return points.map(([x,y])=>{const px=Math.round((f.left+x*f.width/1672)*dpr),py=Math.round((f.top+y*f.height/941)*dpr);if(px<16||py<16||px>=a.width-16||py>=a.height-16)return null;
+     let sum=0;for(let dy=-radius;dy<=radius;dy++)for(let dx=-radius;dx<=radius;dx++){const k=((py+dy)*a.width+px+dx)*4;sum+=.2126*(b.data[k]-a.data[k])+.7152*(b.data[k+1]-a.data[k+1])+.0722*(b.data[k+2]-a.data[k+2])}return sum/((2*radius+1)**2)})}''',[base64.b64encode(a).decode(),base64.b64encode(b).decode()])
     print('R23 actual window/wall/label luminance delta:',metrics,flush=True)
     assert any(x is not None and x>.15 for x in metrics[:2]),metrics
     assert metrics[2] is None or abs(metrics[2])<2,metrics
@@ -2393,7 +2397,7 @@ reference_motion=r"""<style id="r38-reference-hand-motion">
 @media(prefers-reduced-motion:reduce){#web-story .r22-page[data-r38-source=reference],#web-story .r38-pose{animation:none!important;opacity:0!important}}
 </style><script id="r38-reference-hand-js">
 (()=>{'use strict';const ns='http://www.w3.org/2000/svg',mq=matchMedia('(prefers-reduced-motion: reduce)'),groups=new Set();let raf=0;
-function sync(){raf=0;for(const g of groups){const host=g.closest('.ac-hero,.r20-reading-study');if(!host)continue;const r=host.getBoundingClientRect(),onscreen=r.width>0&&r.height>0&&r.bottom>0&&r.top<innerHeight&&r.left<innerWidth&&r.right>0;const active=onscreen&&!document.hidden&&!mq.matches&&document.documentElement.dataset.aesoapPageActive!=='false'&&(host.classList.contains('ac-hero')?host.dataset.r7Active==='true'&&host.dataset.r8Paused!=='true':host.classList.contains('r20-reading-active'));const previous=g.dataset.r38Playing;if(previous===String(active))continue;g.dataset.r38Playing=String(active);for(const a of g.getAnimations({subtree:true})){if(active){if(a.playState==='paused')a.play()}else a.pause()}}}
+function sync(){raf=0;const allowed=!document.hidden&&!mq.matches&&document.documentElement.dataset.aesoapPageActive!=='false',states=new Map();for(const g of groups){const host=g.closest('.ac-hero,.r20-reading-study');if(!host)continue;if(!states.has(host)){let active=false;if(allowed&&(host.classList.contains('ac-hero')?host.dataset.r7Active==='true'&&host.dataset.r8Paused!=='true':host.classList.contains('r20-reading-active'))){const r=host.getBoundingClientRect();active=r.width>0&&r.height>0&&r.bottom>0&&r.top<innerHeight&&r.left<innerWidth&&r.right>0}states.set(host,active)}const active=states.get(host);const previous=g.dataset.r38Playing;if(previous===String(active))continue;g.dataset.r38Playing=String(active);for(const a of g.getAnimations({subtree:true})){if(active){if(a.playState==='paused')a.play()}else a.pause()}}}
 function wake(){if(!raf)raf=requestAnimationFrame(sync)}
 function init(){for(const group of document.querySelectorAll('.r22-page')){if(group.dataset.r38Source==='reference')continue;const layer=document.createElementNS(ns,'g');layer.setAttribute('transform','matrix(2.20935226 -0.00479371 0.00479371 2.20935226 613.45 554.35)');for(let i=1;i<=4;i++){const pose=document.createElementNS(ns,'image');pose.setAttribute('href','media/r38-reference-hand-'+i+'.png');pose.setAttribute('x','0');pose.setAttribute('y','0');pose.setAttribute('width','154');pose.setAttribute('height','104');pose.setAttribute('class','r38-pose');pose.setAttribute('data-pose',String(i));pose.setAttribute('aria-hidden','true');layer.append(pose)}group.replaceChildren(layer);group.dataset.r38Source='reference';groups.add(group);const host=group.closest('.ac-hero,.r20-reading-study');if(host){new MutationObserver(wake).observe(host,{attributes:true,attributeFilter:['class','data-r7-active','data-r8-paused']});if('IntersectionObserver'in window)new IntersectionObserver(wake,{threshold:[0,.02]}).observe(host)}}wake()}
 new MutationObserver(wake).observe(document.documentElement,{attributes:true,attributeFilter:['data-aesoap-page-active']});window.addEventListener('scroll',wake,{passive:true});window.addEventListener('resize',wake,{passive:true});document.addEventListener('visibilitychange',()=>{if(document.hidden){for(const g of groups){g.dataset.r38Playing='false';for(const a of g.getAnimations({subtree:true}))a.pause()}}else wake()});mq.addEventListener?.('change',wake);window.addEventListener('pageshow',wake);if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();window.addEventListener('load',init,{once:true});})();
@@ -3253,7 +3257,7 @@ checks='''   perf=[]
     assert sample['samples']>=25 and sample['p95']<=50 and sample['slow']<=max(3,int(sample['samples']*.12)),(w,sample)
     assert sample['scrollDistance']>=100 and max(sample['longTasks'] or [0])<=300,(w,sample)
     assert sample['pausedFrames']>=sample['samples']-4,(w,sample)
-    page.wait_for_function("()=>document.documentElement.dataset.aesoapScrolling!=='true'",timeout=3000)
+    page.wait_for_function("()=>document.documentElement.dataset.aesoapScrolling!=='true' && !document.documentElement.hasAttribute('data-aesoap-input-scroll')",timeout=3000)
     if w>=1050 and cid=='ac-home':
      state=sample['opticalState']
      assert state and state['header']=='none' and state['headerBackground']=='rgb(250, 249, 246)' and all(state[key]=='none' for key in ['window','receiver','shadow']) and state['photo']>=1600,state
@@ -3297,7 +3301,7 @@ for line in lines:
   # Apply the wait to the actual page owning the scrolled locator.
   owner='fresh' if 'fresh.locator(' in line else 'page'
   out.append(indent+owner+'.evaluate("()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))")\n')
-  out.append(indent+owner+'.wait_for_function("()=>document.documentElement.dataset.aesoapScrolling!==\\x27true\\x27",timeout=5000)\n')
+  out.append(indent+owner+'.wait_for_function("()=>document.documentElement.dataset.aesoapScrolling!==\\x27true\\x27 && !document.documentElement.hasAttribute(\x27data-aesoap-input-scroll\x27)",timeout=5000)\n')
   settles+=1
 assert settles>=10 and recoveries>=4,(settles,recoveries)
 q=''.join(out)
@@ -3458,7 +3462,7 @@ gate="""   # Inspect decoded image content boxes and CSS scaling, not simply the
    for node in page.locator('#web-story section[id]:visible').all():
     node.evaluate("e=>e.scrollIntoView({block:'start',behavior:'instant'})")
     page.evaluate("()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))")
-    page.wait_for_function("()=>document.documentElement.dataset.aesoapScrolling!==\x27true\x27",timeout=5000)
+    page.wait_for_function("()=>document.documentElement.dataset.aesoapScrolling!==\x27true\x27 && !document.documentElement.hasAttribute(\x27data-aesoap-input-scroll\x27)",timeout=5000)
     node.locator('img:visible').evaluate_all("async ns=>{for(const i of ns){i.loading='eager';await i.decode()}}")
    media_ratio=page.evaluate('''()=>{const result=[];for(const i of document.images){const r=i.getBoundingClientRect(),s=getComputedStyle(i);if(!r.width||!r.height||s.visibility==='hidden'||!i.checkVisibility?.({checkOpacity:true,checkVisibilityCSS:true}))continue;const n=x=>parseFloat(x)||0,w=i.clientWidth-n(s.paddingLeft)-n(s.paddingRight),h=i.clientHeight-n(s.paddingTop)-n(s.paddingBottom);if(w<=0||h<=0)continue;const nw=i.naturalWidth,nh=i.naturalHeight,fit=s.objectFit;let sx=w/nw,sy=h/nh;if(fit==='contain'||fit==='cover'||fit==='scale-down'||fit==='none'){let k=fit==='cover'?Math.max(sx,sy):fit==='none'?1:fit==='scale-down'?Math.min(1,sx,sy):Math.min(sx,sy);sx=sy=k}let tx=1,ty=1,rotated=false;for(let el=i;el&&el!==document.body;el=el.parentElement){const cs=getComputedStyle(el);if(cs.transform!=='none'){const t=new DOMMatrixReadOnly(cs.transform),x=Math.hypot(t.a,t.b),y=Math.hypot(t.c,t.d);tx*=x;ty*=y;if(Math.abs(t.a*t.c+t.b*t.d)>Math.max(.001,x*y*.015))rotated=true}if(cs.scale&&cs.scale!=='none'){const a=cs.scale.split(' ').map(Number);if(a.every(Number.isFinite)){tx*=a[0];ty*=a[1]??a[0]}}}result.push({src:(i.currentSrc||i.src).startsWith('data:')?'inline image':(i.currentSrc||i.src).split('/').pop(),chapter:i.closest('section[id]')?.id||'ui',native:[nw,nh],box:[w,h],fit,loaded:i.complete&&nw>0,anisotropy:Math.abs(sx*tx/(sy*ty)-1),shear:rotated,editorial:!!i.closest('.r21-panel-gallery,.ac-exhibition,.ac-gallery,.ac-editorial,.atelier-tile-image')&&!i.matches('.r9-photo,.v150-set,.v150-bottle')})}return result}''')
    assert len(media_ratio)>=15,(w,media_ratio)
@@ -3483,7 +3487,7 @@ gate="""   # Inspect decoded image content boxes and CSS scaling, not simply the
     panel=page.locator('#'+cid)
     panel.evaluate("e=>e.scrollIntoView({block:'start',behavior:'instant'})")
     page.evaluate("()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))")
-    page.wait_for_function("()=>document.documentElement.dataset.aesoapScrolling!==\x27true\x27",timeout=5000)
+    page.wait_for_function("()=>document.documentElement.dataset.aesoapScrolling!==\x27true\x27 && !document.documentElement.hasAttribute(\x27data-aesoap-input-scroll\x27)",timeout=5000)
     page.screenshot(path=f'qa-r6-{w}-r53-proportions-{cid}.png')
    assert not page.evaluate('document.documentElement.scrollWidth>innerWidth+2')
 """
@@ -3528,3 +3532,129 @@ compile(q,str(qa),'exec')
 qa.write_text(q,encoding='utf-8')
 
 
+
+
+# R73: exact deployed HTML inspection shows a permanently hidden classroom
+# timing panel still updates on each scroll plus twice per second; old nav
+# code rewrites detached links and header CSS every frame. Avoid unused
+# work while retaining all archive/legacy behavior and current navigation.
+assert sha(p)==m['index_sha256']
+s=p.read_text(encoding='utf-8')
+timer_old="function update(){let active=sections.find(s=>{const r=s.getBoundingClientRect();return r.top<=innerHeight*.45&&r.bottom>innerHeight*.45})"
+timer_new="function update(){const panel=$('wlTiming');if(!panel||panel.hidden||!panel.getClientRects().length)return;let active=sections.find(s=>{const r=s.getBoundingClientRect();return r.top<=innerHeight*.45&&r.bottom>innerHeight*.45})"
+nav_old="const h=header.getBoundingClientRect().height;document.documentElement.style.setProperty('--web-nav-height',h+'px');const sections="
+nav_new="const h=header.getBoundingClientRect().height,root=document.documentElement,next=h+'px';if(root.style.getPropertyValue('--web-nav-height')!==next)root.style.setProperty('--web-nav-height',next);if(!links.some(a=>a.isConnected)&&(!progress||!progress.getClientRects().length))return;const sections="
+parallax_old="if(reduce.matches||innerWidth<851)return;const r=art.getBoundingClientRect();if(r.bottom>0&&r.top<innerHeight)"
+parallax_new="if(reduce.matches||innerWidth<851||!art||!art.isConnected)return;const r=art.getBoundingClientRect();if(r.width>0&&r.height>0&&r.bottom>0&&r.top<innerHeight)"
+for old,new in [(timer_old,timer_new),(nav_old,nav_new),(parallax_old,parallax_new)]:
+ assert s.count(old)==1,('R73 unexpected legacy script',old)
+ s=s.replace(old,new)
+# Preserve the observer/interval for the archived classroom mode and keep
+# the progress UI functional if present. Do not alter event input behavior.
+p.write_text(s,encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+# The old 2px progress rail belongs to the retired presentation header.
+# Keep the node for legacy functions; remove only its website-mode painting.
+rail='<style id="r73-website-header-rail">body.delivery-v77.web-first:not(.vdeck-on)>header .web-reading-progress{display:none!important}</style>'
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1
+p.write_text(s.replace('</body>',rail+'</body>'),encoding='utf-8')
+m.update(index_sha256=sha(p),legacy_scroll_work_revision='r73-hidden-timing-detached-nav-noop')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks="""   # On the website, the hidden legacy timer must not mutate its text
+   # during scrolling or the interval; current header/sections remain usable.
+   assert page.locator('#wlTiming').count()==1
+   assert not page.locator('#wlTiming').is_visible()
+   assert page.locator('body > header .web-reading-progress').count()==1
+   assert not page.locator('body > header .web-reading-progress').is_visible()
+   assert page.locator('body > header .r22-global-tools .r22-control').count()==3
+   assert page.locator('.r38-chapter-nav a').count()==7
+   monitor=page.evaluate('''async()=>{const label=document.getElementById('wlTimeLabel'),header=document.querySelector('body>header');let writes=0;const observer=new MutationObserver(r=>writes+=r.length);observer.observe(label,{childList:true,characterData:true,subtree:true,attributes:true});const origin=scrollY;for(let i=0;i<10;i++){window.scrollBy({top:42,behavior:'instant'});await new Promise(requestAnimationFrame)}await new Promise(r=>setTimeout(r,650));observer.disconnect();const geometry=header.getBoundingClientRect();window.scrollTo({top:origin,behavior:'instant'});return {timerMutations:writes,headerTop:geometry.top,headerHeight:geometry.height,overflow:document.documentElement.scrollWidth>innerWidth+2}}''')
+   assert monitor['timerMutations']==0 and abs(monitor['headerTop'])<=3 and 44<=monitor['headerHeight']<=77 and not monitor['overflow'],(w,monitor)
+   print('R73 hidden legacy timer has no scroll/interval writes:',w,monitor,flush=True)
+"""
+q=q.replace(anchor,checks+anchor)
+compile(q,str(qa),'exec')
+qa.write_text(q,encoding='utf-8')
+
+
+# R74: preserve the original hero photo and layout while suspending expensive
+# decorative compositing during active scroll input. Retina desktop temporarily
+# skips only the full-screen optical SVG/shadow; all effects return after input.
+assert sha(p)==m['index_sha256']
+scroll_input_patch=r"""<style id="r74-scroll-input-performance">
+html[data-aesoap-input-scroll=true] #web-story :is(.r7-frame,.r20-reading-study,#site-opening .v150-stage) *,
+html[data-aesoap-input-scroll=true] #web-story :is(.r7-frame,.r20-reading-study,#site-opening .v150-stage){
+  animation-play-state:paused!important
+}
+@media (min-width:1050px) and (min-resolution:1.5dppx){
+ html[data-aesoap-input-scroll=true] #web-story #art-catalogue .r8-scene,
+ html[data-aesoap-input-scroll=true] #web-story #art-catalogue .ac-photo-shadow{
+   display:none!important
+ }
+ html[data-aesoap-input-scroll=true] #web-story #art-catalogue .r7-frame .ac-concept-scene{
+   filter:none!important;transform:none!important
+ }
+}
+</style><script id="r74-scroll-input-performance-js">
+(()=>{'use strict';const root=document.documentElement;let timer=0;
+function settle(){if(timer)clearTimeout(timer);timer=0;if(root.hasAttribute('data-aesoap-input-scroll'))delete root.dataset.aesoapInputScroll}
+function start(){if(document.hidden)return;if(root.dataset.aesoapInputScroll!=='true')root.dataset.aesoapInputScroll='true';if(timer)clearTimeout(timer);timer=setTimeout(settle,240)}
+for(const event of ['touchmove','scroll'])window.addEventListener(event,start,{passive:true,capture:true});
+window.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey)start()},{passive:true,capture:true});
+window.addEventListener('keydown',e=>{if(!e.defaultPrevented&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&['ArrowDown','ArrowUp','PageDown','PageUp','Home','End',' '].includes(e.key)&&!e.target?.closest?.('input,textarea,select,button,[contenteditable]'))start()});
+window.addEventListener('pagehide',settle);document.addEventListener('visibilitychange',()=>{if(document.hidden)settle()});
+})();
+</script>"""
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1
+assert 'r74-scroll-input-performance' not in s
+p.write_text(s.replace('</body>',scroll_input_patch+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),scroll_input_revision='r74-temporary-composite-suspension')
+r.write_text(json.dumps(m,indent=2)+'\n',encoding='utf-8')
+
+q=qa.read_text(encoding='utf-8')
+
+sample_anchor='   samples=insect.evaluate("(e)=>{const a=e.getAnimations()[0];'
+wait_code='   page.wait_for_function("()=>!document.documentElement.hasAttribute(\'data-aesoap-input-scroll\') && getComputedStyle(document.querySelector(\'#art-catalogue .r8-scene\')).display!==\'none\'")\n'
+assert q.count(sample_anchor)==1
+q=q.replace(sample_anchor,wait_code+sample_anchor)
+old_context="page=browser.new_page(viewport={'width':w,'height':h})"
+new_context="context=browser.new_context(viewport={'width':w,'height':h},device_scale_factor=2 if w>=1050 else 1)\n   page=context.new_page()"
+assert q.count(old_context)==1
+q=q.replace(old_context,new_context)
+assert q.count('   page.close()')==1
+q=q.replace('   page.close()','   context.close()')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks=r"""   # R74: scroll input pauses decorative animation, preserves the real hero
+   # photo, then restores the full scene after 240ms. Desktop is exercised at DPR2.
+   page.locator('#art-catalogue .ac-hero').scroll_into_view_if_needed()
+   page.wait_for_function("()=>document.querySelector('#art-catalogue .ac-hero').dataset.r7Active==='true'")
+   motion=page.evaluate('''async()=>{const root=document.documentElement,hero=document.querySelector('#art-catalogue .ac-hero'),scene=hero?.querySelector('.r8-scene'),photo=hero?.querySelector('.r7-frame .ac-concept-scene'),insect=hero?.querySelector('#r9-insect');if(!hero||!scene||!photo||!insect)throw Error('R74 scene elements missing');window.dispatchEvent(new WheelEvent('wheel',{deltaY:80,bubbles:true}));const active=root.dataset.aesoapInputScroll==='true',paused=getComputedStyle(insect).animationPlayState,sceneDuring=getComputedStyle(scene).display,photoVisible=getComputedStyle(photo).visibility==='visible'&&photo.getBoundingClientRect().width>0;await new Promise(r=>setTimeout(r,320));return {active,paused,sceneDuring,photoVisible,settled:!root.hasAttribute('data-aesoap-input-scroll'),sceneRestored:getComputedStyle(scene).display!=='none',resumed:getComputedStyle(insect).animationPlayState,dpr:devicePixelRatio,width:innerWidth}}''')
+   assert motion['active'] and motion['paused']=='paused' and motion['photoVisible'] and motion['settled'] and motion['sceneRestored'] and motion['resumed']=='running', (w,motion)
+   if motion['dpr']>=1.5 and w>=1050: assert motion['sceneDuring']=='none', (w,motion)
+   else: assert motion['sceneDuring']!='none', (w,motion)
+   print('R74 scroll compositor suspension/restoration:',w,motion,flush=True)
+   # A wheel burst should invalidate the root scroll-state selector only on
+   # entry and exit, not repeatedly during high-frequency input.
+   page.wait_for_function("()=>!document.documentElement.hasAttribute('data-aesoap-input-scroll')")
+   burst=page.evaluate('''async()=>{const root=document.documentElement,changes=[];const observer=new MutationObserver(records=>changes.push(...records.map(r=>r.oldValue)));observer.observe(root,{attributes:true,attributeOldValue:true,attributeFilter:['data-aesoap-input-scroll']});try{for(let i=0;i<6;i++){window.dispatchEvent(new WheelEvent('wheel',{deltaY:20,bubbles:true}));await new Promise(r=>setTimeout(r,45))}const held=root.dataset.aesoapInputScroll==='true';await new Promise(r=>setTimeout(r,320));return {held,settled:!root.hasAttribute('data-aesoap-input-scroll'),changes}}finally{observer.disconnect()}}''')
+   assert burst['held'] and burst['settled'] and burst['changes']==[None,'true'], (w,burst)
+   print('R74 scroll burst root writes:',w,burst,flush=True)
+   # Browser pinch/zoom and editable controls are not page scroll intent.
+   guards=page.evaluate('''async()=>{const root=document.documentElement,field=document.createElement('input');document.body.appendChild(field);try{window.dispatchEvent(new WheelEvent('wheel',{deltaY:30,ctrlKey:true,bubbles:true}));window.dispatchEvent(new WheelEvent('wheel',{deltaY:30,metaKey:true,bubbles:true}));field.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true}));window.dispatchEvent(new KeyboardEvent('keydown',{key:'PageDown',ctrlKey:true,bubbles:true}));const ignored=!root.hasAttribute('data-aesoap-input-scroll');window.dispatchEvent(new KeyboardEvent('keydown',{key:'PageDown',bubbles:true}));const keyboardActive=root.dataset.aesoapInputScroll==='true';await new Promise(r=>setTimeout(r,320));return {ignored,keyboardActive,settled:!root.hasAttribute('data-aesoap-input-scroll')}}finally{field.remove()}}''')
+   assert guards['ignored'] and guards['keyboardActive'] and guards['settled'], (w,guards)
+   print('R74 input intent guards:',w,guards,flush=True)
+   # Same-state visibility events must not wake downstream animation observers.
+   steady=page.evaluate('''()=>{const root=document.documentElement,hero=document.querySelector('#art-catalogue .ac-hero');const state=()=>[root.dataset.aesoapPageActive,hero.dataset.r7Active,hero.dataset.r8Paused];const before=state(),observer=new MutationObserver(()=>{});observer.observe(root,{attributes:true,attributeFilter:['data-aesoap-page-active']});observer.observe(hero,{attributes:true,attributeFilter:['data-r7-active','data-r8-paused']});try{for(let i=0;i<6;i++)document.dispatchEvent(new Event('visibilitychange'));return {before,after:state(),writes:observer.takeRecords().length}}finally{observer.disconnect()}}''')
+   assert steady['before']==steady['after'] and steady['before']==['true','true','false'] and steady['writes']==0, (w,steady)
+   print('R21 unchanged visibility writes:',w,steady,flush=True)
+"""
+q=q.replace(anchor,checks+anchor)
+compile(q,str(qa),'exec')
+qa.write_text(q,encoding='utf-8')
