@@ -1028,7 +1028,8 @@ clean="""<style id="r21-quiet-home">
 </style><script id="r21-quiet-home-js">
 (()=>{'use strict';function init(){const h=document.querySelector('#art-catalogue .ac-hero');if(!h)return;
 let onScreen=false,pageActive=true;const mq=matchMedia('(prefers-reduced-motion: reduce)');
-const sync=()=>{const available=pageActive&&!document.hidden&&!mq.matches;document.documentElement.dataset.aesoapPageActive=String(available);const active=available&&onScreen;h.dataset.r7Active=String(active);h.dataset.r8Paused=String(!active)};
+const setState=(node,key,value)=>{const next=String(value);if(node.dataset[key]!==next)node.dataset[key]=next};
+const sync=()=>{const available=pageActive&&!document.hidden&&!mq.matches;setState(document.documentElement,'aesoapPageActive',available);const active=available&&onScreen;setState(h,'r7Active',active);setState(h,'r8Paused',!active)};
 const measure=()=>{const r=h.getBoundingClientRect();onScreen=r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth;sync()};
 if('IntersectionObserver'in window)new IntersectionObserver(entries=>{onScreen=entries[0].isIntersecting;sync()},{threshold:0}).observe(h);
 else{window.addEventListener('scroll',measure,{passive:true});window.addEventListener('resize',measure,{passive:true})}
@@ -3649,6 +3650,10 @@ checks=r"""   # R74: scroll input pauses decorative animation, preserves the rea
    guards=page.evaluate('''async()=>{const root=document.documentElement,field=document.createElement('input');document.body.appendChild(field);try{window.dispatchEvent(new WheelEvent('wheel',{deltaY:30,ctrlKey:true,bubbles:true}));window.dispatchEvent(new WheelEvent('wheel',{deltaY:30,metaKey:true,bubbles:true}));field.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true}));window.dispatchEvent(new KeyboardEvent('keydown',{key:'PageDown',ctrlKey:true,bubbles:true}));const ignored=!root.hasAttribute('data-aesoap-input-scroll');window.dispatchEvent(new KeyboardEvent('keydown',{key:'PageDown',bubbles:true}));const keyboardActive=root.dataset.aesoapInputScroll==='true';await new Promise(r=>setTimeout(r,320));return {ignored,keyboardActive,settled:!root.hasAttribute('data-aesoap-input-scroll')}}finally{field.remove()}}''')
    assert guards['ignored'] and guards['keyboardActive'] and guards['settled'], (w,guards)
    print('R74 input intent guards:',w,guards,flush=True)
+   # Same-state visibility events must not wake downstream animation observers.
+   steady=page.evaluate('''()=>{const root=document.documentElement,hero=document.querySelector('#art-catalogue .ac-hero');const state=()=>[root.dataset.aesoapPageActive,hero.dataset.r7Active,hero.dataset.r8Paused];const before=state(),observer=new MutationObserver(()=>{});observer.observe(root,{attributes:true,attributeFilter:['data-aesoap-page-active']});observer.observe(hero,{attributes:true,attributeFilter:['data-r7-active','data-r8-paused']});try{for(let i=0;i<6;i++)document.dispatchEvent(new Event('visibilitychange'));return {before,after:state(),writes:observer.takeRecords().length}}finally{observer.disconnect()}}''')
+   assert steady['before']==steady['after'] and steady['before']==['true','true','false'] and steady['writes']==0, (w,steady)
+   print('R21 unchanged visibility writes:',w,steady,flush=True)
 """
 q=q.replace(anchor,checks+anchor)
 compile(q,str(qa),'exec')
