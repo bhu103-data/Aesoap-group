@@ -3601,8 +3601,9 @@ html[data-aesoap-input-scroll=true] #web-story :is(.r7-frame,.r20-reading-study,
 </style><script id="r74-scroll-input-performance-js">
 (()=>{'use strict';const root=document.documentElement;let timer=0;
 function settle(){if(timer)clearTimeout(timer);timer=0;if(root.hasAttribute('data-aesoap-input-scroll'))delete root.dataset.aesoapInputScroll}
-function start(){if(root.dataset.aesoapInputScroll!=='true')root.dataset.aesoapInputScroll='true';if(timer)clearTimeout(timer);timer=setTimeout(settle,240)}
-for(const event of ['wheel','touchmove','scroll'])window.addEventListener(event,start,{passive:true,capture:true});
+function start(){if(document.hidden)return;if(root.dataset.aesoapInputScroll!=='true')root.dataset.aesoapInputScroll='true';if(timer)clearTimeout(timer);timer=setTimeout(settle,240)}
+for(const event of ['touchmove','scroll'])window.addEventListener(event,start,{passive:true,capture:true});
+window.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey)start()},{passive:true,capture:true});
 window.addEventListener('keydown',e=>{if(!e.defaultPrevented&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&['ArrowDown','ArrowUp','PageDown','PageUp','Home','End',' '].includes(e.key)&&!e.target?.closest?.('input,textarea,select,button,[contenteditable]'))start()});
 window.addEventListener('pagehide',settle);document.addEventListener('visibilitychange',()=>{if(document.hidden)settle()});
 })();
@@ -3644,6 +3645,10 @@ checks=r"""   # R74: scroll input pauses decorative animation, preserves the rea
    burst=page.evaluate('''async()=>{const root=document.documentElement,changes=[];const observer=new MutationObserver(records=>changes.push(...records.map(r=>r.oldValue)));observer.observe(root,{attributes:true,attributeOldValue:true,attributeFilter:['data-aesoap-input-scroll']});try{for(let i=0;i<6;i++){window.dispatchEvent(new WheelEvent('wheel',{deltaY:20,bubbles:true}));await new Promise(r=>setTimeout(r,45))}const held=root.dataset.aesoapInputScroll==='true';await new Promise(r=>setTimeout(r,320));return {held,settled:!root.hasAttribute('data-aesoap-input-scroll'),changes}}finally{observer.disconnect()}}''')
    assert burst['held'] and burst['settled'] and burst['changes']==[None,'true'], (w,burst)
    print('R74 scroll burst root writes:',w,burst,flush=True)
+   # Browser pinch/zoom and editable controls are not page scroll intent.
+   guards=page.evaluate('''async()=>{const root=document.documentElement,field=document.createElement('input');document.body.appendChild(field);try{window.dispatchEvent(new WheelEvent('wheel',{deltaY:30,ctrlKey:true,bubbles:true}));window.dispatchEvent(new WheelEvent('wheel',{deltaY:30,metaKey:true,bubbles:true}));field.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true}));window.dispatchEvent(new KeyboardEvent('keydown',{key:'PageDown',ctrlKey:true,bubbles:true}));const ignored=!root.hasAttribute('data-aesoap-input-scroll');window.dispatchEvent(new KeyboardEvent('keydown',{key:'PageDown',bubbles:true}));const keyboardActive=root.dataset.aesoapInputScroll==='true';await new Promise(r=>setTimeout(r,320));return {ignored,keyboardActive,settled:!root.hasAttribute('data-aesoap-input-scroll')}}finally{field.remove()}}''')
+   assert guards['ignored'] and guards['keyboardActive'] and guards['settled'], (w,guards)
+   print('R74 input intent guards:',w,guards,flush=True)
 """
 q=q.replace(anchor,checks+anchor)
 compile(q,str(qa),'exec')
