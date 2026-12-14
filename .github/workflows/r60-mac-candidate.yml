@@ -291,6 +291,8 @@ jobs:
           server=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(http.server.SimpleHTTPRequestHandler,directory=str(site)))
           threading.Thread(target=server.serve_forever,daemon=True).start()
           report=[]
+          failures=[]
+          sample_js="""async()=>{const frames=[],origin=scrollY,distance=Math.min(600,document.documentElement.scrollHeight-innerHeight-origin);let start,last;await new Promise(resolve=>{function step(t){if(start===undefined){start=last=t}else{frames.push(t-last);last=t}scrollTo({top:origin+distance*Math.min(1,(t-start)/1250),behavior:'instant'});if(t-start<1250)requestAnimationFrame(step);else resolve()}requestAnimationFrame(step)});const a=frames.slice().sort((x,y)=>x-y);return {samples:a.length,p50:a[Math.floor((a.length-1)*.5)],p95:a[Math.floor((a.length-1)*.95)],slow:a.filter(x=>x>50).length,distance:scrollY-origin}}"""
           with sync_playwright() as pw:
               browser=pw.webkit.launch()
               for w,h in [(1440,900),(1280,800)]:
@@ -307,7 +309,7 @@ jobs:
                   for section in ['ac-home','intro','ac-library']:
                       page.locator('#'+section).evaluate("e=>e.scrollIntoView({block:'start',behavior:'instant'})")
                       page.wait_for_timeout(300)
-                      sample=page.evaluate("""async()=>{const frames=[],origin=scrollY,distance=Math.min(600,document.documentElement.scrollHeight-innerHeight-origin);let start,last;await new Promise(resolve=>{function step(t){if(start===undefined){start=last=t}else{frames.push(t-last);last=t}scrollTo(0,origin+distance*Math.min(1,(t-start)/1250));if(t-start<1250)requestAnimationFrame(step);else resolve()}requestAnimationFrame(step)});const a=frames.slice().sort((x,y)=>x-y);return {samples:a.length,p50:a[Math.floor((a.length-1)*.5)],p95:a[Math.floor((a.length-1)*.95)],slow:a.filter(x=>x>50).length,distance:scrollY-origin}}""")
+                      sample=page.evaluate(sample_js)
                       samples.append({'section':section,**sample})
                       page.wait_for_function("()=>document.documentElement.dataset.aesoapScrolling!=='true'",timeout=5000)
                   page.locator('.r20-reading-study').scroll_into_view_if_needed()
@@ -319,9 +321,26 @@ jobs:
                   report.append({'viewport':[w,h],'image':image,'samples':samples,'errors':errors,'overflow':page.evaluate('document.documentElement.scrollWidth>innerWidth+2')})
                   Path('mac-motion-evidence/report.json').write_text(json.dumps(report,indent=2))
                   assert not errors and not report[-1]['overflow'],report[-1]
-                  assert all(s['samples']>=25 and s['p95']<=50 and s['distance']>=100 and s['slow']<=max(3,int(s['samples']*.12)) for s in samples),samples
+                  failures.extend({'viewport':w,**s} for s in samples if not (s['samples']>=25 and s['p95']<=50 and s['distance']>=100 and s['slow']<=max(3,int(s['samples']*.12))))
                   page.close()
+                  # Same-runner ablation: disable only the new CSS on a fresh page.
+                  control=browser.new_page(viewport={'width':w,'height':h},device_scale_factor=2)
+                  control.goto(f'http://127.0.0.1:{server.server_port}/',wait_until='load')
+                  control.wait_for_function("()=>document.documentElement.dataset.aesoapBoot==='ready'")
+                  control.locator('.r7-frame .ac-concept-scene').evaluate('i=>i.decode()')
+                  control.evaluate("()=>document.getElementById('r60-retina-scroll-composite').remove()")
+                  baseline=[]
+                  for section in ['ac-home','intro','ac-library']:
+                      control.locator('#'+section).evaluate("e=>e.scrollIntoView({block:'start',behavior:'instant'})")
+                      control.wait_for_timeout(300)
+                      baseline.append({'section':section,**control.evaluate(sample_js)})
+                      control.wait_for_function("()=>document.documentElement.dataset.aesoapScrolling!=='true'",timeout=5000)
+                  report[-1]['same_runner_css_ablation']=baseline
+                  Path('mac-motion-evidence/report.json').write_text(json.dumps(report,indent=2))
+                  print('Retina comparison',json.dumps(report[-1]),flush=True)
+                  control.close()
               browser.close()
+          assert not failures,failures
           PY
       - uses: actions/upload-artifact@v4
         if: always()
