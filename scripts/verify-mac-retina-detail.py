@@ -18,9 +18,11 @@ from playwright.sync_api import sync_playwright
 site = Path(sys.argv[1] if len(sys.argv) > 1 else "site").resolve()
 manifest = json.loads((site / "release.json").read_text(encoding="utf-8"))
 assert hashlib.sha256((site / "index.html").read_bytes()).hexdigest() == manifest["index_sha256"]
+revision = manifest.get("mac_retina_composite_revision", "")
+assert revision in {"r60.2-decorative-svg-scroll-suspension", "r60.3-visibility-only-scroll-suspension"}, revision
 out = Path("mac-retina-detail-evidence")
 out.mkdir(exist_ok=True)
-report = {"index_sha256": manifest["index_sha256"], "physical_120hz_verified": False, "viewports": []}
+report = {"index_sha256": manifest["index_sha256"], "physical_120hz_verified": False, "composite_revision": revision, "viewports": []}
 server = http.server.ThreadingHTTPServer(
     ("127.0.0.1", 0),
     functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(site)),
@@ -63,27 +65,34 @@ try:
             hero.evaluate("i=>i.decode()")
             pixels = hero.evaluate(PIXELS)
             assert pixels and pixels["fit"] == "contain" and pixels["dpr"] == 2, pixels
-            idle = page.evaluate(CADENCE)
+            idle = [page.evaluate(CADENCE) for _ in range(3)]
             page.screenshot(path=str(out / f"home-{w}-retina.png"))
             # Measure actual scroll flag and visual state without faking the flag.
             origin = page.evaluate("scrollY")
             scroll_state = page.evaluate("""async origin=>{const result=[];
-              for(let j=1;j<=12;j++){scrollTo(0,origin+j*24);await new Promise(r=>requestAnimationFrame(r));const s=document.querySelector('.ac-hero .r8-scene'),p=document.querySelector('.r7-frame .ac-concept-scene');result.push({scrolling:document.documentElement.dataset.aesoapScrolling==='true',overlayOpacity:getComputedStyle(s).opacity,plateVisibility:getComputedStyle(p).visibility})}return result}""", origin)
+              for(let j=1;j<=12;j++){scrollTo({top:origin+j*24,behavior:"instant"});await new Promise(r=>requestAnimationFrame(r));const s=document.querySelector('.ac-hero .r8-scene'),p=document.querySelector('.r7-frame .ac-concept-scene');result.push({scrolling:document.documentElement.dataset.aesoapScrolling==='true',overlayOpacity:getComputedStyle(s).opacity,overlayVisibility:getComputedStyle(s).visibility,plateVisibility:getComputedStyle(p).visibility})}return result}""", origin)
             active = [x for x in scroll_state if x["scrolling"]]
             assert active and all(x["plateVisibility"] == "visible" for x in active), scroll_state
             if w >= 1050:
-                assert all(x["overlayOpacity"] == "0" for x in active), scroll_state
+                if revision.startswith("r60.3"):
+                    assert all(x["overlayVisibility"] == "hidden" for x in active), scroll_state
+                else:
+                    assert all(x["overlayOpacity"] == "0" for x in active), scroll_state
             page.wait_for_function("()=>document.documentElement.dataset.aesoapScrolling!=='true'", timeout=5000)
             page.locator("#ac-home").evaluate("e=>e.scrollIntoView({block:'start',behavior:'instant'})")
             page.wait_for_timeout(350)
-            page.wait_for_function("()=>Number(getComputedStyle(document.querySelector('.ac-hero .r8-scene')).opacity)>.9", timeout=5000)
-            restored = page.evaluate(CADENCE)
+            page.wait_for_function("()=>Number(getComputedStyle(document.querySelector('.ac-hero .r8-scene')).opacity)>.9&&getComputedStyle(document.querySelector('.ac-hero .r8-scene')).visibility==='visible'", timeout=5000)
+            restored = [page.evaluate(CADENCE) for _ in range(3)]
+            # Measure actual CSS animation timeline advancement, not just CSS declarations.
+            wing = page.locator("#r9-insect .r9-near")
+            wing_motion = wing.evaluate("""async e=>{const a=e.getAnimations().find(x=>x.playState==='running');if(!a)return {running:false};const before=a.currentTime;await new Promise(r=>setTimeout(r,300));return {running:a.playState==='running',advancedMs:a.currentTime-before}}""")
+            assert wing_motion["running"] and wing_motion["advancedMs"] > 0, wing_motion
             page.emulate_media(reduced_motion="reduce")
             page.wait_for_function("()=>document.documentElement.dataset.aesoapPageActive==='false'")
             reduced = page.locator(".ac-hero .r8-scene").evaluate("e=>getComputedStyle(e).display")
             assert reduced == "none", reduced
             assert not errors, errors
-            report["viewports"].append({"viewport":[w,h],"hero_pixel_density":pixels,"idle_raf":idle,"after_scroll_raf":restored,"active_scroll_samples":active,"reduced_motion":reduced,"errors":errors})
+            report["viewports"].append({"viewport":[w,h],"hero_pixel_density":pixels,"idle_raf":idle,"after_scroll_raf":restored,"wing_timeline":wing_motion,"active_scroll_samples":active,"reduced_motion":reduced,"errors":errors})
             (out/"report.json").write_text(json.dumps(report, indent=2)+"\n", encoding="utf-8")
             page.close()
         browser.close()
