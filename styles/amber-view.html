@@ -1,0 +1,71 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Aesoap — Material study</title>
+<style>
+body{margin:0;background:#eee7d8;color:#34291d}main{min-height:100svh;display:grid;grid-template-columns:1fr 1fr;align-items:center}
+article{padding:8vw}small,button,a{font:12px Arial;letter-spacing:.12em}h1{font:normal clamp(44px,6vw,105px)/1 Georgia;margin:32px 0}p{line-height:1.6}button{background:none;color:inherit;border:1px solid #897961;padding:14px;margin:4px;cursor:pointer}button[aria-pressed=true]{background:#373c27;color:white}a{display:block;margin-top:32px;color:inherit}
+section{height:100svh;background:radial-gradient(ellipse at 35% 40%,#ffdf9c,#987046 58%,#40301e);display:grid;place-items:center;perspective:1300px;overflow:hidden;touch-action:pan-y;cursor:grab;position:relative}
+section:after{content:"←   DRAG TO ROTATE   →";position:absolute;bottom:5%;font:11px Arial;letter-spacing:3px;color:white}
+#model{width:auto;height:auto;max-width:100%;max-height:100%}canvas{position:absolute;backface-visibility:hidden;transform-origin:0 0}
+section:before{content:"";position:absolute;top:82%;width:65%;height:6%;background:radial-gradient(ellipse,#231204cf,transparent 70%);filter:blur(6px)}
+@media(max-width:760px){main{grid-template-columns:1fr}section{grid-row:1;height:56svh}article{padding:24px}h1{margin:15px 0}}
+</style>
+<main><article><small>AESOAP   /   OBJECT STUDY   01</small><h1>Amber<br>Hand Wash</h1><p>500 mL · Concept model</p><p>Turn the bottle. Explore the surface in three lights.</p><div><button aria-pressed=true>Amber</button><button>Daylight</button><button>Dusk</button></div><button id="reset">Reset view</button><a href="https://bhu103-data.github.io/Aesoap-group/">Visit Aesoap ↗</a></article>
+<section tabindex="0" aria-label="Interactive bottle. Use left and right arrows to turn."><canvas id="model" width="780" height="1300" aria-hidden="true"></canvas></section></main>
+<script>
+if(self!==top)document.querySelector('a').remove();const stage=document.querySelector('section'),obj=document.querySelector('#model'),tau=2*Math.PI;
+let angle=0,light=-.85;
+const label=document.createElement('canvas');label.width=800;label.height=640;
+let g=label.getContext('2d');g.fillStyle='#efdfc5';g.fillRect(0,0,800,640);g.fillStyle='#32241b';
+for(const [t,y,f] of [['AESOAP',138,90],['HAND WASH',324,70],['CLEANSE    ·    CARE    ·    SOFTEN',410,28],['500 mL     16.9 fl oz',555,36]]){g.font=f+'px Georgia';g.fillText(t,60,y)}
+g.fillRect(60,459,680,3);
+
+const ctx=obj.getContext('2d');
+let pending=0;
+function paint(){if(!pending)pending=requestAnimationFrame(render)}
+function render(){
+ pending=0;
+ const c=ctx;
+ c.setTransform(2,0,0,2,390,650);c.clearRect(-195,-325,390,650);
+ function fill(x,y,w,h,colors){
+  const grad=c.createLinearGradient(x,0,x+w,0);
+  colors.forEach((v,i)=>grad.addColorStop(i/(colors.length-1),v));
+  c.fillStyle=grad;c.fillRect(x,y,w,h)
+ }
+ const black=['#100d0b','#36312c','#141210','#080807','#2e2721','#100e0b'];
+ const tip=Math.cos(angle)*-119,depth=Math.sin(angle);
+ function nozzle(){
+  c.lineCap='round';c.lineWidth=14+3*depth;c.strokeStyle='#161310';
+  c.beginPath();c.moveTo(0,-224);c.quadraticCurveTo(tip*.75,-228,tip,-211+5*depth);c.stroke();
+  c.lineWidth=2;c.strokeStyle='#55493f';c.stroke()
+ }
+ if(depth<0)nozzle();
+ fill(-23,-218,46,34,black);fill(-43,-188,86,48,black);fill(-31,-232,62,16,black);
+ if(depth>=0)nozzle();
+ c.save();c.beginPath();c.moveTo(-40,-141);c.bezierCurveTo(-82,-133,-112,-129,-112,-80);
+ c.lineTo(-112,185);c.quadraticCurveTo(-112,207,-94,207);c.lineTo(94,207);
+ c.quadraticCurveTo(112,207,112,185);c.lineTo(112,-80);c.bezierCurveTo(112,-129,82,-133,40,-141);c.closePath();c.clip();
+ fill(-112,-141,224,350,['#1d0b02','#763207','#c1560b','#883508','#421600','#200c03']);
+ const shade=c.createLinearGradient(0,-141,0,207);
+ for(const [p,v] of [[0,'#180900ed'],[.08,'#270b0066'],[.19,'#fff1b411'],[.9,'#32140044'],[1,'#180900fa']])shade.addColorStop(p,v);
+ c.fillStyle=shade;c.fillRect(-112,-141,224,350);
+ // Project a rotating paper texture onto the front half of a cylinder.
+ const span=20*tau/64;
+ for(let i=0;i<448;i++){
+  const x=i/2-112,u=(Math.asin((x+.25)/112)-angle)/tau;
+  const a=(u-Math.round(u))*tau;
+  if(Math.abs(a)<span/2)c.drawImage(label,Math.min(798,(a/span+.5)*800),0,2,640,x,-51,.7,148)
+ }
+ const shine=c.createLinearGradient(-112,0,112,0);
+ for(let i=0;i<=100;i++){
+  const a=Math.asin(i/50-1),v=Math.max(0,Math.cos(a-light));
+  shine.addColorStop(i/100,'rgba(27,12,0,'+(.55*(1-v))+')')
+ }
+ c.fillStyle=shine;c.fillRect(-112,-141,224,350);
+ const x=112*Math.sin(light*.73);
+ fill(x-14,-135,28,338,['#ffffff00','#fff4ca26','#fffde866','#ffffff12','#ffffff00']);
+ c.restore()
+}
+let start;stage.onpointerdown=e=>{stage.setPointerCapture(e.pointerId);start=e.clientX-angle*80};stage.onpointermove=e=>{if(stage.hasPointerCapture(e.pointerId)){angle=(e.clientX-start)/80;paint()}};
+stage.onkeydown=e=>{if(['ArrowRight','ArrowLeft'].includes(e.key)){e.preventDefault();angle+=e.key==='ArrowRight'?.2:-.2;paint()}};
+const lights=document.querySelectorAll('article div button');lights.forEach((b,i)=>b.onclick=()=>{lights.forEach(t=>t.setAttribute('aria-pressed',t===b));light=[-.85,.5,1.3][i];stage.style.background=['','radial-gradient(ellipse at 70% 35%,#fffbe9,#8e907a)','radial-gradient(ellipse at 80% 40%,#cb8452,#2e221f 75%)'][i];paint()});
+document.querySelector('#reset').onclick=()=>{angle=0;lights[0].click()};onresize=paint;paint();
+</script>

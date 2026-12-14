@@ -3528,3 +3528,7 @@ compile(q,str(qa),'exec')
 qa.write_text(q,encoding='utf-8')
 
 
+
+# Keep secondary images and the optional bottle study off the critical path.
+import runpy
+runpy.run_path('scripts/defer-secondary.py', run_name='__main__')
