@@ -3535,7 +3535,8 @@ qa.write_text(q,encoding='utf-8')
 assert sha(p)==m['index_sha256']
 assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
 m.update(mac_motion_candidate='r60-observer-driven-reading-lifecycle')
-r.write_text(json.dumps(m,indent=2)+'\\n')
+r.write_text(json.dumps(m,indent=2)+'\n',encoding='utf-8')
+assert json.loads(r.read_text(encoding='utf-8'))==m, 'Candidate release manifest must round-trip'
 
 # Keep secondary images and the optional bottle study off the critical path.
 import runpy
