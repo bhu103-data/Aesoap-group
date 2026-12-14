@@ -3534,7 +3534,30 @@ qa.write_text(q,encoding='utf-8')
 # precise state after the existing 180ms scroll budget. No media is changed.
 assert sha(p)==m['index_sha256']
 assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
-m.update(mac_motion_candidate='r60-observer-driven-reading-lifecycle')
+# R60.2: macOS WebKit Retina first traversal measured home p95 112 ms.
+# Avoid painting the entire decorative SVG compositing surface during scroll.
+# Keep its animation objects, original plate, controls and media intact.
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1 and 'id="r60-retina-scroll-composite"' not in s
+retina_composite="""<style id="r60-retina-scroll-composite">
+@media(min-width:1050px){
+html[data-aesoap-scrolling=true] #web-story #art-catalogue .ac-hero .r8-scene{opacity:0!important;pointer-events:none!important}
+}
+</style>"""
+p.write_text(s.replace('</body>',retina_composite+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+q=qa.read_text(encoding='utf-8')
+old="plateVisible:getComputedStyle(document.querySelector('.r7-frame .ac-concept-scene')).visibility,photo:"
+new="plateVisible:getComputedStyle(document.querySelector('.r7-frame .ac-concept-scene')).visibility,overlayOpacity:getComputedStyle(document.querySelector('#art-catalogue .r8-scene')).opacity,photo:"
+assert q.count(old)==1
+q=q.replace(old,new)
+old="     assert len(state['patches'])>=2 and all(x=='hidden' for x in state['patches']) and state['plateVisible']=='visible',state"
+new=old+"\n     assert state['overlayOpacity']=='0',state\n     assert page.locator('#art-catalogue .r8-scene').evaluate('e=>Number(getComputedStyle(e).opacity)')>.9"
+assert q.count(old)==1
+q=q.replace(old,new)
+compile(q,str(qa),'exec')
+qa.write_text(q,encoding='utf-8')
+m.update(index_sha256=sha(p),mac_motion_candidate='r60-observer-driven-reading-lifecycle',mac_retina_composite_revision='r60.2-decorative-svg-scroll-suspension')
 r.write_text(json.dumps(m,indent=2)+'\n',encoding='utf-8')
 assert json.loads(r.read_text(encoding='utf-8'))==m, 'Candidate release manifest must round-trip'
 
