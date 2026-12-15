@@ -19,6 +19,12 @@ for(const [t,y,f] of [['AESOAP',138,90],['HAND WASH',324,70],['CLEANSE    ·    
 g.fillRect(60,459,680,3);
 
 const ctx=obj.getContext('2d');
+// Fixed geometry and transform: reuse material gradients and projection angles.
+// The only light values are the three existing presets.
+const materialGradients=new Map(),shineGradients=new Map();
+const labelColumns=Array.from({length:448},(_,i)=>Math.asin((i/2-112+.25)/112));
+const shineAngles=Array.from({length:101},(_,i)=>Math.asin(i/50-1));
+let shadeGradient;
 let pending=0;
 function paint(){if(!pending)pending=requestAnimationFrame(render)}
 function render(){
@@ -26,8 +32,13 @@ function render(){
  const c=ctx;
  c.setTransform(2,0,0,2,390,650);c.clearRect(-195,-325,390,650);
  function fill(x,y,w,h,colors){
-  const grad=c.createLinearGradient(x,0,x+w,0);
-  colors.forEach((v,i)=>grad.addColorStop(i/(colors.length-1),v));
+  const key=x+'|'+w+'|'+colors.join(',');
+  let grad=materialGradients.get(key);
+  if(!grad){
+   grad=c.createLinearGradient(x,0,x+w,0);
+   colors.forEach((v,i)=>grad.addColorStop(i/(colors.length-1),v));
+   materialGradients.set(key,grad);
+  }
   c.fillStyle=grad;c.fillRect(x,y,w,h)
  }
  const black=['#100d0b','#36312c','#141210','#080807','#2e2721','#100e0b'];
@@ -44,20 +55,26 @@ function render(){
  c.lineTo(-112,185);c.quadraticCurveTo(-112,207,-94,207);c.lineTo(94,207);
  c.quadraticCurveTo(112,207,112,185);c.lineTo(112,-80);c.bezierCurveTo(112,-129,82,-133,40,-141);c.closePath();c.clip();
  fill(-112,-141,224,350,['#1d0b02','#763207','#c1560b','#883508','#421600','#200c03']);
- const shade=c.createLinearGradient(0,-141,0,207);
- for(const [p,v] of [[0,'#180900ed'],[.08,'#270b0066'],[.19,'#fff1b411'],[.9,'#32140044'],[1,'#180900fa']])shade.addColorStop(p,v);
- c.fillStyle=shade;c.fillRect(-112,-141,224,350);
+ if(!shadeGradient){
+  shadeGradient=c.createLinearGradient(0,-141,0,207);
+  for(const [p,v] of [[0,'#180900ed'],[.08,'#270b0066'],[.19,'#fff1b411'],[.9,'#32140044'],[1,'#180900fa']])shadeGradient.addColorStop(p,v);
+ }
+ c.fillStyle=shadeGradient;c.fillRect(-112,-141,224,350);
  // Project a rotating paper texture onto the front half of a cylinder.
  const span=20*tau/64;
  for(let i=0;i<448;i++){
-  const x=i/2-112,u=(Math.asin((x+.25)/112)-angle)/tau;
+  const x=i/2-112,u=(labelColumns[i]-angle)/tau;
   const a=(u-Math.round(u))*tau;
   if(Math.abs(a)<span/2)c.drawImage(label,Math.min(798,(a/span+.5)*800),0,2,640,x,-51,.7,148)
  }
- const shine=c.createLinearGradient(-112,0,112,0);
- for(let i=0;i<=100;i++){
-  const a=Math.asin(i/50-1),v=Math.max(0,Math.cos(a-light));
-  shine.addColorStop(i/100,'rgba(27,12,0,'+(.55*(1-v))+')')
+ let shine=shineGradients.get(light);
+ if(!shine){
+  shine=c.createLinearGradient(-112,0,112,0);
+  for(let i=0;i<=100;i++){
+   const v=Math.max(0,Math.cos(shineAngles[i]-light));
+   shine.addColorStop(i/100,'rgba(27,12,0,'+(.55*(1-v))+')')
+  }
+  shineGradients.set(light,shine);
  }
  c.fillStyle=shine;c.fillRect(-112,-141,224,350);
  const x=112*Math.sin(light*.73);
