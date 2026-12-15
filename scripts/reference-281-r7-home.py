@@ -3591,6 +3591,10 @@ presentation_route=r"""<style id="beier-presentation-route-style">
 #web-story #intro #beier-presentation-route li{display:list-item;color:#292823!important;font:400 15px/1.55 Georgia,serif;margin:0 0 8px;overflow-wrap:anywhere}
 #web-story #intro #beier-presentation-route li a{display:inline-flex;align-items:center;min-height:44px;max-width:100%;color:#292823!important;text-decoration:underline;text-underline-offset:3px;white-space:normal}
 #web-story #intro #beier-presentation-route :is(summary,a):focus-visible{outline:2px solid #665947!important;outline-offset:3px}
+#web-story .beier-route-return{display:block;width:100%;max-width:100%;box-sizing:border-box;padding:12px 0;color:#292823!important;background:#faf9f6;font:600 14px/1.5 Arial,sans-serif;text-align:left}
+#web-story .beier-route-return a{display:inline-flex;align-items:center;min-height:44px;max-width:100%;color:#292823!important;text-decoration:underline;text-underline-offset:3px;white-space:normal}
+#web-story .beier-route-return a:focus-visible{outline:2px solid #665947!important;outline-offset:3px}
+#web-story #beier-presentation-route{scroll-margin-top:100px}
 </style>
 <script id="beier-presentation-route-js">
 (()=>{'use strict';
@@ -3598,11 +3602,32 @@ presentation_route=r"""<style id="beier-presentation-route-style">
   const host=document.querySelector('#intro .atelier-product .atelier-copy');
   if(!host||document.getElementById('beier-presentation-route'))return;
   const route=[['Why pay more for hand soap?',null,'Design, brand image and customer experience.'],['Play the short film','#parody','Use the existing video controls; then discuss branding.'],['Brand value and target customers','#value','Personal care, design, quality of life and creative marketing.'],['Compare hand wash prices','#compare','Compare prices for the same volume; price does not prove quality.'],['Business recommendation','#value','Product design, packaging and everyday customer experience.'],['Hand over to the next presenter','#wl-2','Continue to the brand introduction and Women’s Library section.']];
-  if(route.some(([,href])=>href&&!document.getElementById(href.slice(1))))return;
+  const visible=href=>{const e=document.getElementById(href.slice(1));return e&&e.getClientRects().length&&!e.closest('[hidden],[inert]')&&getComputedStyle(e).visibility==='visible'};
+  const fallback={'#value':['#ac-craft','#intro'],'#compare':['#ac-compare'],'#wl-2':['#wl-1']};
+  const resolve=href=>[href,...(fallback[href]||[])].find(visible);
   const details=document.createElement('details');details.id='beier-presentation-route';
   const title=document.createElement('summary');title.textContent='Business Proposal · presentation guide';details.append(title);
   const list=document.createElement('ol');
-  for(const [label,href,cue] of route){const item=document.createElement('li'),lead=document.createElement(href?'a':'strong');lead.textContent=label;if(href)lead.href=href;item.append(lead,document.createTextNode(' — '+cue));list.append(item)}
+  let backNav;
+  const clearReturn=()=>{if(backNav){backNav.remove();backNav=null}};
+  const showReturn=href=>{
+   clearReturn();
+   const target=document.getElementById(href.slice(1));if(!target||!visible(href))return;
+   const mount=target.querySelector('.atelier-product .atelier-copy,.ac-bandcopy,.vd-copy,.vd-market-copy,.visual-scene>div')||target;
+   backNav=document.createElement('div');backNav.className='beier-route-return';
+   const back=document.createElement('a');back.href='#beier-presentation-route';back.textContent='Return to presentation guide';
+   back.addEventListener('click',()=>{details.open=true;clearReturn();requestAnimationFrame(()=>title.focus({preventScroll:true}))});
+   backNav.append(back);mount.prepend(backNav);
+  };
+  for(const [label,href,cue] of route){
+   const item=document.createElement('li'),lead=document.createElement(href?'a':'strong');lead.textContent=label;
+   if(href){
+    lead.dataset.presentationTarget=href;
+    const initial=resolve(href);if(initial)lead.href=initial;else lead.setAttribute('aria-disabled','true');
+    lead.addEventListener('click',e=>{const dest=resolve(href);if(!dest){e.preventDefault();return}lead.href=dest;lead.removeAttribute('aria-disabled');if(dest!=='#wl-2'&&dest!=='#wl-1')showReturn(dest);else clearReturn()});
+   }
+   item.append(lead,document.createTextNode(' — '+cue));list.append(item);
+  }
   details.append(list);host.append(details);
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();
@@ -3613,7 +3638,7 @@ s=p.read_text(encoding='utf-8')
 assert s.count('</body>')==1 and 'id="beier-presentation-route-js"' not in s
 p.write_text(s.replace('</body>',presentation_route+'</body>'),encoding='utf-8')
 assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
-m.update(index_sha256=sha(p),speaker_route_revision='beier-business-proposal-script-aligned')
+m.update(index_sha256=sha(p),speaker_route_revision='beier-script-visible-targets-return-v2')
 r.write_text(json.dumps(m,indent=2)+'\n')
 q=qa.read_text(encoding='utf-8')
 anchor="   data['chapters']=chapters"
@@ -3624,8 +3649,13 @@ checks="""   guide=page.locator('#beier-presentation-route')
    guide.locator('summary').click()
    assert guide.evaluate("e=>e.open")
    assert guide.locator('li').count()==6
-   assert guide.locator('a').evaluate_all("links=>links.map(a=>a.getAttribute('href'))")==['#parody','#value','#compare','#value','#wl-2']
-   assert guide.locator('a').evaluate_all("links=>links.every(a=>!!document.querySelector(a.getAttribute('href')))")
+   assert guide.locator('a').evaluate_all("links=>links.map(a=>a.dataset.presentationTarget)")==['#parody','#value','#compare','#value','#wl-2']
+   assert guide.locator('a').evaluate_all("links=>links.every(a=>{const href=a.getAttribute('href'),e=href&&document.querySelector(href);return e&&e.getClientRects().length&&!e.closest('[hidden],[inert]')})")
+   guide.locator('a[data-presentation-target="#parody"]').click()
+   assert page.locator('#parody .beier-route-return a').count()==1
+   page.locator('#parody .beier-route-return a').click()
+   assert guide.evaluate("e=>e.open")
+   assert page.locator('.beier-route-return').count()==0
    assert guide.locator('summary').evaluate("e=>getComputedStyle(e).color")=='rgb(41, 40, 35)'
    guide.locator('summary').click()
    assert not guide.evaluate("e=>e.open")
