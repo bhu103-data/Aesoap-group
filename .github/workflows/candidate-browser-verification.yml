@@ -1,7 +1,7 @@
 name: Aesoap isolated candidate browser verification
 on:
   push:
-    branches: [candidate/minji-text-contrast-20261215]
+    branches: [candidate/opening-release-identity-20261215]
   workflow_dispatch:
 permissions:
   contents: read
@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   build:
-    if: github.ref == 'refs/heads/candidate/minji-text-contrast-20261215'
+    if: github.ref == 'refs/heads/candidate/opening-release-identity-20261215'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
