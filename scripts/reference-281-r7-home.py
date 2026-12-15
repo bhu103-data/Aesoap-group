@@ -1032,7 +1032,7 @@ const sync=()=>{const available=pageActive&&!document.hidden&&!mq.matches;docume
 const measure=()=>{const r=h.getBoundingClientRect();onScreen=r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth;sync()};
 if('IntersectionObserver'in window)new IntersectionObserver(entries=>{onScreen=entries[0].isIntersecting;sync()},{threshold:0}).observe(h);
 else{window.addEventListener('scroll',measure,{passive:true});window.addEventListener('resize',measure,{passive:true})}
-document.addEventListener('visibilitychange',sync);window.addEventListener('pagehide',()=>{pageActive=false;sync()});window.addEventListener('pageshow',()=>{pageActive=true;measure()});mq.addEventListener?.('change',sync);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)sync();else measure()});window.addEventListener('pagehide',()=>{pageActive=false;sync()});window.addEventListener('pageshow',()=>{pageActive=true;measure()});if(mq.addEventListener)mq.addEventListener('change',sync);else mq.addListener(sync);
 const technical=/^(?:animated background|background animation|animation background|pause animation|resume animation|pause motion|resume motion|live background|animation preview|motion preview)$/i;
 for(const e of h.querySelectorAll('button,small,span,p,figcaption')){if(e.children.length===0&&technical.test(e.textContent.trim()))e.remove()}
 h.querySelectorAll('.r8-motion-toggle,[data-animation-control]').forEach(e=>e.remove());measure();
@@ -2392,11 +2392,13 @@ reference_motion=r"""<style id="r38-reference-hand-motion">
 @keyframes r38-pose4{0%,26.666667%,100%{opacity:0}23%{opacity:1}}
 @media(prefers-reduced-motion:reduce){#web-story .r22-page[data-r38-source=reference],#web-story .r38-pose{animation:none!important;opacity:0!important}}
 </style><script id="r38-reference-hand-js">
-(()=>{'use strict';const ns='http://www.w3.org/2000/svg',mq=matchMedia('(prefers-reduced-motion: reduce)'),groups=new Set();let raf=0;
-function sync(){raf=0;for(const g of groups){const host=g.closest('.ac-hero,.r20-reading-study');if(!host)continue;const r=host.getBoundingClientRect(),onscreen=r.width>0&&r.height>0&&r.bottom>0&&r.top<innerHeight&&r.left<innerWidth&&r.right>0;const active=onscreen&&!document.hidden&&!mq.matches&&document.documentElement.dataset.aesoapPageActive!=='false'&&(host.classList.contains('ac-hero')?host.dataset.r7Active==='true'&&host.dataset.r8Paused!=='true':host.classList.contains('r20-reading-active'));const previous=g.dataset.r38Playing;if(previous===String(active))continue;g.dataset.r38Playing=String(active);for(const a of g.getAnimations({subtree:true})){if(active){if(a.playState==='paused')a.play()}else a.pause()}}}
+(()=>{'use strict';const ns='http://www.w3.org/2000/svg',mq=matchMedia('(prefers-reduced-motion: reduce)'),groups=new Set();let raf=0,pageActive=true;
+function animations(g){if(typeof g.getAnimations!=='function')return [];return g.getAnimations({subtree:true})}
+function pauseAll(){if(raf)cancelAnimationFrame(raf);raf=0;for(const g of groups){g.dataset.r38Playing='false';for(const a of animations(g))if(a.playState!=='paused')a.pause()}}
+function sync(){raf=0;for(const g of groups){const host=g.closest('.ac-hero,.r20-reading-study');if(!host)continue;const r=host.getBoundingClientRect(),onscreen=r.width>0&&r.height>0&&r.bottom>0&&r.top<innerHeight&&r.left<innerWidth&&r.right>0;const active=pageActive&&onscreen&&!document.hidden&&!mq.matches&&document.documentElement.dataset.aesoapPageActive!=='false'&&document.documentElement.dataset.aesoapScrolling!=='true'&&(host.classList.contains('ac-hero')?host.dataset.r7Active==='true'&&host.dataset.r8Paused!=='true':host.classList.contains('r20-reading-active'));const previous=g.dataset.r38Playing;if(previous===String(active))continue;g.dataset.r38Playing=String(active);for(const a of animations(g)){if(active){if(a.playState==='paused')a.play()}else if(a.playState!=='paused')a.pause()}}}
 function wake(){if(!raf)raf=requestAnimationFrame(sync)}
 function init(){for(const group of document.querySelectorAll('.r22-page')){if(group.dataset.r38Source==='reference')continue;const layer=document.createElementNS(ns,'g');layer.setAttribute('transform','matrix(2.20935226 -0.00479371 0.00479371 2.20935226 613.45 554.35)');for(let i=1;i<=4;i++){const pose=document.createElementNS(ns,'image');pose.setAttribute('href','media/r38-reference-hand-'+i+'.png');pose.setAttribute('x','0');pose.setAttribute('y','0');pose.setAttribute('width','154');pose.setAttribute('height','104');pose.setAttribute('class','r38-pose');pose.setAttribute('data-pose',String(i));pose.setAttribute('aria-hidden','true');layer.append(pose)}group.replaceChildren(layer);group.dataset.r38Source='reference';groups.add(group);const host=group.closest('.ac-hero,.r20-reading-study');if(host){new MutationObserver(wake).observe(host,{attributes:true,attributeFilter:['class','data-r7-active','data-r8-paused']});if('IntersectionObserver'in window)new IntersectionObserver(wake,{threshold:[0,.02]}).observe(host)}}wake()}
-new MutationObserver(wake).observe(document.documentElement,{attributes:true,attributeFilter:['data-aesoap-page-active']});window.addEventListener('scroll',wake,{passive:true});window.addEventListener('resize',wake,{passive:true});document.addEventListener('visibilitychange',()=>{if(document.hidden){for(const g of groups){g.dataset.r38Playing='false';for(const a of g.getAnimations({subtree:true}))a.pause()}}else wake()});mq.addEventListener?.('change',wake);window.addEventListener('pageshow',wake);if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();window.addEventListener('load',init,{once:true});})();
+new MutationObserver(wake).observe(document.documentElement,{attributes:true,attributeFilter:['data-aesoap-page-active','data-aesoap-scrolling']});window.addEventListener('scroll',wake,{passive:true});window.addEventListener('aesoap-scroll-settled',wake);window.addEventListener('resize',wake,{passive:true});document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseAll();else wake()});const preference=()=>{if(mq.matches)pauseAll();else wake()};if(mq.addEventListener)mq.addEventListener('change',preference);else mq.addListener(preference);window.addEventListener('pagehide',()=>{pageActive=false;pauseAll()});window.addEventListener('pageshow',()=>{pageActive=true;wake()});if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();window.addEventListener('load',init,{once:true});})();
 </script>"""
 s=p.read_text(encoding='utf-8')
 assert s.count('</body>')==1
@@ -3235,7 +3237,7 @@ html[data-aesoap-scrolling=true] #web-story #intro .r47-photo-shadow>span,
 html[data-aesoap-scrolling=true] #web-story #site-opening .v150-stage *{animation-play-state:paused!important}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}}
 </style><script id="r41-scroll-idle-budget">
-(()=>{'use strict';const root=document.documentElement;let timer=0;function settle(){if(timer)clearTimeout(timer);timer=0;if(root.dataset.aesoapScrolling==='true'){delete root.dataset.aesoapScrolling;window.dispatchEvent(new Event('aesoap-scroll-settled'))}}function scrolling(){if(root.dataset.aesoapScrolling!=='true')root.dataset.aesoapScrolling='true';if(timer)clearTimeout(timer);timer=setTimeout(settle,180)}window.addEventListener('scroll',scrolling,{passive:true});window.addEventListener('pagehide',settle);window.addEventListener('pageshow',settle);})();
+(()=>{'use strict';const root=document.documentElement;let timer=0;function settle(){if(timer)clearTimeout(timer);timer=0;if(root.dataset.aesoapScrolling==='true'){delete root.dataset.aesoapScrolling;window.dispatchEvent(new Event('aesoap-scroll-settled'))}}function scrolling(){if(document.hidden)return;if(root.dataset.aesoapScrolling!=='true')root.dataset.aesoapScrolling='true';if(timer)clearTimeout(timer);timer=setTimeout(settle,180)}window.addEventListener('scroll',scrolling,{passive:true});document.addEventListener('visibilitychange',()=>{if(document.hidden)settle()});window.addEventListener('pagehide',settle);window.addEventListener('pageshow',settle);})();
 </script>"""
 assert s.count('</body>')==1
 p.write_text(s.replace('</body>',smooth_css+'</body>'),encoding='utf-8')
@@ -3660,6 +3662,30 @@ checks="""   guide=page.locator('#beier-presentation-route')
    guide.locator('summary').click()
    assert not guide.evaluate("e=>e.open")
    assert not page.evaluate('document.documentElement.scrollWidth>innerWidth+2')
+"""
+q=q.replace(anchor,checks+anchor)
+compile(q,str(qa),'exec')
+qa.write_text(q,encoding='utf-8')
+
+
+# Verify the hand timeline follows scroll and page lifecycle gates, not just CSS.
+assert sha(p)==m['index_sha256']
+m.update(home_motion_lifecycle_revision='scroll-visibility-bfcache-safari-v2')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks="""   home=page.locator('#art-catalogue .ac-hero')
+   home.evaluate("e=>e.scrollIntoView({block:'start',behavior:'instant'})")
+   page.wait_for_function("()=>document.querySelector('#art-catalogue .ac-hero .r22-page')?.dataset.r38Playing==='true'")
+   page.evaluate("()=>document.documentElement.dataset.aesoapScrolling='true'")
+   page.wait_for_function("()=>document.querySelector('#art-catalogue .ac-hero .r22-page')?.dataset.r38Playing==='false'")
+   page.evaluate("()=>{delete document.documentElement.dataset.aesoapScrolling;window.dispatchEvent(new Event('aesoap-scroll-settled'))}")
+   page.wait_for_function("()=>document.querySelector('#art-catalogue .ac-hero .r22-page')?.dataset.r38Playing==='true'")
+   page.evaluate("()=>window.dispatchEvent(new Event('pagehide'))")
+   assert home.locator('.r22-page').evaluate("e=>e.dataset.r38Playing")=='false'
+   page.evaluate("()=>window.dispatchEvent(new Event('pageshow'))")
+   page.wait_for_function("()=>document.querySelector('#art-catalogue .ac-hero .r22-page')?.dataset.r38Playing==='true'")
 """
 q=q.replace(anchor,checks+anchor)
 compile(q,str(qa),'exec')
