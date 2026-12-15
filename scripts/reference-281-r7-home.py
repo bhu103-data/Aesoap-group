@@ -3638,7 +3638,7 @@ assert sha(p)==m['index_sha256']
 presentation_route=r"""<style id="beier-presentation-route-style">
 #web-story #intro #beier-presentation-route{width:100%;min-width:0;max-width:100%;margin:20px 0 0;padding:0;border-block:1px solid #c8c1b5;background:#faf9f6;color:#292823}
 #web-story #intro #beier-presentation-route>summary{min-height:44px;display:list-item;padding:12px 0;box-sizing:border-box;cursor:pointer;font:600 14px/1.55 Arial,sans-serif;color:#292823!important;letter-spacing:.02em}
-#web-story #intro #beier-presentation-route ol{list-style:decimal;display:block;margin:0 0 14px;padding-inline-start:24px;text-align:left}
+#web-story #intro #beier-presentation-route ol{list-style:none;display:block;margin:0 0 14px;padding-inline-start:0;text-align:left}
 #web-story #intro #beier-presentation-route li{display:list-item;color:#292823!important;font:400 15px/1.55 Georgia,serif;margin:0 0 8px;overflow-wrap:anywhere}
 #web-story #intro #beier-presentation-route li a{display:inline-flex;align-items:center;min-height:44px;max-width:100%;color:#292823!important;text-decoration:underline;text-underline-offset:3px;white-space:normal}
 #web-story #intro #beier-presentation-route :is(summary,a):focus-visible{outline:2px solid #665947!important;outline-offset:3px}
@@ -3652,12 +3652,12 @@ presentation_route=r"""<style id="beier-presentation-route-style">
  function install(){
   const host=document.querySelector('#intro .atelier-product .atelier-copy');
   if(!host||document.getElementById('beier-presentation-route'))return;
-  const route=[['Why pay more for hand soap?',null,'Design, brand image and customer experience.'],['Play the short film','#parody','Use the existing video controls; then discuss branding.'],['Brand value and target customers','#value','Personal care, design, quality of life and creative marketing.'],['Compare hand wash prices','#compare','Compare prices for the same volume; price does not prove quality.'],['Business recommendation','#value','Product design, packaging and everyday customer experience.'],['Hand over to the next presenter','#wl-2','Continue to the brand introduction and Women’s Library section.']];
+  const route=[["01 A Library for Women (opening)","#ac-home","Good morning, everyone. Our project connects everyday care with women’s stories. I’ll begin with the business idea."],["02 Material in Details","#ac-craft","Notice the amber bottle, the simple label, and the packaging. Design is part of the customer experience."],["03 Five Hand Washes","#ac-compare","These five products have a similar purpose, but their prices are very different. We’ll compare the numbers shortly."],["04 A Library for Women (reading scene)","#ac-library","The reading space shows how a brand can connect everyday care with culture and community."],["05 Everyday Ritual","#ac-finale","This is the idea behind our proposal: making an ordinary routine feel more meaningful."],["06 The art of everyday ritual.","#site-opening","Now, let’s look at the business side of Aesoap."],["07 The art of the everyday.","#intro","Why are people willing to pay more for hand soap? It’s not just about the soap. It’s also about design, branding, and customer experience."],["08 Five hand washes. Very different prices.","#compare","In our example, Aesop costs $49 for 500 milliliters, or $9.80 per 100 milliliters — about 17 times Softsoap’s unit price. A higher price doesn’t necessarily mean better quality."],["09 The store is part of the product.","#retail","The store matters too. Its design and atmosphere can make shopping feel like an experience, not just a purchase."],["10 What makes soap feel premium?","#parody","To explain this idea, I made a short video. [Play the video — 48.55 seconds.] As we can see, branding affects how customers see value."],["11 Why pay more?","#value","My suggestion is to focus on product design, packaging, and customer experience. We need to give people a real reason to pay more."],["12 What do real buyers say?","#reviews","Customer feedback helps us understand what people value and what could be improved."],["13 Three audience hypotheses.","#audience","Our potential customers care about personal care, design, and quality of life. We can reach them through social media and creative marketing. We want to make handwashing a more enjoyable part of everyday life."],["14 Aesop. — handoff","#wl-2","That’s all for my part. Now, I’ll hand it over to Minji. Thank you."]];
   const visible=href=>{const e=document.getElementById(href.slice(1));return e&&e.getClientRects().length&&!e.closest('[hidden],[inert]')&&getComputedStyle(e).visibility==='visible'};
   const fallback={'#value':['#ac-craft','#intro'],'#compare':['#ac-compare'],'#wl-2':['#wl-1']};
   const resolve=href=>[href,...(fallback[href]||[])].find(visible);
   const details=document.createElement('details');details.id='beier-presentation-route';
-  const title=document.createElement('summary');title.textContent='Business Proposal · presentation guide';details.append(title);
+  const title=document.createElement('summary');title.textContent='Beier Hu · page-by-page presentation script';details.append(title);
   const list=document.createElement('ol');
   let backNav;
   const clearReturn=()=>{if(backNav){backNav.remove();backNav=null}};
@@ -3677,7 +3677,7 @@ presentation_route=r"""<style id="beier-presentation-route-style">
     const initial=resolve(href);if(initial)lead.href=initial;else lead.setAttribute('aria-disabled','true');
     lead.addEventListener('click',e=>{const dest=resolve(href);if(!dest){e.preventDefault();return}lead.href=dest;lead.removeAttribute('aria-disabled');if(dest!=='#wl-2'&&dest!=='#wl-1')showReturn(dest);else clearReturn()});
    }
-   item.append(lead,document.createTextNode(' — '+cue));list.append(item);
+   const script=document.createElement('p');script.textContent=cue;script.style.cssText='margin:0 0 12px;line-height:1.5';item.append(lead,script);list.append(item);
   }
   details.append(list);host.append(details);
  }
@@ -3689,7 +3689,7 @@ s=p.read_text(encoding='utf-8')
 assert s.count('</body>')==1 and 'id="beier-presentation-route-js"' not in s
 p.write_text(s.replace('</body>',presentation_route+'</body>'),encoding='utf-8')
 assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
-m.update(index_sha256=sha(p),speaker_route_revision='beier-script-visible-targets-return-v2')
+m.update(index_sha256=sha(p),speaker_route_revision='beier-fourteen-page-cues-v3')
 r.write_text(json.dumps(m,indent=2)+'\n')
 q=qa.read_text(encoding='utf-8')
 anchor="   data['chapters']=chapters"
@@ -3699,8 +3699,9 @@ checks="""   guide=page.locator('#beier-presentation-route')
    assert not guide.evaluate("e=>e.open")
    guide.locator('summary').click()
    assert guide.evaluate("e=>e.open")
-   assert guide.locator('li').count()==6
-   assert guide.locator('a').evaluate_all("links=>links.map(a=>a.dataset.presentationTarget)")==['#parody','#value','#compare','#value','#wl-2']
+   assert guide.locator('li').count()==14
+   assert guide.locator('li > p').count()==14
+   assert guide.locator('a').evaluate_all("links=>links.map(a=>a.dataset.presentationTarget)")==["#ac-home","#ac-craft","#ac-compare","#ac-library","#ac-finale","#site-opening","#intro","#compare","#retail","#parody","#value","#reviews","#audience","#wl-2"]
    assert guide.locator('a').evaluate_all("links=>links.every(a=>{const href=a.getAttribute('href'),e=href&&document.querySelector(href);return e&&e.getClientRects().length&&!e.closest('[hidden],[inert]')})")
    guide.locator('a[data-presentation-target="#parody"]').click()
    assert page.locator('#parody .beier-route-return a').count()==1
