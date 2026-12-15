@@ -2092,7 +2092,7 @@ html[data-aesoap-boot="failed"] body>*:not(#r32-retry){display:none!important}
 #r32-retry{display:grid;min-height:100svh;place-content:center;justify-items:center;text-align:center;padding:24px;box-sizing:border-box;font:18px/1.5 Georgia,serif;gap:18px}
 #r32-retry a{color:#f6e9d1;border:1px solid #958367;padding:12px 22px;text-decoration:none}
 </style><link rel="preload" as="image" href="media/home-reading-plate-r7.webp" fetchpriority="high"><script id="r32-first-paint-head">
-(()=>{'use strict';const root=document.documentElement;root.dataset.aesoapBoot='pending';const start=performance.now();window.__aesoapBoot={start,ready:null,reason:null};const preview=new Image();preview.fetchPriority='high';preview.src='media/home-reading-plate-r7.webp';const showPreview=()=>{if(root.dataset.aesoapBoot==='pending'&&preview.naturalWidth>=1600)root.dataset.aesoapPreview='ready'};if(preview.decode)preview.decode().then(showPreview,()=>{});else preview.addEventListener('load',showPreview,{once:true});const fail=reason=>{if(root.dataset.aesoapBoot!=='pending')return;root.dataset.aesoapBoot='failed';window.__aesoapBoot.reason=reason;if(!document.body)return;const fallback=document.createElement('section');fallback.id='r32-retry';fallback.setAttribute('role','status');const h=document.createElement('h1');h.textContent='Aesoap';const p=document.createElement('p');p.textContent='The latest experience could not load.';const a=document.createElement('a');a.href=location.href;a.textContent='Reload';fallback.append(h,p,a);document.body.append(fallback);};const timer=setTimeout(()=>fail('initialization timeout'),15000);function ready(){if(root.dataset.aesoapBoot!=='pending')return;const check=()=>{if(root.dataset.aesoapBoot!=='pending')return;const hero=document.querySelector('#art-catalogue .ac-hero'),photo=hero?.querySelector('.r7-frame .ac-concept-scene');const valid=!!(photo&&photo.naturalWidth>=1600&&hero.querySelector('.r8-scene')&&hero.querySelector('.r22-page')&&document.querySelector('.r20-reading-study .r22-page')&&document.querySelector('body > header .r22-global-tools')&&document.querySelectorAll('.r21-panel-gallery').length===3&&window.__aesoapDecorativeAudit?.remaining().length===0);if(!valid){setTimeout(check,50);return;}const reveal=()=>requestAnimationFrame(()=>{if(root.dataset.aesoapBoot!=='pending')return;clearTimeout(timer);window.__aesoapBoot.ready=performance.now();root.dataset.aesoapBoot='ready';});if(photo.decode)photo.decode().then(reveal,()=>setTimeout(check,100));else reveal();};check();}document.addEventListener('DOMContentLoaded',()=>queueMicrotask(ready),{once:true});})();
+(()=>{'use strict';const root=document.documentElement;root.dataset.aesoapBoot='pending';root.dataset.aesoapOpening='still';const start=performance.now();window.__aesoapBoot={start,ready:null,reason:null};const preview=new Image();preview.fetchPriority='high';preview.src='media/home-reading-plate-r7.webp';const showPreview=()=>{if(root.dataset.aesoapBoot==='pending'&&preview.naturalWidth>=1600)root.dataset.aesoapPreview='ready'};if(preview.decode)preview.decode().then(showPreview,()=>{});else preview.addEventListener('load',showPreview,{once:true});const fail=reason=>{if(root.dataset.aesoapBoot!=='pending')return;root.dataset.aesoapBoot='failed';window.__aesoapBoot.reason=reason;if(!document.body)return;const fallback=document.createElement('section');fallback.id='r32-retry';fallback.setAttribute('role','status');const h=document.createElement('h1');h.textContent='Aesoap';const p=document.createElement('p');p.textContent='The latest experience could not load.';const a=document.createElement('a');a.href=location.href;a.textContent='Reload';fallback.append(h,p,a);document.body.append(fallback);};const timer=setTimeout(()=>fail('initialization timeout'),15000);function ready(){if(root.dataset.aesoapBoot!=='pending')return;const check=()=>{if(root.dataset.aesoapBoot!=='pending')return;const hero=document.querySelector('#art-catalogue .ac-hero'),photo=hero?.querySelector('.r7-frame .ac-concept-scene');const valid=!!(photo&&photo.naturalWidth>=1600&&hero.querySelector('.r8-scene')&&hero.querySelector('.r22-page')&&document.querySelector('.r20-reading-study .r22-page')&&document.querySelector('body > header .r22-global-tools')&&document.querySelectorAll('.r21-panel-gallery').length===3&&window.__aesoapDecorativeAudit?.remaining().length===0);if(!valid){setTimeout(check,50);return;}const reveal=()=>requestAnimationFrame(()=>{if(root.dataset.aesoapBoot!=='pending')return;clearTimeout(timer);window.__aesoapBoot.ready=performance.now();root.dataset.aesoapBoot='ready';});if(photo.decode)photo.decode().then(reveal,()=>setTimeout(check,100));else reveal();};check();}document.addEventListener('DOMContentLoaded',()=>queueMicrotask(ready),{once:true});})();
 </script>"""
 s=p.read_text(encoding='utf-8')
 head=re.search(r'<head\b[^>]*>',s,re.I);assert head and s.count('id="r32-first-paint-head"')==0
@@ -2444,10 +2444,10 @@ function readPhase(g,list){const master=list.find(a=>a.animationName==='r38-refe
 function setPlaying(g,active){const list=animations(g);const phase=readPhase(g,list);phaseByGroup.set(g,phase);g.dataset.r38Playing=String(active);for(const a of list){if(a.playState!=='paused')a.pause();a.currentTime=phase;if(active)a.play()}}
 function pauseAll(){if(raf)cancelAnimationFrame(raf);raf=0;for(const g of groups)setPlaying(g,false)}
 function loadPoses(){if(!poseLoad)poseLoad=Promise.all(Array.from({length:4},(_,i)=>new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>{if(img.decode)img.decode().then(()=>resolve(img),reject);else resolve(img)};img.onerror=reject;img.src='media/r38-reference-hand-'+(i+1)+'.png'})));return poseLoad}
-function sync(){raf=0;for(const g of groups){const host=g.closest('.ac-hero,.r20-reading-study');if(!host)continue;const r=host.getBoundingClientRect(),onscreen=r.width>0&&r.height>0&&r.bottom>0&&r.top<innerHeight&&r.left<innerWidth&&r.right>0;const active=g.dataset.r38Ready==='true'&&pageActive&&onscreen&&!document.hidden&&!mq.matches&&document.documentElement.dataset.aesoapPageActive!=='false'&&document.documentElement.dataset.aesoapScrolling!=='true'&&(host.classList.contains('ac-hero')?host.dataset.r7Active==='true'&&host.dataset.r8Paused!=='true':host.classList.contains('r20-reading-active'));const previous=g.dataset.r38Playing;if(previous===String(active))continue;setPlaying(g,active)}}
+function sync(){raf=0;for(const g of groups){const host=g.closest('.ac-hero,.r20-reading-study');if(!host)continue;const r=host.getBoundingClientRect(),onscreen=r.width>0&&r.height>0&&r.bottom>0&&r.top<innerHeight&&r.left<innerWidth&&r.right>0;const active=g.dataset.r38Ready==='true'&&pageActive&&onscreen&&!document.hidden&&!mq.matches&&document.documentElement.dataset.aesoapPageActive!=='false'&&document.documentElement.dataset.aesoapScrolling!=='true'&&(host.classList.contains('ac-hero')?host.dataset.r7Active==='true'&&host.dataset.r8Paused!=='true'&&document.documentElement.dataset.aesoapOpening==='complete':host.classList.contains('r20-reading-active'));const previous=g.dataset.r38Playing;if(previous===String(active))continue;setPlaying(g,active)}}
 function wake(){if(!raf)raf=requestAnimationFrame(sync)}
 function init(){for(const group of document.querySelectorAll('.r22-page')){if(group.dataset.r38Source==='reference')continue;const layer=document.createElementNS(ns,'g');layer.setAttribute('transform','matrix(2.20935226 -0.00479371 0.00479371 2.20935226 613.45 554.35)');for(let i=1;i<=4;i++){const pose=document.createElementNS(ns,'image');pose.setAttribute('href','media/r38-reference-hand-'+i+'.png');pose.setAttribute('x','0');pose.setAttribute('y','0');pose.setAttribute('width','154');pose.setAttribute('height','104');pose.setAttribute('class','r38-pose');pose.setAttribute('data-pose',String(i));pose.setAttribute('aria-hidden','true');layer.append(pose)}group.replaceChildren(layer);group.dataset.r38Source='reference';groups.add(group);group.dataset.r38Ready='false';group.dataset.r38Playing='false';loadPoses().then(()=>{group.dataset.r38Ready='true';wake()},()=>{group.dataset.r38Ready='failed';wake()});const host=group.closest('.ac-hero,.r20-reading-study');if(host){new MutationObserver(wake).observe(host,{attributes:true,attributeFilter:['class','data-r7-active','data-r8-paused']});if('IntersectionObserver'in window)new IntersectionObserver(wake,{threshold:[0,.02]}).observe(host)}}wake()}
-new MutationObserver(wake).observe(document.documentElement,{attributes:true,attributeFilter:['data-aesoap-page-active','data-aesoap-scrolling']});window.addEventListener('scroll',wake,{passive:true});window.addEventListener('aesoap-scroll-settled',wake);window.addEventListener('resize',wake,{passive:true});document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseAll();else wake()});const preference=()=>{if(mq.matches)pauseAll();else wake()};if(mq.addEventListener)mq.addEventListener('change',preference);else mq.addListener(preference);window.addEventListener('pagehide',()=>{pageActive=false;pauseAll()});window.addEventListener('pageshow',()=>{pageActive=true;wake()});if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();window.addEventListener('load',init,{once:true});})();
+new MutationObserver(wake).observe(document.documentElement,{attributes:true,attributeFilter:['data-aesoap-page-active','data-aesoap-scrolling','data-aesoap-opening']});window.addEventListener('scroll',wake,{passive:true});window.addEventListener('aesoap-scroll-settled',wake);window.addEventListener('resize',wake,{passive:true});document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseAll();else wake()});const preference=()=>{if(mq.matches)pauseAll();else wake()};if(mq.addEventListener)mq.addEventListener('change',preference);else mq.addListener(preference);window.addEventListener('pagehide',()=>{pageActive=false;pauseAll()});window.addEventListener('pageshow',()=>{pageActive=true;wake()});if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();window.addEventListener('load',init,{once:true});})();
 </script>"""
 s=p.read_text(encoding='utf-8')
 assert s.count('</body>')==1
@@ -3772,6 +3772,71 @@ checks="""   for sel in ['#art-catalogue .ac-hero','.r20-reading-study']:
     phases=area.locator('.r22-page').evaluate("g=>g.getAnimations({subtree:true}).filter(a=>/^r38-(reference-cycle|pose[1-4])$/.test(a.animationName||'')).map(a=>Number(a.currentTime))")
     assert len(phases)==5 and max(phases)-min(phases)<=35,(sel,phases)
     print('R38 synchronized source-frame clocks:',w,sel,phases,flush=True)
+"""
+q=q.replace(anchor,checks+anchor)
+compile(q,str(qa),'exec')
+qa.write_text(q,encoding='utf-8')
+
+
+# Opening direction: show the stable photographic plate and readable text
+# before adding decorative motion. One entry only; never block navigation.
+assert sha(p)==m['index_sha256']
+opening=r"""<style id="aesoap-directed-opening">
+html[data-aesoap-opening=still] #web-story #art-catalogue .ac-hero :is(.r7-frame,.r7-frame *,.ac-photo-shadow),
+html[data-aesoap-opening=still] #web-story #art-catalogue .ac-hero .ac-photo-shadow::before,
+html[data-aesoap-opening=still] #web-story #art-catalogue .ac-hero .ac-photo-shadow::after,
+html[data-aesoap-opening=light] #web-story #art-catalogue .ac-hero #r9-insect,
+html[data-aesoap-opening=light] #web-story #art-catalogue .ac-hero #r9-insect *,
+html[data-aesoap-opening=light] #web-story #art-catalogue .ac-hero .r20-petal,
+html:is([data-aesoap-opening=still],[data-aesoap-opening=light],[data-aesoap-opening=flight]) #web-story #art-catalogue .ac-hero .r22-page,
+html:is([data-aesoap-opening=still],[data-aesoap-opening=light],[data-aesoap-opening=flight]) #web-story #art-catalogue .ac-hero .r22-page *{animation-play-state:paused!important}
+html:is([data-aesoap-opening=still],[data-aesoap-opening=light],[data-aesoap-opening=flight]) #web-story #art-catalogue .ac-hero .r22-page{opacity:0!important}
+</style><script id="aesoap-directed-opening-js">
+(()=>{'use strict';const root=document.documentElement,mq=matchMedia('(prefers-reduced-motion: reduce)'),timers=[];let started=false,finished=false;
+const record=window.__aesoapOpening={events:[]};
+const stage=name=>{if(root.dataset.aesoapOpening!==name){root.dataset.aesoapOpening=name;record.events.push({name,at:performance.now()})}};
+function finish(){if(finished)return;finished=true;timers.forEach(clearTimeout);timers.length=0;stage('complete');observer.disconnect()}
+function begin(){if(started||finished)return;if(root.dataset.aesoapBoot==='failed'){finish();return}if(root.dataset.aesoapBoot!=='ready')return;started=true;record.started=performance.now();
+const hero=document.querySelector('#art-catalogue .ac-hero'),r=hero?.getBoundingClientRect(),hash=location.hash;
+if(mq.matches||document.hidden||(hash&&hash!=='#ac-home'&&hash!=='#site-opening')||!r||r.bottom<=0||r.top>=innerHeight){finish();return}
+record.events.push({name:'still',at:record.started});
+timers.push(setTimeout(()=>stage('light'),400),setTimeout(()=>stage('flight'),1100),setTimeout(finish,2300))}
+const observer=new MutationObserver(begin);observer.observe(root,{attributes:true,attributeFilter:['data-aesoap-boot']});
+for(const event of ['pointerdown','wheel','touchstart','keydown','hashchange','pagehide'])window.addEventListener(event,finish,{passive:true,once:true});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)finish()});
+const preference=()=>{if(mq.matches)finish()};if(mq.addEventListener)mq.addEventListener('change',preference);else mq.addListener(preference);
+window.addEventListener('pageshow',e=>{if(e.persisted)finish()});begin();
+})();
+</script>"""
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1
+p.write_text(s.replace('</body>',opening+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),opening_direction_revision='stable-plate-light-flight-reading-once')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="  browser.close()"
+assert q.count(anchor)==1
+checks="""  # Cold entry must progress in order; deep links and reduced motion must skip.
+  for w,h in [(1440,900),(390,844)]:
+   opening_page=browser.new_page(viewport={'width':w,'height':h},reduced_motion='no-preference')
+   opening_page.goto(base+'?opening=1#ac-home',wait_until='domcontentloaded')
+   opening_page.wait_for_function("()=>document.documentElement.dataset.aesoapBoot==='ready'")
+   assert opening_page.locator('#ac-home h1').first.is_visible()
+   assert opening_page.locator('#ac-home .ac-cta').first.is_visible()
+   opening_page.wait_for_function("()=>document.documentElement.dataset.aesoapOpening==='complete'")
+   stages=opening_page.evaluate("()=>window.__aesoapOpening.events")
+   assert [e['name'] for e in stages]==['still','light','flight','complete'],(w,stages)
+   elapsed=[e['at']-stages[0]['at'] for e in stages]
+   assert elapsed[1]>=350 and elapsed[2]>=1050 and elapsed[3]>=2250,(w,elapsed)
+   opening_page.screenshot(path=f'qa-r6-{w}-directed-opening.png')
+   opening_page.close()
+  for motion,hash in [('reduce','#ac-home'),('no-preference','#parody')]:
+   skip=browser.new_page(viewport={'width':390,'height':844},reduced_motion=motion)
+   skip.goto(base+'?opening-skip=1'+hash,wait_until='domcontentloaded')
+   skip.wait_for_function("()=>document.documentElement.dataset.aesoapBoot==='ready'&&document.documentElement.dataset.aesoapOpening==='complete'")
+   assert not skip.evaluate("()=>window.__aesoapOpening.events.some(e=>e.name==='flight')")
+   skip.close()
 """
 q=q.replace(anchor,checks+anchor)
 compile(q,str(qa),'exec')
