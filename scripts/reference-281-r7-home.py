@@ -3537,25 +3537,42 @@ minji_contrast=r"""<style id="minji-text-contrast">
 #web-story #art-catalogue .ac-hero .ac-copy :is(h1,.ac-deck,.ac-kicker){color:#fffff0!important;opacity:1!important;text-shadow:0 1px 3px #17130d,0 2px 12px #17130dcc!important}
 @media(min-width:1050px){
 #web-story #site-opening .atelier-hero>.atelier-copy :is(.atelier-title,.atelier-words,.atelier-kicker,.atelier-credit){color:#fffff0!important;opacity:1!important;text-shadow:0 1px 3px #17130d,0 2px 12px #17130dcc!important}
+/* Localized matte behind the left-hand copy; keep the right-hand photo untouched. */
+#web-story #art-catalogue .ac-hero::before{background:linear-gradient(90deg,rgba(23,19,13,.72) 0%,rgba(23,19,13,.72) 34%,rgba(23,19,13,0) 52%),linear-gradient(0deg,#18150f45,transparent 15%)!important}
+}
+@media(max-width:1049px){
+#web-story #site-opening .atelier-hero>.atelier-copy :is(.atelier-title,.atelier-words,.atelier-kicker,.atelier-credit){color:#292823!important;opacity:1!important;text-shadow:none!important}
 }
 #web-story #wl-5.r25-library-panel #visual-wl-heading-5,
 #web-story #wl-5.r25-library-panel .visual-scene .visual-heading,
 #web-story #wl-5 #visual-wl-heading-5{color:#161616!important;opacity:1!important;text-shadow:none!important}
+#web-story #wl-5.r25-library-panel :is(.visual-eyebrow,.visual-kicker,.visual-keywords,.visual-v18-evidence,.visual-copy p,.r21-panel figcaption){color:#292823!important;opacity:1!important;text-shadow:none!important}
 </style>"""
 s=p.read_text(encoding='utf-8')
 assert s.count('</body>')==1 and 'id="minji-text-contrast"' not in s
 p.write_text(s.replace('</body>',minji_contrast+'</body>'),encoding='utf-8')
 assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
-m.update(index_sha256=sha(p),text_contrast_revision='minji-ivory-hero-dark-audience-heading')
+m.update(index_sha256=sha(p),text_contrast_revision='minji-ivory-hero-local-matte-dark-audience-v2')
 r.write_text(json.dumps(m,indent=2)+'\n')
 q=qa.read_text(encoding='utf-8')
 anchor="   data['chapters']=chapters"
 assert q.count(anchor)==1
 checks="""   hero_title=page.locator('#art-catalogue .ac-hero .ac-copy h1')
    assert hero_title.evaluate("e=>getComputedStyle(e).color")=='rgb(255, 255, 240)'
+   for part in page.locator('#art-catalogue .ac-hero .ac-copy :is(.ac-deck,.ac-kicker)').all():
+    if part.is_visible(): assert part.evaluate("e=>getComputedStyle(e).color")=='rgb(255, 255, 240)'
+   opening_copy=page.locator('#site-opening .atelier-hero>.atelier-copy')
+   if w<=1049 and opening_copy.is_visible():
+    for part in opening_copy.locator(':is(.atelier-title,.atelier-words,.atelier-kicker,.atelier-credit)').all():
+     if part.is_visible(): assert part.evaluate("e=>getComputedStyle(e).color")=='rgb(41, 40, 35)'
+   hero_title.evaluate("e=>e.scrollIntoView({block:'center',behavior:'instant'})")
+   page.screenshot(path=f'qa-r6-{w}-ivory-hero-contrast.png')
    audience_heading=page.locator('#wl-5 #visual-wl-heading-5')
    assert audience_heading.inner_text().strip()=='What audiences say.'
    assert audience_heading.evaluate("e=>getComputedStyle(e).color")=='rgb(22, 22, 22)'
+   assert page.locator('#wl-5').evaluate("e=>getComputedStyle(e).backgroundColor")=='rgb(250, 249, 246)'
+   for part in page.locator('#wl-5.r25-library-panel :is(.visual-eyebrow,.visual-kicker,.visual-keywords,.visual-v18-evidence,.visual-copy p,.r21-panel figcaption)').all():
+    if part.is_visible(): assert part.evaluate("e=>getComputedStyle(e).color")=='rgb(41, 40, 35)'
    audience_heading.evaluate("e=>e.scrollIntoView({block:'center',behavior:'instant'})")
    page.screenshot(path=f'qa-r6-{w}-audience-heading-contrast.png')
 """
