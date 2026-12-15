@@ -440,7 +440,7 @@ legacy="location.pathname+'?release=281-r1#ac-home'"
 # The first legacy script may use an escaped literal in the Python source,
 # but its emitted HTML contains this exact expression.
 assert s.count(legacy)==2, 'Expected exactly two legacy entry redirects'
-revision='281-r45-entry-candidate'
+revision='281-opening-motion-20261215-v2'
 replacement="(()=>{const u=new URL(location.href);u.searchParams.set('release','"+revision+"');u.hash='ac-home';return u.pathname+u.search+u.hash})()"
 s=s.replace(legacy,replacement)
 # Mark the assembled revision without adding another user-visible heading.
@@ -3837,6 +3837,28 @@ checks="""  # Cold entry must progress in order; deep links and reduced motion m
    skip.wait_for_function("()=>document.documentElement.dataset.aesoapBoot==='ready'&&document.documentElement.dataset.aesoapOpening==='complete'")
    assert not skip.evaluate("()=>window.__aesoapOpening.events.some(e=>e.name==='flight')")
    skip.close()
+"""
+q=q.replace(anchor,checks+anchor)
+compile(q,str(qa),'exec')
+qa.write_text(q,encoding='utf-8')
+
+
+# Keep the URL, document and release manifest identity aligned. The revision
+# string is a cache discriminator, not proof of deployment or device parity.
+assert sha(p)==m['index_sha256']
+assert m['entry_revision']==revision
+assert p.read_text(encoding='utf-8').count('<meta name="aesoap-home-revision" content="'+revision+'">')==1
+q=qa.read_text(encoding='utf-8')
+anchor="  browser.close()"
+assert q.count(anchor)==1
+checks="""  # Simulate an old Mac bookmark while preserving its destination and tracking.
+  stale=browser.new_page(viewport={'width':1280,'height':800},device_scale_factor=2)
+  stale.goto(base+'?release=281-r45-entry-candidate&utm_source=mac-bookmark#parody',wait_until='domcontentloaded')
+  stale.wait_for_function("()=>document.documentElement.dataset.aesoapBoot==='ready'")
+  identity=stale.evaluate("()=>({meta:document.querySelector('meta[name=aesoap-home-revision]').content,url:new URLSearchParams(location.search).get('release'),root:document.documentElement.dataset.aesoapRelease,tracking:new URLSearchParams(location.search).get('utm_source'),hash:location.hash})")
+  assert identity['meta']==identity['url']==identity['root']==json.loads(Path('site/release.json').read_text())['entry_revision'],identity
+  assert identity['tracking']=='mac-bookmark' and identity['hash']=='#parody',identity
+  stale.close()
 """
 q=q.replace(anchor,checks+anchor)
 compile(q,str(qa),'exec')
