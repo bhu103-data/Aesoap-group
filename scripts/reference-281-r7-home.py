@@ -530,20 +530,63 @@ assert (site/'media/v240-dapple-shadow.webp').is_file()
 living = r"""<style id="r11-living-scenes">
 #art-catalogue .r8-scene{--living-butterfly-scale:1.0}
 #art-catalogue .r8-scene #r9-insect{animation:r11-flight-path 18s linear infinite;filter:drop-shadow(0 1px 1.5px #37291745)}
-#art-catalogue .r8-scene #r9-insect .r9-wing{animation:r11-wingbeat .24s ease-in-out infinite alternate}
-#art-catalogue .r8-scene #r9-insect .r9-far{animation-delay:-.12s}
+#art-catalogue .r8-scene #r9-insect .r9-wing{animation:r11-wingbeat .16s linear infinite}
+#art-catalogue .r8-scene #r9-insect .r9-far{animation-delay:-.008s}
 #art-catalogue .r8-scene #r9-insect .r9-flight{animation:r11-flight-visible 18s linear infinite}
 #art-catalogue .r8-scene #r9-insect .r9-rest{animation:r11-rest-visible 18s linear infinite}
 @keyframes r11-flight-path{
-0%,100%{transform:translate(1500px,123px) rotate(-16deg) scale(var(--living-butterfly-scale));animation-timing-function:ease-in-out}
-10%{transform:translate(1410px,96px) rotate(-22deg) scale(var(--living-butterfly-scale));animation-timing-function:ease-out}
-20%{transform:translate(1335px,109px) rotate(-8deg) scale(var(--living-butterfly-scale));animation-timing-function:ease-in-out}
-30%{transform:translate(1392px,133px) rotate(14deg) scale(var(--living-butterfly-scale));animation-timing-function:ease-in-out}
-42%{transform:translate(1460px,135px) rotate(7deg) scale(var(--living-butterfly-scale));animation-timing-function:ease-out}
-50%,68%{transform:translate(1467px,169px) rotate(-12deg) scale(var(--living-butterfly-scale));animation-timing-function:ease-in}
-78%{transform:translate(1432px,110px) rotate(-20deg) scale(var(--living-butterfly-scale));animation-timing-function:ease-in-out}
-90%{transform:translate(1475px,105px) rotate(12deg) scale(var(--living-butterfly-scale))}}
-@keyframes r11-wingbeat{from{transform:scaleX(.46) rotate(-5deg)}to{transform:scaleX(1) rotate(5deg)}}
+0%{transform:translate(1500.00px,123.00px) rotate(-16.00deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+2%{transform:translate(1489.12px,119.84px) rotate(-18.93deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+4%{transform:translate(1471.56px,113.52px) rotate(-20.94deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+6%{transform:translate(1450.44px,106.08px) rotate(-22.10deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+8%{transform:translate(1428.88px,99.56px) rotate(-22.43deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+10%{transform:translate(1410.00px,96.00px) rotate(-22.00deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+12%{transform:translate(1391.93px,95.86px) rotate(-20.61deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+14%{transform:translate(1372.58px,97.79px) rotate(-18.22deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+16%{transform:translate(1354.78px,101.09px) rotate(-15.14deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+18%{transform:translate(1341.31px,105.06px) rotate(-11.63deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+20%{transform:translate(1335.00px,109.00px) rotate(-8.00deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+22%{transform:translate(1337.96px,113.49px) rotate(-3.63deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+24%{transform:translate(1348.31px,118.98px) rotate(1.68deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+26%{transform:translate(1362.89px,124.63px) rotate(7.00deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+28%{transform:translate(1378.51px,129.58px) rotate(11.42deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+30%{transform:translate(1392.00px,133.00px) rotate(14.00deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+32%{transform:translate(1403.89px,134.29px) rotate(14.79deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+34%{transform:translate(1416.40px,134.02px) rotate(14.55deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+36%{transform:translate(1428.90px,133.07px) rotate(13.47deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+38%{transform:translate(1440.75px,132.33px) rotate(11.73deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+40%{transform:translate(1451.33px,132.68px) rotate(9.51deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+42%{transform:translate(1460.00px,135.00px) rotate(7.00deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+44%{transform:translate(1465.31px,142.34px) rotate(2.57deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+46%{transform:translate(1467.25px,153.80px) rotate(-3.80deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+48%{transform:translate(1467.31px,164.36px) rotate(-9.52deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+50%{transform:translate(1467.00px,169.00px) rotate(-12.00deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+52%{transform:translate(1467.00px,169.00px) rotate(-12.00deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+54%{transform:translate(1467.00px,169.00px) rotate(-12.00deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+56%{transform:translate(1467.00px,169.00px) rotate(-12.00deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+58%{transform:translate(1467.00px,169.00px) rotate(-12.00deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+60%{transform:translate(1467.00px,169.00px) rotate(-12.00deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+62%{transform:translate(1467.00px,169.00px) rotate(-12.00deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+64%{transform:translate(1467.00px,169.00px) rotate(-12.00deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+66%{transform:translate(1467.00px,169.00px) rotate(-12.00deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+68%{transform:translate(1467.00px,169.00px) rotate(-12.00deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+70%{transform:translate(1463.24px,163.79px) rotate(-13.18deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+72%{transform:translate(1454.33px,151.02px) rotate(-15.86deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+74%{transform:translate(1443.80px,134.96px) rotate(-18.75deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+76%{transform:translate(1435.17px,119.86px) rotate(-20.56deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+78%{transform:translate(1432.00px,110.00px) rotate(-20.00deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+80%{transform:translate(1434.83px,105.43px) rotate(-16.16deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+82%{transform:translate(1441.05px,103.01px) rotate(-9.93deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+84%{transform:translate(1449.41px,102.25px) rotate(-2.64deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+86%{transform:translate(1458.68px,102.66px) rotate(4.35deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+88%{transform:translate(1467.62px,103.74px) rotate(9.68deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+90%{transform:translate(1475.00px,105.00px) rotate(12.00deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+92%{transform:translate(1482.60px,107.77px) rotate(9.86deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+94%{transform:translate(1491.37px,112.62px) rotate(4.04deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+96%{transform:translate(1498.85px,117.88px) rotate(-3.52deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+98%{transform:translate(1502.55px,121.89px) rotate(-10.85deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+100%{transform:translate(1500.00px,123.00px) rotate(-16.00deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}}
+@keyframes r11-wingbeat{0%,100%{transform:scaleX(1) rotate(4deg)}22%{transform:scaleX(.67) rotate(-1deg)}43%{transform:scaleX(.46) rotate(-5deg)}68%{transform:scaleX(.73) rotate(1deg)}88%{transform:scaleX(.96) rotate(4deg)}}
 @keyframes r11-flight-visible{0%,47%,71%,100%{opacity:1}50%,68%{opacity:0}}
 @keyframes r11-rest-visible{0%,47%,71%,100%{opacity:0}50%,68%{opacity:1}}
 #art-catalogue .r8-scene #daylight-beams{animation:r11-daylight 9s ease-in-out infinite alternate}
@@ -2381,6 +2424,7 @@ reference_motion=r"""<style id="r38-reference-hand-motion">
 #web-story .r22-page[data-r38-source=reference]{animation-name:r38-reference-cycle!important;animation-duration:6s!important;animation-timing-function:step-end!important;transform:none!important;transform-origin:0 0!important}
 @keyframes r38-reference-cycle{0%,26.666667%,100%{opacity:0}12%{opacity:1}}
 #web-story .r22-page[data-r38-source=reference]>g{animation-play-state:inherit}
+#web-story .r22-page[data-r38-source=reference]:not([data-r38-ready=true]){opacity:0!important;animation-play-state:paused!important}
 #web-story .r22-page .r38-pose{opacity:0;animation-duration:6s;animation-iteration-count:infinite;animation-timing-function:step-end;animation-play-state:inherit;pointer-events:none}
 #web-story .r38-pose[data-pose="1"]{animation-name:r38-pose1}
 #web-story .r38-pose[data-pose="2"]{animation-name:r38-pose2}
@@ -2395,9 +2439,9 @@ reference_motion=r"""<style id="r38-reference-hand-motion">
 (()=>{'use strict';const ns='http://www.w3.org/2000/svg',mq=matchMedia('(prefers-reduced-motion: reduce)'),groups=new Set();let raf=0,pageActive=true;
 function animations(g){if(typeof g.getAnimations!=='function')return [];return g.getAnimations({subtree:true})}
 function pauseAll(){if(raf)cancelAnimationFrame(raf);raf=0;for(const g of groups){g.dataset.r38Playing='false';for(const a of animations(g))if(a.playState!=='paused')a.pause()}}
-function sync(){raf=0;for(const g of groups){const host=g.closest('.ac-hero,.r20-reading-study');if(!host)continue;const r=host.getBoundingClientRect(),onscreen=r.width>0&&r.height>0&&r.bottom>0&&r.top<innerHeight&&r.left<innerWidth&&r.right>0;const active=pageActive&&onscreen&&!document.hidden&&!mq.matches&&document.documentElement.dataset.aesoapPageActive!=='false'&&document.documentElement.dataset.aesoapScrolling!=='true'&&(host.classList.contains('ac-hero')?host.dataset.r7Active==='true'&&host.dataset.r8Paused!=='true':host.classList.contains('r20-reading-active'));const previous=g.dataset.r38Playing;if(previous===String(active))continue;g.dataset.r38Playing=String(active);for(const a of animations(g)){if(active){if(a.playState==='paused')a.play()}else if(a.playState!=='paused')a.pause()}}}
+function sync(){raf=0;for(const g of groups){const host=g.closest('.ac-hero,.r20-reading-study');if(!host)continue;const r=host.getBoundingClientRect(),onscreen=r.width>0&&r.height>0&&r.bottom>0&&r.top<innerHeight&&r.left<innerWidth&&r.right>0;const active=g.dataset.r38Ready==='true'&&pageActive&&onscreen&&!document.hidden&&!mq.matches&&document.documentElement.dataset.aesoapPageActive!=='false'&&document.documentElement.dataset.aesoapScrolling!=='true'&&(host.classList.contains('ac-hero')?host.dataset.r7Active==='true'&&host.dataset.r8Paused!=='true':host.classList.contains('r20-reading-active'));const previous=g.dataset.r38Playing;if(previous===String(active))continue;g.dataset.r38Playing=String(active);for(const a of animations(g)){if(active){if(a.playState==='paused')a.play()}else if(a.playState!=='paused')a.pause()}}}
 function wake(){if(!raf)raf=requestAnimationFrame(sync)}
-function init(){for(const group of document.querySelectorAll('.r22-page')){if(group.dataset.r38Source==='reference')continue;const layer=document.createElementNS(ns,'g');layer.setAttribute('transform','matrix(2.20935226 -0.00479371 0.00479371 2.20935226 613.45 554.35)');for(let i=1;i<=4;i++){const pose=document.createElementNS(ns,'image');pose.setAttribute('href','media/r38-reference-hand-'+i+'.png');pose.setAttribute('x','0');pose.setAttribute('y','0');pose.setAttribute('width','154');pose.setAttribute('height','104');pose.setAttribute('class','r38-pose');pose.setAttribute('data-pose',String(i));pose.setAttribute('aria-hidden','true');layer.append(pose)}group.replaceChildren(layer);group.dataset.r38Source='reference';groups.add(group);const host=group.closest('.ac-hero,.r20-reading-study');if(host){new MutationObserver(wake).observe(host,{attributes:true,attributeFilter:['class','data-r7-active','data-r8-paused']});if('IntersectionObserver'in window)new IntersectionObserver(wake,{threshold:[0,.02]}).observe(host)}}wake()}
+function init(){for(const group of document.querySelectorAll('.r22-page')){if(group.dataset.r38Source==='reference')continue;const layer=document.createElementNS(ns,'g');layer.setAttribute('transform','matrix(2.20935226 -0.00479371 0.00479371 2.20935226 613.45 554.35)');for(let i=1;i<=4;i++){const pose=document.createElementNS(ns,'image');pose.setAttribute('href','media/r38-reference-hand-'+i+'.png');pose.setAttribute('x','0');pose.setAttribute('y','0');pose.setAttribute('width','154');pose.setAttribute('height','104');pose.setAttribute('class','r38-pose');pose.setAttribute('data-pose',String(i));pose.setAttribute('aria-hidden','true');layer.append(pose)}group.replaceChildren(layer);group.dataset.r38Source='reference';groups.add(group);group.dataset.r38Ready='false';const urls=Array.from(group.querySelectorAll('.r38-pose'),e=>e.getAttribute('href'));Promise.all(urls.map(url=>new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>{if(img.decode)img.decode().then(resolve,reject);else resolve()};img.onerror=reject;img.src=url}))).then(()=>{group.dataset.r38Ready='true';wake()},()=>{group.dataset.r38Ready='failed';wake()});const host=group.closest('.ac-hero,.r20-reading-study');if(host){new MutationObserver(wake).observe(host,{attributes:true,attributeFilter:['class','data-r7-active','data-r8-paused']});if('IntersectionObserver'in window)new IntersectionObserver(wake,{threshold:[0,.02]}).observe(host)}}wake()}
 new MutationObserver(wake).observe(document.documentElement,{attributes:true,attributeFilter:['data-aesoap-page-active','data-aesoap-scrolling']});window.addEventListener('scroll',wake,{passive:true});window.addEventListener('aesoap-scroll-settled',wake);window.addEventListener('resize',wake,{passive:true});document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseAll();else wake()});const preference=()=>{if(mq.matches)pauseAll();else wake()};if(mq.addEventListener)mq.addEventListener('change',preference);else mq.addListener(preference);window.addEventListener('pagehide',()=>{pageActive=false;pauseAll()});window.addEventListener('pageshow',()=>{pageActive=true;wake()});if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();window.addEventListener('load',init,{once:true});})();
 </script>"""
 s=p.read_text(encoding='utf-8')
@@ -3686,6 +3730,23 @@ checks="""   home=page.locator('#art-catalogue .ac-hero')
    assert home.locator('.r22-page').evaluate("e=>e.dataset.r38Playing")=='false'
    page.evaluate("()=>window.dispatchEvent(new Event('pageshow'))")
    page.wait_for_function("()=>document.querySelector('#art-catalogue .ac-hero .r22-page')?.dataset.r38Playing==='true'")
+"""
+q=q.replace(anchor,checks+anchor)
+compile(q,str(qa),'exec')
+qa.write_text(q,encoding='utf-8')
+
+
+# Motion-quality gate: keep existing original-frame, clearance and lifecycle
+# checks. Require decoded hand assets before playback; no invented FPS claim.
+assert sha(p)==m['index_sha256']
+m.update(butterfly_motion_revision='continuous-51-knot-flight-synchronized-wingbeat',reading_decode_revision='all-four-native-poses-before-playback')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks="""   page.wait_for_function("()=>Array.from(document.querySelectorAll('.r22-page[data-r38-source=reference]')).length>=2&&Array.from(document.querySelectorAll('.r22-page[data-r38-source=reference]')).every(e=>e.dataset.r38Ready==='true')")
+   assert page.locator('#r9-insect .r9-near').evaluate("e=>getComputedStyle(e).animationDuration")=='0.16s'
+   assert page.locator('#r9-insect .r9-far').evaluate("e=>getComputedStyle(e).animationDelay")=='-0.008s'
 """
 q=q.replace(anchor,checks+anchor)
 compile(q,str(qa),'exec')
