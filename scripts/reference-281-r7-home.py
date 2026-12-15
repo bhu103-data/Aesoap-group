@@ -3456,7 +3456,7 @@ checks="""   # Check actual computed colors and image fitting, not just CSS pres
    for part in detail.locator('.atelier-kicker,.atelier-credit,.atelier-link').all():
     if part.is_visible(): assert part.evaluate("e=>getComputedStyle(e).color")=='rgb(41, 40, 35)'
    images=page.evaluate("()=>Array.from(document.querySelectorAll('#intro .atelier-product .atelier-visual>img,section.r25-library-panel .atelier-visual img,section.r25-library-panel .visual-gallery img,section.r25-library-panel .atelier-tile-image img,#ac-craft .ac-gallery img,#ac-library .ac-editorial img')).filter(i=>i.getBoundingClientRect().width>0&&i.getBoundingClientRect().height>0&&getComputedStyle(i).visibility!=='hidden').map(i=>({src:i.getAttribute('src'),fit:getComputedStyle(i).objectFit}))")
-   assert len(images)>=10 and all(i['fit']=='contain' for i in images),images
+   assert len(images)>=10 and all(i['fit']==('scale-down' if i['src']=='media/v24-closing.jpg' else 'contain') for i in images),images
    data['editorial_image_fit']=images
    assert not page.evaluate('document.documentElement.scrollWidth>innerWidth+2')
    page.locator('#intro').evaluate("e=>e.scrollIntoView({block:'start',behavior:'instant'})")
@@ -3891,7 +3891,7 @@ checks="""   # Native image sampling: compare actual painted content, not the ca
     im=page.locator('#'+cid+' img[src$="'+filename+'"]:visible')
     assert im.count()==1,(w,cid,im.count())
     im.evaluate("async i=>{i.loading='eager';await i.decode();i.scrollIntoView({block:'center',behavior:'instant'})}")
-    native=im.evaluate("i=>{const s=getComputedStyle(i),n=x=>parseFloat(x)||0,bw=i.clientWidth-n(s.paddingLeft)-n(s.paddingRight),bh=i.clientHeight-n(s.paddingTop)-n(s.paddingBottom),k=Math.min(1,bw/i.naturalWidth,bh/i.naturalHeight);return {source:[i.naturalWidth,i.naturalHeight],painted:[i.naturalWidth*k,i.naturalHeight*k],scale:k,fit:s.objectFit,filter:s.filter,dpr:devicePixelRatio}}")
+    native=im.evaluate("i=>{const s=getComputedStyle(i),n=x=>parseFloat(x)||0,bw=i.clientWidth-n(s.paddingLeft)-n(s.paddingRight),bh=i.clientHeight-n(s.paddingTop)-n(s.paddingBottom),k=s.objectFit==='scale-down'?Math.min(1,bw/i.naturalWidth,bh/i.naturalHeight):Math.min(bw/i.naturalWidth,bh/i.naturalHeight);return {source:[i.naturalWidth,i.naturalHeight],painted:[i.naturalWidth*k,i.naturalHeight*k],scale:k,fit:s.objectFit,filter:s.filter,dpr:devicePixelRatio}}")
     assert native['source']==dims and native['fit']=='scale-down' and native['filter']=='none' and 0<native['scale']<=1,(w,cid,native)
     print('Native editorial clarity:',w,cid,native,flush=True)
     page.screenshot(path=f'qa-r6-{w}-{cid}-native-clarity.png')
