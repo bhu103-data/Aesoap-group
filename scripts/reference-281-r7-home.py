@@ -525,7 +525,7 @@ qa.write_text(q,encoding='utf-8')
 
 # Living botanical scene: correct actual on-screen insect size, animate
 # independent optical layers and add local foliage shadows to every chapter.
-assert m['entry_revision']=='281-r45-entry-candidate' and m['product_detail_revision']=='281-r12-candidate' and sha(p)==m['index_sha256']
+assert m['entry_revision']==revision and m['product_detail_revision']=='281-r12-candidate' and sha(p)==m['index_sha256']
 assert (site/'media/v240-dapple-shadow.webp').is_file()
 living = r"""<style id="r11-living-scenes">
 #art-catalogue .r8-scene{--living-butterfly-scale:1.0}
@@ -3860,6 +3860,41 @@ checks="""  # Simulate an old Mac bookmark while preserving its destination and 
   assert identity['meta']==identity['url']==identity['root']==json.loads(Path('site/release.json').read_text())['entry_revision'],identity
   assert identity['tracking']=='mac-bookmark' and identity['hash']=='#parody',identity
   stale.close()
+"""
+q=q.replace(anchor,checks+anchor)
+compile(q,str(qa),'exec')
+qa.write_text(q,encoding='utf-8')
+
+
+# Original editorial photography: use native-resolution content rather than
+# expanding the small source to fill the entire high-density display box.
+# Keep the image frame/layout and the approved original assets.
+assert sha(p)==m['index_sha256']
+clarity=r"""<style id="native-editorial-clarity">
+#web-story #wl-11.r25-library-panel .atelier-visual img[src$="v24-closing.jpg"],
+#web-story #retail img[src$="1f7b04b67fb21eb9dd12.jpg"],
+#web-story #reviews img[src$="68ef01fa788f808569ae.jpg"],
+#web-story #audience img[src$="d0a57f729c4f171d6e67.jpg"]{object-fit:scale-down!important;object-position:center!important;filter:none!important;image-rendering:auto!important}
+#web-story #wl-11.r25-library-panel .atelier-visual img[src$="v24-closing.jpg"]{transform:none!important;scale:none!important}
+</style>"""
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1
+p.write_text(s.replace('</body>',clarity+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),image_clarity_revision='native-editorial-scale-down',image_clarity_policy='original four photographs, no artificial sharpening or enlarged source file; preserve aspect and avoid CSS enlargement')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks="""   # Native image sampling: compare actual painted content, not the card box.
+   for cid,filename,dims in [('wl-11','v24-closing.jpg',[244,208]),('retail','1f7b04b67fb21eb9dd12.jpg',[604,265]),('reviews','68ef01fa788f808569ae.jpg',[496,428]),('audience','d0a57f729c4f171d6e67.jpg',[596,451])]:
+    im=page.locator('#'+cid+' img[src$="'+filename+'"]:visible')
+    assert im.count()==1,(w,cid,im.count())
+    im.evaluate("async i=>{i.loading='eager';await i.decode();i.scrollIntoView({block:'center',behavior:'instant'})}")
+    native=im.evaluate("i=>{const s=getComputedStyle(i),n=x=>parseFloat(x)||0,bw=i.clientWidth-n(s.paddingLeft)-n(s.paddingRight),bh=i.clientHeight-n(s.paddingTop)-n(s.paddingBottom),k=Math.min(1,bw/i.naturalWidth,bh/i.naturalHeight);return {source:[i.naturalWidth,i.naturalHeight],painted:[i.naturalWidth*k,i.naturalHeight*k],scale:k,fit:s.objectFit,filter:s.filter,dpr:devicePixelRatio}}")
+    assert native['source']==dims and native['fit']=='scale-down' and native['filter']=='none' and 0<native['scale']<=1,(w,cid,native)
+    print('Native editorial clarity:',w,cid,native,flush=True)
+    page.screenshot(path=f'qa-r6-{w}-{cid}-native-clarity.png')
 """
 q=q.replace(anchor,checks+anchor)
 compile(q,str(qa),'exec')
