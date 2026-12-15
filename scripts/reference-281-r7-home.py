@@ -3581,6 +3581,61 @@ compile(q,str(qa),'exec')
 qa.write_text(q,encoding='utf-8')
 
 
+# Beier's classroom route follows the spoken Business Proposal, without
+# changing the existing chapter order or inserting a second film player.
+assert sha(p)==m['index_sha256']
+presentation_route=r"""<style id="beier-presentation-route-style">
+#web-story #intro #beier-presentation-route{width:100%;min-width:0;max-width:100%;margin:20px 0 0;padding:0;border-block:1px solid #c8c1b5;background:#faf9f6;color:#292823}
+#web-story #intro #beier-presentation-route>summary{min-height:44px;display:list-item;padding:12px 0;box-sizing:border-box;cursor:pointer;font:600 14px/1.55 Arial,sans-serif;color:#292823!important;letter-spacing:.02em}
+#web-story #intro #beier-presentation-route ol{list-style:decimal;display:block;margin:0 0 14px;padding-inline-start:24px;text-align:left}
+#web-story #intro #beier-presentation-route li{display:list-item;color:#292823!important;font:400 15px/1.55 Georgia,serif;margin:0 0 8px;overflow-wrap:anywhere}
+#web-story #intro #beier-presentation-route li a{display:inline-flex;align-items:center;min-height:44px;max-width:100%;color:#292823!important;text-decoration:underline;text-underline-offset:3px;white-space:normal}
+#web-story #intro #beier-presentation-route :is(summary,a):focus-visible{outline:2px solid #665947!important;outline-offset:3px}
+</style>
+<script id="beier-presentation-route-js">
+(()=>{'use strict';
+ function install(){
+  const host=document.querySelector('#intro .atelier-product .atelier-copy');
+  if(!host||document.getElementById('beier-presentation-route'))return;
+  const route=[['Why pay more for hand soap?',null,'Design, brand image and customer experience.'],['Play the short film','#parody','Use the existing video controls; then discuss branding.'],['Brand value and target customers','#value','Personal care, design, quality of life and creative marketing.'],['Compare hand wash prices','#compare','Compare prices for the same volume; price does not prove quality.'],['Business recommendation','#value','Product design, packaging and everyday customer experience.'],['Hand over to the next presenter','#wl-2','Continue to the brand introduction and Women’s Library section.']];
+  if(route.some(([,href])=>href&&!document.getElementById(href.slice(1))))return;
+  const details=document.createElement('details');details.id='beier-presentation-route';
+  const title=document.createElement('summary');title.textContent='Business Proposal · presentation guide';details.append(title);
+  const list=document.createElement('ol');
+  for(const [label,href,cue] of route){const item=document.createElement('li'),lead=document.createElement(href?'a':'strong');lead.textContent=label;if(href)lead.href=href;item.append(lead,document.createTextNode(' — '+cue));list.append(item)}
+  details.append(list);host.append(details);
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();
+ window.addEventListener('load',install,{once:true});
+})();
+</script>"""
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1 and 'id="beier-presentation-route-js"' not in s
+p.write_text(s.replace('</body>',presentation_route+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),speaker_route_revision='beier-business-proposal-script-aligned')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks="""   guide=page.locator('#beier-presentation-route')
+   assert guide.count()==1
+   assert not guide.evaluate("e=>e.open")
+   guide.locator('summary').click()
+   assert guide.evaluate("e=>e.open")
+   assert guide.locator('li').count()==6
+   assert guide.locator('a').evaluate_all("links=>links.map(a=>a.getAttribute('href'))")==['#parody','#value','#compare','#value','#wl-2']
+   assert guide.locator('a').evaluate_all("links=>links.every(a=>!!document.querySelector(a.getAttribute('href')))")
+   assert guide.locator('summary').evaluate("e=>getComputedStyle(e).color")=='rgb(41, 40, 35)'
+   guide.locator('summary').click()
+   assert not guide.evaluate("e=>e.open")
+   assert not page.evaluate('document.documentElement.scrollWidth>innerWidth+2')
+"""
+q=q.replace(anchor,checks+anchor)
+compile(q,str(qa),'exec')
+qa.write_text(q,encoding='utf-8')
+
+
 # Keep secondary images and the optional bottle study off the critical path.
 import runpy
 runpy.run_path('scripts/defer-secondary.py', run_name='__main__')
