@@ -3529,6 +3529,41 @@ qa.write_text(q,encoding='utf-8')
 
 
 
+# Minji's contrast feedback: light ink only on the dark photographic hero;
+# retain dark ink on the separate warm-white mobile opening copy.
+assert sha(p)==m['index_sha256']
+minji_contrast=r"""<style id="minji-text-contrast">
+#web-story #art-catalogue #ac-home.ac-hero .ac-copy :is(h1,.ac-deck,.ac-kicker),
+#web-story #art-catalogue .ac-hero .ac-copy :is(h1,.ac-deck,.ac-kicker){color:#fffff0!important;opacity:1!important;text-shadow:0 1px 3px #17130d,0 2px 12px #17130dcc!important}
+@media(min-width:1050px){
+#web-story #site-opening .atelier-hero>.atelier-copy :is(.atelier-title,.atelier-words,.atelier-kicker,.atelier-credit){color:#fffff0!important;opacity:1!important;text-shadow:0 1px 3px #17130d,0 2px 12px #17130dcc!important}
+}
+#web-story #wl-5.r25-library-panel #visual-wl-heading-5,
+#web-story #wl-5.r25-library-panel .visual-scene .visual-heading,
+#web-story #wl-5 #visual-wl-heading-5{color:#161616!important;opacity:1!important;text-shadow:none!important}
+</style>"""
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1 and 'id="minji-text-contrast"' not in s
+p.write_text(s.replace('</body>',minji_contrast+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),text_contrast_revision='minji-ivory-hero-dark-audience-heading')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks="""   hero_title=page.locator('#art-catalogue .ac-hero .ac-copy h1')
+   assert hero_title.evaluate("e=>getComputedStyle(e).color")=='rgb(255, 255, 240)'
+   audience_heading=page.locator('#wl-5 #visual-wl-heading-5')
+   assert audience_heading.inner_text().strip()=='What audiences say.'
+   assert audience_heading.evaluate("e=>getComputedStyle(e).color")=='rgb(22, 22, 22)'
+   audience_heading.evaluate("e=>e.scrollIntoView({block:'center',behavior:'instant'})")
+   page.screenshot(path=f'qa-r6-{w}-audience-heading-contrast.png')
+"""
+q=q.replace(anchor,checks+anchor)
+compile(q,str(qa),'exec')
+qa.write_text(q,encoding='utf-8')
+
+
 # Keep secondary images and the optional bottle study off the critical path.
 import runpy
 runpy.run_path('scripts/defer-secondary.py', run_name='__main__')
