@@ -14,6 +14,8 @@ on:
       - 'scripts/reference-281-r5-film.py'
       - 'scripts/reference-281-r6.py'
       - 'styles/reference-281-r6-editorial.html'
+      - 'styles/editorial-atelier.html'
+      - 'scripts/editorial-atelier.py'
       - 'scripts/reference-281-r6-qa.py'
       - 'scripts/reference-281-r7-home.py'
       - 'prototypes/dynamic-homepage.html'
@@ -257,6 +259,11 @@ jobs:
         run: |
           if python3 -c "import json; assert json.load(open('site/release.json')).get('visual_revision') == '281-r6'"; then
             python3 scripts/reference-281-r7-home.py
+          fi
+      - name: Apply editorial typography and accessible chapter index
+        run: |
+          if python3 -c "import json; assert json.load(open('site/release.json')).get('visual_revision') == '281-r6'"; then
+            python3 scripts/editorial-atelier.py
           fi
       - name: Gate R6 on actual browser checks before publishing
         timeout-minutes: 20
