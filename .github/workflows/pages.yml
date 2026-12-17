@@ -15,6 +15,8 @@ on:
       - 'scripts/reference-281-r6.py'
       - 'styles/reference-281-r6-editorial.html'
       - 'styles/editorial-atelier.html'
+      - 'styles/editorial-sitewide.html'
+      - 'scripts/editorial-sitewide.py'
       - 'scripts/editorial-atelier.py'
       - 'scripts/reference-281-r6-qa.py'
       - 'scripts/reference-281-r7-home.py'
@@ -264,6 +266,7 @@ jobs:
         run: |
           if python3 -c "import json; assert json.load(open('site/release.json')).get('visual_revision') == '281-r6'"; then
             python3 scripts/editorial-atelier.py
+            python3 scripts/editorial-sitewide.py
           fi
       - name: Gate R6 on actual browser checks before publishing
         timeout-minutes: 20
