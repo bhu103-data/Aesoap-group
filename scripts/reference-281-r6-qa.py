@@ -67,9 +67,14 @@ try:
    page.screenshot(path=f'qa-r6-{w}-homepage-r7.png')
    data=page.evaluate("""()=>{const r=document.getElementById('art-catalogue'),i=r.querySelector('.ac-concept-scene');return {title:r.querySelector('#ac-library h2').textContent,products:r.querySelectorAll('.ac-exhibition .ac-product').length,duplicates:document.querySelectorAll('#compare .vd-products').length,canvas:r.querySelectorAll('.ac-relight-canvas').length,photo:i.naturalWidth>0&&getComputedStyle(i).visibility==='visible',overflow:document.documentElement.scrollWidth>innerWidth+2,broken:[...document.images].filter(i=>i.complete&&!i.naturalWidth&&i.src&&i.getBoundingClientRect().width>0).length,templates:document.querySelectorAll('template[id^=wl-original]').length}}""")
    assert data['title']=='A Library for Women' and data['products']==5 and data['duplicates']==0 and data['canvas']==0 and data['photo'] and not data['overflow'] and not data['broken'] and data['templates']==11,data
+   # Match displayed prices to products rather than the editorial order.
+   def price_table():
+    return dict(page.locator('#ac-compare .ac-product').evaluate_all(
+      "(cards)=>cards.map(card=>[card.querySelector('.ac-plinth strong').textContent.trim(),card.querySelector('.ac-price').textContent.trim()])"))
    page.locator('#ac-compare button[data-ac-mode=unit]').click()
-   assert page.locator('#ac-compare .ac-price').first.inner_text()=='$0.58'
+   assert price_table()=={"Aesop":"$9.80","Softsoap":"$0.58","Dial":"$0.77","Method":"$1.32","Mrs. Meyer's":"$1.43"},price_table()
    page.locator('#ac-compare button[data-ac-mode=shelf]').click()
+   assert price_table()=={"Aesop":"$49.00","Softsoap":"$1.29","Dial":"$2.49","Method":"$3.89","Mrs. Meyer's":"$5.29"},price_table()
    page.screenshot(path=f'qa-r6-{w}-before-film.png')
    # Inventory every rendered, named chapter at each viewport, not just the hero.
    chapters=page.evaluate("""()=>Array.from(document.querySelectorAll('main section[id], #web-story section[id], #art-catalogue section[id]')).filter(e=>e.getBoundingClientRect().height>0&&getComputedStyle(e).visibility!=='hidden'&&getComputedStyle(e).display!=='none').map(e=>({id:e.id,title:e.querySelector('h1,h2,h3')?.textContent?.trim()||'',width:Math.round(e.getBoundingClientRect().width),height:Math.round(e.getBoundingClientRect().height)}))""")
