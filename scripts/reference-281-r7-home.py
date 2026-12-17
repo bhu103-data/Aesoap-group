@@ -530,20 +530,63 @@ assert (site/'media/v240-dapple-shadow.webp').is_file()
 living = r"""<style id="r11-living-scenes">
 #art-catalogue .r8-scene{--living-butterfly-scale:1.0}
 #art-catalogue .r8-scene #r9-insect{animation:r11-flight-path 18s linear infinite;filter:drop-shadow(0 1px 1.5px #37291745)}
-#art-catalogue .r8-scene #r9-insect .r9-wing{animation:r11-wingbeat .24s ease-in-out infinite alternate}
-#art-catalogue .r8-scene #r9-insect .r9-far{animation-delay:-.12s}
+#art-catalogue .r8-scene #r9-insect .r9-wing{animation:r11-wingbeat .16s linear infinite}
+#art-catalogue .r8-scene #r9-insect .r9-far{animation-delay:-.008s}
 #art-catalogue .r8-scene #r9-insect .r9-flight{animation:r11-flight-visible 18s linear infinite}
 #art-catalogue .r8-scene #r9-insect .r9-rest{animation:r11-rest-visible 18s linear infinite}
 @keyframes r11-flight-path{
-0%,100%{transform:translate(1500px,123px) rotate(-16deg) scale(var(--living-butterfly-scale));animation-timing-function:ease-in-out}
-10%{transform:translate(1410px,96px) rotate(-22deg) scale(var(--living-butterfly-scale));animation-timing-function:ease-out}
-20%{transform:translate(1335px,109px) rotate(-8deg) scale(var(--living-butterfly-scale));animation-timing-function:ease-in-out}
-30%{transform:translate(1392px,133px) rotate(14deg) scale(var(--living-butterfly-scale));animation-timing-function:ease-in-out}
-42%{transform:translate(1460px,135px) rotate(7deg) scale(var(--living-butterfly-scale));animation-timing-function:ease-out}
-50%,68%{transform:translate(1467px,169px) rotate(-12deg) scale(var(--living-butterfly-scale));animation-timing-function:ease-in}
-78%{transform:translate(1432px,110px) rotate(-20deg) scale(var(--living-butterfly-scale));animation-timing-function:ease-in-out}
-90%{transform:translate(1475px,105px) rotate(12deg) scale(var(--living-butterfly-scale))}}
-@keyframes r11-wingbeat{from{transform:scaleX(.46) rotate(-5deg)}to{transform:scaleX(1) rotate(5deg)}}
+0%{transform:translate(1500.00px,123.00px) rotate(-16.00deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+2%{transform:translate(1489.12px,119.84px) rotate(-18.93deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+4%{transform:translate(1471.56px,113.52px) rotate(-20.94deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+6%{transform:translate(1450.44px,106.08px) rotate(-22.10deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+8%{transform:translate(1428.88px,99.56px) rotate(-22.43deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+10%{transform:translate(1410.00px,96.00px) rotate(-22.00deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+12%{transform:translate(1391.93px,95.86px) rotate(-20.61deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+14%{transform:translate(1372.58px,97.79px) rotate(-18.22deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+16%{transform:translate(1354.78px,101.09px) rotate(-15.14deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+18%{transform:translate(1341.31px,105.06px) rotate(-11.63deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+20%{transform:translate(1335.00px,109.00px) rotate(-8.00deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+22%{transform:translate(1337.96px,113.49px) rotate(-3.63deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+24%{transform:translate(1348.31px,118.98px) rotate(1.68deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+26%{transform:translate(1362.89px,124.63px) rotate(7.00deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+28%{transform:translate(1378.51px,129.58px) rotate(11.42deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+30%{transform:translate(1392.00px,133.00px) rotate(14.00deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+32%{transform:translate(1403.89px,134.29px) rotate(14.79deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+34%{transform:translate(1416.40px,134.02px) rotate(14.55deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+36%{transform:translate(1428.90px,133.07px) rotate(13.47deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+38%{transform:translate(1440.75px,132.33px) rotate(11.73deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+40%{transform:translate(1451.33px,132.68px) rotate(9.51deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+42%{transform:translate(1460.00px,135.00px) rotate(7.00deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+44%{transform:translate(1465.31px,142.34px) rotate(2.57deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+46%{transform:translate(1467.25px,153.80px) rotate(-3.80deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+48%{transform:translate(1467.31px,164.36px) rotate(-9.52deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+50%{transform:translate(1467.00px,169.00px) rotate(-12.00deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+52%{transform:translate(1467.00px,169.00px) rotate(-12.00deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+54%{transform:translate(1467.00px,169.00px) rotate(-12.00deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+56%{transform:translate(1467.00px,169.00px) rotate(-12.00deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+58%{transform:translate(1467.00px,169.00px) rotate(-12.00deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+60%{transform:translate(1467.00px,169.00px) rotate(-12.00deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+62%{transform:translate(1467.00px,169.00px) rotate(-12.00deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+64%{transform:translate(1467.00px,169.00px) rotate(-12.00deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+66%{transform:translate(1467.00px,169.00px) rotate(-12.00deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+68%{transform:translate(1467.00px,169.00px) rotate(-12.00deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+70%{transform:translate(1463.24px,163.79px) rotate(-13.18deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+72%{transform:translate(1454.33px,151.02px) rotate(-15.86deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+74%{transform:translate(1443.80px,134.96px) rotate(-18.75deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+76%{transform:translate(1435.17px,119.86px) rotate(-20.56deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+78%{transform:translate(1432.00px,110.00px) rotate(-20.00deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+80%{transform:translate(1434.83px,105.43px) rotate(-16.16deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+82%{transform:translate(1441.05px,103.01px) rotate(-9.93deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+84%{transform:translate(1449.41px,102.25px) rotate(-2.64deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+86%{transform:translate(1458.68px,102.66px) rotate(4.35deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+88%{transform:translate(1467.62px,103.74px) rotate(9.68deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+90%{transform:translate(1475.00px,105.00px) rotate(12.00deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+92%{transform:translate(1482.60px,107.77px) rotate(9.86deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+94%{transform:translate(1491.37px,112.62px) rotate(4.04deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+96%{transform:translate(1498.85px,117.88px) rotate(-3.52deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+98%{transform:translate(1502.55px,121.89px) rotate(-10.85deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}
+100%{transform:translate(1500.00px,123.00px) rotate(-16.00deg) scale(var(--living-butterfly-scale));animation-timing-function:linear}}
+@keyframes r11-wingbeat{0%,100%{transform:scaleX(1) rotate(4deg)}22%{transform:scaleX(.67) rotate(-1deg)}43%{transform:scaleX(.46) rotate(-5deg)}68%{transform:scaleX(.73) rotate(1deg)}88%{transform:scaleX(.96) rotate(4deg)}}
 @keyframes r11-flight-visible{0%,47%,71%,100%{opacity:1}50%,68%{opacity:0}}
 @keyframes r11-rest-visible{0%,47%,71%,100%{opacity:0}50%,68%{opacity:1}}
 #art-catalogue .r8-scene #daylight-beams{animation:r11-daylight 9s ease-in-out infinite alternate}
@@ -1032,7 +1075,7 @@ const sync=()=>{const available=pageActive&&!document.hidden&&!mq.matches;docume
 const measure=()=>{const r=h.getBoundingClientRect();onScreen=r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth;sync()};
 if('IntersectionObserver'in window)new IntersectionObserver(entries=>{onScreen=entries[0].isIntersecting;sync()},{threshold:0}).observe(h);
 else{window.addEventListener('scroll',measure,{passive:true});window.addEventListener('resize',measure,{passive:true})}
-document.addEventListener('visibilitychange',sync);window.addEventListener('pagehide',()=>{pageActive=false;sync()});window.addEventListener('pageshow',()=>{pageActive=true;measure()});mq.addEventListener?.('change',sync);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)sync();else measure()});window.addEventListener('pagehide',()=>{pageActive=false;sync()});window.addEventListener('pageshow',()=>{pageActive=true;measure()});if(mq.addEventListener)mq.addEventListener('change',sync);else mq.addListener(sync);
 const technical=/^(?:animated background|background animation|animation background|pause animation|resume animation|pause motion|resume motion|live background|animation preview|motion preview)$/i;
 for(const e of h.querySelectorAll('button,small,span,p,figcaption')){if(e.children.length===0&&technical.test(e.textContent.trim()))e.remove()}
 h.querySelectorAll('.r8-motion-toggle,[data-animation-control]').forEach(e=>e.remove());measure();
@@ -2049,7 +2092,7 @@ html[data-aesoap-boot="failed"] body>*:not(#r32-retry){display:none!important}
 #r32-retry{display:grid;min-height:100svh;place-content:center;justify-items:center;text-align:center;padding:24px;box-sizing:border-box;font:18px/1.5 Georgia,serif;gap:18px}
 #r32-retry a{color:#f6e9d1;border:1px solid #958367;padding:12px 22px;text-decoration:none}
 </style><link rel="preload" as="image" href="media/home-reading-plate-r7.webp" fetchpriority="high"><script id="r32-first-paint-head">
-(()=>{'use strict';const root=document.documentElement;root.dataset.aesoapBoot='pending';const start=performance.now();window.__aesoapBoot={start,ready:null,reason:null};const preview=new Image();preview.fetchPriority='high';preview.src='media/home-reading-plate-r7.webp';const showPreview=()=>{if(root.dataset.aesoapBoot==='pending'&&preview.naturalWidth>=1600)root.dataset.aesoapPreview='ready'};if(preview.decode)preview.decode().then(showPreview,()=>{});else preview.addEventListener('load',showPreview,{once:true});const fail=reason=>{if(root.dataset.aesoapBoot!=='pending')return;root.dataset.aesoapBoot='failed';window.__aesoapBoot.reason=reason;if(!document.body)return;const fallback=document.createElement('section');fallback.id='r32-retry';fallback.setAttribute('role','status');const h=document.createElement('h1');h.textContent='Aesoap';const p=document.createElement('p');p.textContent='The latest experience could not load.';const a=document.createElement('a');a.href=location.href;a.textContent='Reload';fallback.append(h,p,a);document.body.append(fallback);};const timer=setTimeout(()=>fail('initialization timeout'),15000);function ready(){if(root.dataset.aesoapBoot!=='pending')return;const check=()=>{if(root.dataset.aesoapBoot!=='pending')return;const hero=document.querySelector('#art-catalogue .ac-hero'),photo=hero?.querySelector('.r7-frame .ac-concept-scene');const valid=!!(photo&&photo.naturalWidth>=1600&&hero.querySelector('.r8-scene')&&hero.querySelector('.r22-page')&&document.querySelector('.r20-reading-study .r22-page')&&document.querySelector('body > header .r22-global-tools')&&document.querySelectorAll('.r21-panel-gallery').length===3&&window.__aesoapDecorativeAudit?.remaining().length===0);if(!valid){setTimeout(check,50);return;}const reveal=()=>requestAnimationFrame(()=>{if(root.dataset.aesoapBoot!=='pending')return;clearTimeout(timer);window.__aesoapBoot.ready=performance.now();root.dataset.aesoapBoot='ready';});if(photo.decode)photo.decode().then(reveal,()=>setTimeout(check,100));else reveal();};check();}document.addEventListener('DOMContentLoaded',()=>queueMicrotask(ready),{once:true});})();
+(()=>{'use strict';const root=document.documentElement;root.dataset.aesoapBoot='pending';root.dataset.aesoapOpening='still';const start=performance.now();window.__aesoapBoot={start,ready:null,reason:null};const preview=new Image();preview.fetchPriority='high';preview.src='media/home-reading-plate-r7.webp';const showPreview=()=>{if(root.dataset.aesoapBoot==='pending'&&preview.naturalWidth>=1600)root.dataset.aesoapPreview='ready'};if(preview.decode)preview.decode().then(showPreview,()=>{});else preview.addEventListener('load',showPreview,{once:true});const fail=reason=>{if(root.dataset.aesoapBoot!=='pending')return;root.dataset.aesoapBoot='failed';window.__aesoapBoot.reason=reason;if(!document.body)return;const fallback=document.createElement('section');fallback.id='r32-retry';fallback.setAttribute('role','status');const h=document.createElement('h1');h.textContent='Aesoap';const p=document.createElement('p');p.textContent='The latest experience could not load.';const a=document.createElement('a');a.href=location.href;a.textContent='Reload';fallback.append(h,p,a);document.body.append(fallback);};const timer=setTimeout(()=>fail('initialization timeout'),15000);function ready(){if(root.dataset.aesoapBoot!=='pending')return;const check=()=>{if(root.dataset.aesoapBoot!=='pending')return;const hero=document.querySelector('#art-catalogue .ac-hero'),photo=hero?.querySelector('.r7-frame .ac-concept-scene');const valid=!!(photo&&photo.naturalWidth>=1600&&hero.querySelector('.r8-scene')&&hero.querySelector('.r22-page')&&document.querySelector('.r20-reading-study .r22-page')&&document.querySelector('body > header .r22-global-tools')&&document.querySelectorAll('.r21-panel-gallery').length===3&&window.__aesoapDecorativeAudit?.remaining().length===0);if(!valid){setTimeout(check,50);return;}const reveal=()=>requestAnimationFrame(()=>{if(root.dataset.aesoapBoot!=='pending')return;clearTimeout(timer);window.__aesoapBoot.ready=performance.now();root.dataset.aesoapBoot='ready';});if(photo.decode)photo.decode().then(reveal,()=>setTimeout(check,100));else reveal();};check();}document.addEventListener('DOMContentLoaded',()=>queueMicrotask(ready),{once:true});})();
 </script>"""
 s=p.read_text(encoding='utf-8')
 head=re.search(r'<head\b[^>]*>',s,re.I);assert head and s.count('id="r32-first-paint-head"')==0
@@ -2381,6 +2424,8 @@ reference_motion=r"""<style id="r38-reference-hand-motion">
 #web-story .r22-page[data-r38-source=reference]{animation-name:r38-reference-cycle!important;animation-duration:6s!important;animation-timing-function:step-end!important;transform:none!important;transform-origin:0 0!important}
 @keyframes r38-reference-cycle{0%,26.666667%,100%{opacity:0}12%{opacity:1}}
 #web-story .r22-page[data-r38-source=reference]>g{animation-play-state:inherit}
+#web-story .r22-page[data-r38-source=reference]:not([data-r38-ready=true]){opacity:0!important;animation-play-state:paused!important}
+#web-story #art-catalogue .ac-hero .r22-page[data-r38-source=reference][data-r38-playing=false],#web-story .r20-reading-study .r22-page[data-r38-source=reference][data-r38-playing=false]{animation-play-state:paused!important}
 #web-story .r22-page .r38-pose{opacity:0;animation-duration:6s;animation-iteration-count:infinite;animation-timing-function:step-end;animation-play-state:inherit;pointer-events:none}
 #web-story .r38-pose[data-pose="1"]{animation-name:r38-pose1}
 #web-story .r38-pose[data-pose="2"]{animation-name:r38-pose2}
@@ -2392,11 +2437,17 @@ reference_motion=r"""<style id="r38-reference-hand-motion">
 @keyframes r38-pose4{0%,26.666667%,100%{opacity:0}23%{opacity:1}}
 @media(prefers-reduced-motion:reduce){#web-story .r22-page[data-r38-source=reference],#web-story .r38-pose{animation:none!important;opacity:0!important}}
 </style><script id="r38-reference-hand-js">
-(()=>{'use strict';const ns='http://www.w3.org/2000/svg',mq=matchMedia('(prefers-reduced-motion: reduce)'),groups=new Set();let raf=0;
-function sync(){raf=0;for(const g of groups){const host=g.closest('.ac-hero,.r20-reading-study');if(!host)continue;const r=host.getBoundingClientRect(),onscreen=r.width>0&&r.height>0&&r.bottom>0&&r.top<innerHeight&&r.left<innerWidth&&r.right>0;const active=onscreen&&!document.hidden&&!mq.matches&&document.documentElement.dataset.aesoapPageActive!=='false'&&(host.classList.contains('ac-hero')?host.dataset.r7Active==='true'&&host.dataset.r8Paused!=='true':host.classList.contains('r20-reading-active'));const previous=g.dataset.r38Playing;if(previous===String(active))continue;g.dataset.r38Playing=String(active);for(const a of g.getAnimations({subtree:true})){if(active){if(a.playState==='paused')a.play()}else a.pause()}}}
+(()=>{'use strict';const ns='http://www.w3.org/2000/svg',mq=matchMedia('(prefers-reduced-motion: reduce)'),groups=new Set();let raf=0,pageActive=true,poseLoad=null;
+const phaseByGroup=new WeakMap();
+function animations(g){if(typeof g.getAnimations!=='function')return [];return g.getAnimations({subtree:true}).filter(a=>/^r38-(reference-cycle|pose[1-4])$/.test(a.animationName||''))}
+function readPhase(g,list){const master=list.find(a=>a.animationName==='r38-reference-cycle');const n=Number(master?.currentTime);return master&&master.currentTime!==null&&Number.isFinite(n)?Math.max(0,n):(phaseByGroup.get(g)||0)}
+function setPlaying(g,active){const list=animations(g);const phase=readPhase(g,list);phaseByGroup.set(g,phase);g.dataset.r38Playing=String(active);for(const a of list){if(a.playState!=='paused')a.pause();a.currentTime=phase;if(active)a.play()}}
+function pauseAll(){if(raf)cancelAnimationFrame(raf);raf=0;for(const g of groups)setPlaying(g,false)}
+function loadPoses(){if(!poseLoad)poseLoad=Promise.all(Array.from({length:4},(_,i)=>new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>{if(img.decode)img.decode().then(()=>resolve(img),reject);else resolve(img)};img.onerror=reject;img.src='media/r38-reference-hand-'+(i+1)+'.png'})));return poseLoad}
+function sync(){raf=0;for(const g of groups){const host=g.closest('.ac-hero,.r20-reading-study');if(!host)continue;const r=host.getBoundingClientRect(),onscreen=r.width>0&&r.height>0&&r.bottom>0&&r.top<innerHeight&&r.left<innerWidth&&r.right>0;const active=g.dataset.r38Ready==='true'&&pageActive&&onscreen&&!document.hidden&&!mq.matches&&document.documentElement.dataset.aesoapPageActive!=='false'&&document.documentElement.dataset.aesoapScrolling!=='true'&&(host.classList.contains('ac-hero')?host.dataset.r7Active==='true'&&host.dataset.r8Paused!=='true'&&document.documentElement.dataset.aesoapOpening==='complete':host.classList.contains('r20-reading-active'));const previous=g.dataset.r38Playing;if(previous===String(active))continue;setPlaying(g,active)}}
 function wake(){if(!raf)raf=requestAnimationFrame(sync)}
-function init(){for(const group of document.querySelectorAll('.r22-page')){if(group.dataset.r38Source==='reference')continue;const layer=document.createElementNS(ns,'g');layer.setAttribute('transform','matrix(2.20935226 -0.00479371 0.00479371 2.20935226 613.45 554.35)');for(let i=1;i<=4;i++){const pose=document.createElementNS(ns,'image');pose.setAttribute('href','media/r38-reference-hand-'+i+'.png');pose.setAttribute('x','0');pose.setAttribute('y','0');pose.setAttribute('width','154');pose.setAttribute('height','104');pose.setAttribute('class','r38-pose');pose.setAttribute('data-pose',String(i));pose.setAttribute('aria-hidden','true');layer.append(pose)}group.replaceChildren(layer);group.dataset.r38Source='reference';groups.add(group);const host=group.closest('.ac-hero,.r20-reading-study');if(host){new MutationObserver(wake).observe(host,{attributes:true,attributeFilter:['class','data-r7-active','data-r8-paused']});if('IntersectionObserver'in window)new IntersectionObserver(wake,{threshold:[0,.02]}).observe(host)}}wake()}
-new MutationObserver(wake).observe(document.documentElement,{attributes:true,attributeFilter:['data-aesoap-page-active']});window.addEventListener('scroll',wake,{passive:true});window.addEventListener('resize',wake,{passive:true});document.addEventListener('visibilitychange',()=>{if(document.hidden){for(const g of groups){g.dataset.r38Playing='false';for(const a of g.getAnimations({subtree:true}))a.pause()}}else wake()});mq.addEventListener?.('change',wake);window.addEventListener('pageshow',wake);if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();window.addEventListener('load',init,{once:true});})();
+function init(){for(const group of document.querySelectorAll('.r22-page')){if(group.dataset.r38Source==='reference')continue;const layer=document.createElementNS(ns,'g');layer.setAttribute('transform','matrix(2.20935226 -0.00479371 0.00479371 2.20935226 613.45 554.35)');for(let i=1;i<=4;i++){const pose=document.createElementNS(ns,'image');pose.setAttribute('href','media/r38-reference-hand-'+i+'.png');pose.setAttribute('x','0');pose.setAttribute('y','0');pose.setAttribute('width','154');pose.setAttribute('height','104');pose.setAttribute('class','r38-pose');pose.setAttribute('data-pose',String(i));pose.setAttribute('aria-hidden','true');layer.append(pose)}group.replaceChildren(layer);group.dataset.r38Source='reference';groups.add(group);group.dataset.r38Ready='false';group.dataset.r38Playing='false';loadPoses().then(()=>{group.dataset.r38Ready='true';wake()},()=>{group.dataset.r38Ready='failed';wake()});const host=group.closest('.ac-hero,.r20-reading-study');if(host){new MutationObserver(wake).observe(host,{attributes:true,attributeFilter:['class','data-r7-active','data-r8-paused']});if('IntersectionObserver'in window)new IntersectionObserver(wake,{threshold:[0,.02]}).observe(host)}}wake()}
+new MutationObserver(wake).observe(document.documentElement,{attributes:true,attributeFilter:['data-aesoap-page-active','data-aesoap-scrolling','data-aesoap-opening']});window.addEventListener('scroll',wake,{passive:true});window.addEventListener('aesoap-scroll-settled',wake);window.addEventListener('resize',wake,{passive:true});document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseAll();else wake()});const preference=()=>{if(mq.matches)pauseAll();else wake()};if(mq.addEventListener)mq.addEventListener('change',preference);else mq.addListener(preference);window.addEventListener('pagehide',()=>{pageActive=false;pauseAll()});window.addEventListener('pageshow',()=>{pageActive=true;wake()});if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();window.addEventListener('load',init,{once:true});})();
 </script>"""
 s=p.read_text(encoding='utf-8')
 assert s.count('</body>')==1
@@ -3235,7 +3286,7 @@ html[data-aesoap-scrolling=true] #web-story #intro .r47-photo-shadow>span,
 html[data-aesoap-scrolling=true] #web-story #site-opening .v150-stage *{animation-play-state:paused!important}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}}
 </style><script id="r41-scroll-idle-budget">
-(()=>{'use strict';const root=document.documentElement;let timer=0;function settle(){if(timer)clearTimeout(timer);timer=0;if(root.dataset.aesoapScrolling==='true'){delete root.dataset.aesoapScrolling;window.dispatchEvent(new Event('aesoap-scroll-settled'))}}function scrolling(){if(root.dataset.aesoapScrolling!=='true')root.dataset.aesoapScrolling='true';if(timer)clearTimeout(timer);timer=setTimeout(settle,180)}window.addEventListener('scroll',scrolling,{passive:true});window.addEventListener('pagehide',settle);window.addEventListener('pageshow',settle);})();
+(()=>{'use strict';const root=document.documentElement;let timer=0;function settle(){if(timer)clearTimeout(timer);timer=0;if(root.dataset.aesoapScrolling==='true'){delete root.dataset.aesoapScrolling;window.dispatchEvent(new Event('aesoap-scroll-settled'))}}function scrolling(){if(document.hidden)return;if(root.dataset.aesoapScrolling!=='true')root.dataset.aesoapScrolling='true';if(timer)clearTimeout(timer);timer=setTimeout(settle,180)}window.addEventListener('scroll',scrolling,{passive:true});document.addEventListener('visibilitychange',()=>{if(document.hidden)settle()});window.addEventListener('pagehide',settle);window.addEventListener('pageshow',settle);})();
 </script>"""
 assert s.count('</body>')==1
 p.write_text(s.replace('</body>',smooth_css+'</body>'),encoding='utf-8')
@@ -3527,6 +3578,269 @@ q=q.replace(anchor,checks+anchor)
 compile(q,str(qa),'exec')
 qa.write_text(q,encoding='utf-8')
 
+
+
+# Minji's contrast feedback: light ink only on the dark photographic hero;
+# retain dark ink on the separate warm-white mobile opening copy.
+assert sha(p)==m['index_sha256']
+minji_contrast=r"""<style id="minji-text-contrast">
+#web-story #art-catalogue #ac-home.ac-hero .ac-copy :is(h1,.ac-deck,.ac-kicker),
+#web-story #art-catalogue .ac-hero .ac-copy :is(h1,.ac-deck,.ac-kicker){color:#fffff0!important;opacity:1!important;text-shadow:0 1px 3px #17130d,0 2px 12px #17130dcc!important}
+@media(min-width:1050px){
+#web-story #site-opening .atelier-hero>.atelier-copy :is(.atelier-title,.atelier-words,.atelier-kicker,.atelier-credit){color:#fffff0!important;opacity:1!important;text-shadow:0 1px 3px #17130d,0 2px 12px #17130dcc!important}
+/* Localized matte behind the left-hand copy; keep the right-hand photo untouched. */
+#web-story #art-catalogue .ac-hero::before{background:linear-gradient(90deg,rgba(23,19,13,.72) 0%,rgba(23,19,13,.72) 34%,rgba(23,19,13,0) 52%),linear-gradient(0deg,#18150f45,transparent 15%)!important}
+}
+@media(max-width:1049px){
+#web-story #site-opening .atelier-hero>.atelier-copy :is(.atelier-title,.atelier-words,.atelier-kicker,.atelier-credit){color:#292823!important;opacity:1!important;text-shadow:none!important}
+}
+#web-story #wl-5.r25-library-panel #visual-wl-heading-5,
+#web-story #wl-5.r25-library-panel .visual-scene .visual-heading,
+#web-story #wl-5 #visual-wl-heading-5{color:#161616!important;opacity:1!important;text-shadow:none!important}
+#web-story #wl-5.r25-library-panel :is(.visual-eyebrow,.visual-kicker,.visual-keywords,.visual-v18-evidence,.visual-copy p,.r21-panel figcaption){color:#292823!important;opacity:1!important;text-shadow:none!important}
+</style>"""
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1 and 'id="minji-text-contrast"' not in s
+p.write_text(s.replace('</body>',minji_contrast+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),text_contrast_revision='minji-ivory-hero-local-matte-dark-audience-v2')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks="""   hero_title=page.locator('#art-catalogue .ac-hero .ac-copy h1')
+   assert hero_title.evaluate("e=>getComputedStyle(e).color")=='rgb(255, 255, 240)'
+   for part in page.locator('#art-catalogue .ac-hero .ac-copy :is(.ac-deck,.ac-kicker)').all():
+    if part.is_visible(): assert part.evaluate("e=>getComputedStyle(e).color")=='rgb(255, 255, 240)'
+   opening_copy=page.locator('#site-opening .atelier-hero>.atelier-copy')
+   if w<=1049 and opening_copy.is_visible():
+    for part in opening_copy.locator(':is(.atelier-title,.atelier-words,.atelier-kicker,.atelier-credit)').all():
+     if part.is_visible(): assert part.evaluate("e=>getComputedStyle(e).color")=='rgb(41, 40, 35)'
+   hero_title.evaluate("e=>e.scrollIntoView({block:'center',behavior:'instant'})")
+   page.screenshot(path=f'qa-r6-{w}-ivory-hero-contrast.png')
+   audience_heading=page.locator('#wl-5 #visual-wl-heading-5')
+   assert audience_heading.inner_text().strip()=='What audiences say.'
+   assert audience_heading.evaluate("e=>getComputedStyle(e).color")=='rgb(22, 22, 22)'
+   assert page.locator('#wl-5').evaluate("e=>getComputedStyle(e).backgroundColor")=='rgb(250, 249, 246)'
+   for part in page.locator('#wl-5.r25-library-panel :is(.visual-eyebrow,.visual-kicker,.visual-keywords,.visual-v18-evidence,.visual-copy p,.r21-panel figcaption)').all():
+    if part.is_visible(): assert part.evaluate("e=>getComputedStyle(e).color")=='rgb(41, 40, 35)'
+   audience_heading.evaluate("e=>e.scrollIntoView({block:'center',behavior:'instant'})")
+   page.screenshot(path=f'qa-r6-{w}-audience-heading-contrast.png')
+"""
+q=q.replace(anchor,checks+anchor)
+compile(q,str(qa),'exec')
+qa.write_text(q,encoding='utf-8')
+
+
+# Beier's classroom route follows the spoken Business Proposal, without
+# changing the existing chapter order or inserting a second film player.
+assert sha(p)==m['index_sha256']
+presentation_route=r"""<style id="beier-presentation-route-style">
+#web-story #intro #beier-presentation-route{width:100%;min-width:0;max-width:100%;margin:20px 0 0;padding:0;border-block:1px solid #c8c1b5;background:#faf9f6;color:#292823}
+#web-story #intro #beier-presentation-route>summary{min-height:44px;display:list-item;padding:12px 0;box-sizing:border-box;cursor:pointer;font:600 14px/1.55 Arial,sans-serif;color:#292823!important;letter-spacing:.02em}
+#web-story #intro #beier-presentation-route ol{list-style:decimal;display:block;margin:0 0 14px;padding-inline-start:24px;text-align:left}
+#web-story #intro #beier-presentation-route li{display:list-item;color:#292823!important;font:400 15px/1.55 Georgia,serif;margin:0 0 8px;overflow-wrap:anywhere}
+#web-story #intro #beier-presentation-route li a{display:inline-flex;align-items:center;min-height:44px;max-width:100%;color:#292823!important;text-decoration:underline;text-underline-offset:3px;white-space:normal}
+#web-story #intro #beier-presentation-route :is(summary,a):focus-visible{outline:2px solid #665947!important;outline-offset:3px}
+#web-story .beier-route-return{display:block;width:100%;max-width:100%;box-sizing:border-box;padding:12px 0;color:#292823!important;background:#faf9f6;font:600 14px/1.5 Arial,sans-serif;text-align:left}
+#web-story .beier-route-return a{display:inline-flex;align-items:center;min-height:44px;max-width:100%;color:#292823!important;text-decoration:underline;text-underline-offset:3px;white-space:normal}
+#web-story .beier-route-return a:focus-visible{outline:2px solid #665947!important;outline-offset:3px}
+#web-story #beier-presentation-route{scroll-margin-top:100px}
+</style>
+<script id="beier-presentation-route-js">
+(()=>{'use strict';
+ function install(){
+  const host=document.querySelector('#intro .atelier-product .atelier-copy');
+  if(!host||document.getElementById('beier-presentation-route'))return;
+  const route=[['Why pay more for hand soap?',null,'Design, brand image and customer experience.'],['Play the short film','#parody','Use the existing video controls; then discuss branding.'],['Brand value and target customers','#value','Personal care, design, quality of life and creative marketing.'],['Compare hand wash prices','#compare','Compare prices for the same volume; price does not prove quality.'],['Business recommendation','#value','Product design, packaging and everyday customer experience.'],['Hand over to the next presenter','#wl-2','Continue to the brand introduction and Women’s Library section.']];
+  const visible=href=>{const e=document.getElementById(href.slice(1));return e&&e.getClientRects().length&&!e.closest('[hidden],[inert]')&&getComputedStyle(e).visibility==='visible'};
+  const fallback={'#value':['#ac-craft','#intro'],'#compare':['#ac-compare'],'#wl-2':['#wl-1']};
+  const resolve=href=>[href,...(fallback[href]||[])].find(visible);
+  const details=document.createElement('details');details.id='beier-presentation-route';
+  const title=document.createElement('summary');title.textContent='Business Proposal · presentation guide';details.append(title);
+  const list=document.createElement('ol');
+  let backNav;
+  const clearReturn=()=>{if(backNav){backNav.remove();backNav=null}};
+  const showReturn=href=>{
+   clearReturn();
+   const target=document.getElementById(href.slice(1));if(!target||!visible(href))return;
+   const mount=target.querySelector('.atelier-product .atelier-copy,.ac-bandcopy,.vd-copy,.vd-market-copy,.visual-scene>div')||target;
+   backNav=document.createElement('div');backNav.className='beier-route-return';
+   const back=document.createElement('a');back.href='#beier-presentation-route';back.textContent='Return to presentation guide';
+   back.addEventListener('click',()=>{details.open=true;clearReturn();requestAnimationFrame(()=>title.focus({preventScroll:true}))});
+   backNav.append(back);mount.prepend(backNav);
+  };
+  for(const [label,href,cue] of route){
+   const item=document.createElement('li'),lead=document.createElement(href?'a':'strong');lead.textContent=label;
+   if(href){
+    lead.dataset.presentationTarget=href;
+    const initial=resolve(href);if(initial)lead.href=initial;else lead.setAttribute('aria-disabled','true');
+    lead.addEventListener('click',e=>{const dest=resolve(href);if(!dest){e.preventDefault();return}lead.href=dest;lead.removeAttribute('aria-disabled');if(dest!=='#wl-2'&&dest!=='#wl-1')showReturn(dest);else clearReturn()});
+   }
+   item.append(lead,document.createTextNode(' — '+cue));list.append(item);
+  }
+  details.append(list);host.append(details);
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();
+ window.addEventListener('load',install,{once:true});
+})();
+</script>"""
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1 and 'id="beier-presentation-route-js"' not in s
+p.write_text(s.replace('</body>',presentation_route+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),speaker_route_revision='beier-script-visible-targets-return-v2')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks="""   guide=page.locator('#beier-presentation-route')
+   assert guide.count()==1
+   assert not guide.evaluate("e=>e.open")
+   guide.locator('summary').click()
+   assert guide.evaluate("e=>e.open")
+   assert guide.locator('li').count()==6
+   assert guide.locator('a').evaluate_all("links=>links.map(a=>a.dataset.presentationTarget)")==['#parody','#value','#compare','#value','#wl-2']
+   assert guide.locator('a').evaluate_all("links=>links.every(a=>{const href=a.getAttribute('href'),e=href&&document.querySelector(href);return e&&e.getClientRects().length&&!e.closest('[hidden],[inert]')})")
+   guide.locator('a[data-presentation-target="#parody"]').click()
+   assert page.locator('#parody .beier-route-return a').count()==1
+   page.locator('#parody .beier-route-return a').click()
+   assert guide.evaluate("e=>e.open")
+   assert page.locator('.beier-route-return').count()==0
+   assert guide.locator('summary').evaluate("e=>getComputedStyle(e).color")=='rgb(41, 40, 35)'
+   guide.locator('summary').click()
+   assert not guide.evaluate("e=>e.open")
+   assert not page.evaluate('document.documentElement.scrollWidth>innerWidth+2')
+"""
+q=q.replace(anchor,checks+anchor)
+compile(q,str(qa),'exec')
+qa.write_text(q,encoding='utf-8')
+
+
+# Verify the hand timeline follows scroll and page lifecycle gates, not just CSS.
+assert sha(p)==m['index_sha256']
+m.update(home_motion_lifecycle_revision='scroll-visibility-bfcache-safari-v2')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks="""   home=page.locator('#art-catalogue .ac-hero')
+   home.evaluate("e=>e.scrollIntoView({block:'start',behavior:'instant'})")
+   page.wait_for_function("()=>document.querySelector('#art-catalogue .ac-hero .r22-page')?.dataset.r38Playing==='true'")
+   page.evaluate("()=>document.documentElement.dataset.aesoapScrolling='true'")
+   page.wait_for_function("()=>document.querySelector('#art-catalogue .ac-hero .r22-page')?.dataset.r38Playing==='false'")
+   page.evaluate("()=>{delete document.documentElement.dataset.aesoapScrolling;window.dispatchEvent(new Event('aesoap-scroll-settled'))}")
+   page.wait_for_function("()=>document.querySelector('#art-catalogue .ac-hero .r22-page')?.dataset.r38Playing==='true'")
+   page.evaluate("()=>window.dispatchEvent(new Event('pagehide'))")
+   assert home.locator('.r22-page').evaluate("e=>e.dataset.r38Playing")=='false'
+   page.evaluate("()=>window.dispatchEvent(new Event('pageshow'))")
+   page.wait_for_function("()=>document.querySelector('#art-catalogue .ac-hero .r22-page')?.dataset.r38Playing==='true'")
+"""
+q=q.replace(anchor,checks+anchor)
+compile(q,str(qa),'exec')
+qa.write_text(q,encoding='utf-8')
+
+
+# Motion-quality gate: keep existing original-frame, clearance and lifecycle
+# checks. Require decoded hand assets before playback; no invented FPS claim.
+assert sha(p)==m['index_sha256']
+m.update(butterfly_motion_revision='continuous-51-knot-flight-synchronized-wingbeat',reading_decode_revision='shared-four-pose-decode-and-phase-lock')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks="""   page.wait_for_function("()=>Array.from(document.querySelectorAll('.r22-page[data-r38-source=reference]')).length>=2&&Array.from(document.querySelectorAll('.r22-page[data-r38-source=reference]')).every(e=>e.dataset.r38Ready==='true')")
+   assert page.locator('#r9-insect .r9-near').evaluate("e=>getComputedStyle(e).animationDuration")=='0.16s'
+   assert page.locator('#r9-insect .r9-far').evaluate("e=>getComputedStyle(e).animationDelay")=='-0.008s'
+"""
+q=q.replace(anchor,checks+anchor)
+compile(q,str(qa),'exec')
+qa.write_text(q,encoding='utf-8')
+
+
+# Ensure all native reading pose timelines have a common phase after resume.
+assert sha(p)==m['index_sha256']
+m.update(reading_phase_revision='shared-decode-master-phase-on-resume')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="   data['chapters']=chapters"
+assert q.count(anchor)==1
+checks="""   for sel in ['#art-catalogue .ac-hero','.r20-reading-study']:
+    area=page.locator(sel)
+    area.scroll_into_view_if_needed()
+    page.wait_for_function("(sel)=>document.querySelector(sel+' .r22-page').dataset.r38Playing==='true'",arg=sel)
+    phases=area.locator('.r22-page').evaluate("g=>g.getAnimations({subtree:true}).filter(a=>/^r38-(reference-cycle|pose[1-4])$/.test(a.animationName||'')).map(a=>Number(a.currentTime))")
+    assert len(phases)==5 and max(phases)-min(phases)<=35,(sel,phases)
+    print('R38 synchronized source-frame clocks:',w,sel,phases,flush=True)
+"""
+q=q.replace(anchor,checks+anchor)
+compile(q,str(qa),'exec')
+qa.write_text(q,encoding='utf-8')
+
+
+# Opening direction: show the stable photographic plate and readable text
+# before adding decorative motion. One entry only; never block navigation.
+assert sha(p)==m['index_sha256']
+opening=r"""<style id="aesoap-directed-opening">
+html[data-aesoap-opening=still] #web-story #art-catalogue .ac-hero :is(.r7-frame,.r7-frame *,.ac-photo-shadow),
+html[data-aesoap-opening=still] #web-story #art-catalogue .ac-hero .ac-photo-shadow::before,
+html[data-aesoap-opening=still] #web-story #art-catalogue .ac-hero .ac-photo-shadow::after,
+html[data-aesoap-opening=light] #web-story #art-catalogue .ac-hero #r9-insect,
+html[data-aesoap-opening=light] #web-story #art-catalogue .ac-hero #r9-insect *,
+html[data-aesoap-opening=light] #web-story #art-catalogue .ac-hero .r20-petal,
+html:is([data-aesoap-opening=still],[data-aesoap-opening=light],[data-aesoap-opening=flight]) #web-story #art-catalogue .ac-hero .r22-page,
+html:is([data-aesoap-opening=still],[data-aesoap-opening=light],[data-aesoap-opening=flight]) #web-story #art-catalogue .ac-hero .r22-page *{animation-play-state:paused!important}
+html:is([data-aesoap-opening=still],[data-aesoap-opening=light],[data-aesoap-opening=flight]) #web-story #art-catalogue .ac-hero .r22-page{opacity:0!important}
+</style><script id="aesoap-directed-opening-js">
+(()=>{'use strict';const root=document.documentElement,mq=matchMedia('(prefers-reduced-motion: reduce)'),timers=[];let started=false,finished=false;
+const record=window.__aesoapOpening={events:[]};
+const stage=name=>{if(root.dataset.aesoapOpening!==name){root.dataset.aesoapOpening=name;record.events.push({name,at:performance.now()})}};
+function finish(){if(finished)return;finished=true;timers.forEach(clearTimeout);timers.length=0;stage('complete');observer.disconnect()}
+function begin(){if(started||finished)return;if(root.dataset.aesoapBoot==='failed'){finish();return}if(root.dataset.aesoapBoot!=='ready')return;started=true;record.started=performance.now();
+const hero=document.querySelector('#art-catalogue .ac-hero'),r=hero?.getBoundingClientRect(),hash=location.hash;
+if(mq.matches||document.hidden||(hash&&hash!=='#ac-home'&&hash!=='#site-opening')||!r||r.bottom<=0||r.top>=innerHeight){finish();return}
+record.events.push({name:'still',at:record.started});
+timers.push(setTimeout(()=>stage('light'),400),setTimeout(()=>stage('flight'),1100),setTimeout(finish,2300))}
+const observer=new MutationObserver(begin);observer.observe(root,{attributes:true,attributeFilter:['data-aesoap-boot']});
+for(const event of ['pointerdown','wheel','touchstart','keydown','hashchange','pagehide'])window.addEventListener(event,finish,{passive:true,once:true});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)finish()});
+const preference=()=>{if(mq.matches)finish()};if(mq.addEventListener)mq.addEventListener('change',preference);else mq.addListener(preference);
+window.addEventListener('pageshow',e=>{if(e.persisted)finish()});begin();
+})();
+</script>"""
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1
+p.write_text(s.replace('</body>',opening+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),opening_direction_revision='stable-plate-light-flight-reading-once')
+r.write_text(json.dumps(m,indent=2)+'\n')
+q=qa.read_text(encoding='utf-8')
+anchor="  browser.close()"
+assert q.count(anchor)==1
+checks="""  # Cold entry must progress in order; deep links and reduced motion must skip.
+  for w,h in [(1440,900),(390,844)]:
+   opening_page=browser.new_page(viewport={'width':w,'height':h},reduced_motion='no-preference')
+   opening_page.goto(base+'?opening=1#ac-home',wait_until='domcontentloaded')
+   opening_page.wait_for_function("()=>document.documentElement.dataset.aesoapBoot==='ready'")
+   assert opening_page.locator('#ac-home h1').first.is_visible()
+   assert opening_page.locator('#ac-home .ac-cta').first.is_visible()
+   opening_page.wait_for_function("()=>document.documentElement.dataset.aesoapOpening==='complete'")
+   stages=opening_page.evaluate("()=>window.__aesoapOpening.events")
+   assert [e['name'] for e in stages]==['still','light','flight','complete'],(w,stages)
+   elapsed=[e['at']-stages[0]['at'] for e in stages]
+   assert elapsed[1]>=350 and elapsed[2]>=1050 and elapsed[3]>=2250,(w,elapsed)
+   opening_page.screenshot(path=f'qa-r6-{w}-directed-opening.png')
+   opening_page.close()
+  for motion,hash in [('reduce','#ac-home'),('no-preference','#parody')]:
+   skip=browser.new_page(viewport={'width':390,'height':844},reduced_motion=motion)
+   skip.goto(base+'?opening-skip=1'+hash,wait_until='domcontentloaded')
+   skip.wait_for_function("()=>document.documentElement.dataset.aesoapBoot==='ready'&&document.documentElement.dataset.aesoapOpening==='complete'")
+   assert not skip.evaluate("()=>window.__aesoapOpening.events.some(e=>e.name==='flight')")
+   skip.close()
+"""
+q=q.replace(anchor,checks+anchor)
+compile(q,str(qa),'exec')
+qa.write_text(q,encoding='utf-8')
 
 
 # Keep secondary images and the optional bottle study off the critical path.
