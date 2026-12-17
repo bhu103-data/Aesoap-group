@@ -3178,6 +3178,21 @@ def correct_presenter(match):
  old=match.group(0)
  return 'MINJI JUNG' if old.isupper() else 'minji jung' if old.islower() else 'Minji Jung'
 s,corrected=name_pattern.subn(correct_presenter,s)
+# Collapse only team lists after the name correction. Preserve every
+# chapter's individual speaker, timing and attribution.
+for old_team,new_team in (
+ ("Beier Hu, Minji Jung, and Minji Jung","Beier Hu and Minji Jung"),
+ ("Beier Hu · Minji Jung · Minji Jung","Beier Hu · Minji Jung"),
+ ("Beier Hu / Minji Jung / Minji Jung","Beier Hu / Minji Jung"),
+ ("['Beier Hu','Minji Jung','Minji Jung']","['Beier Hu','Minji Jung']"),
+):
+ s=s.replace(old_team,new_team)
+footer_text='Independent classroom proposal · Beier Hu, Minji Jung, Minji Jung. Not affiliated with Aesop.'
+assert s.count(footer_text)==1
+s=s.replace(footer_text,'Independent classroom proposal<span class="team-divider"> · </span>'
+          '<span class="team-names">Beier Hu and Minji Jung</span>'
+          '<small class="proposal-note">Not affiliated with Aesop.</small>')
+assert not re.search(r"Minji Jung(?: · | / |, (?:and )?|',')Minji Jung",s)
 assert not name_pattern.search(s)
 assert 'Minji Jung' in s
 p.write_text(s,encoding='utf-8')
@@ -3365,6 +3380,29 @@ compile(q,str(qa),'exec')
 # warm-white UI. Exclude cinematic hero plates and motion layers.
 assert sha(p)==m['index_sha256']
 editorial_finish=r"""<style id="warm-white-editorial-detail">
+/* The library opener keeps its dark reading-room backdrop at every breakpoint.
+   Override the paper palette only inside its copy, including WebKit text fill. */
+#web-story #wl-1 .atelier-library .atelier-copy,
+#web-story #wl-1 .atelier-library .atelier-copy *{
+ color:#fff3dd!important;-webkit-text-fill-color:currentColor!important;opacity:1!important;text-shadow:none!important
+}
+#web-story #wl-1 .atelier-library .atelier-copy .atelier-title{color:#fffaf1!important}
+#web-story #wl-1 .atelier-library .atelier-copy .group-narrative p:not(.group-fine){font-size:clamp(16px,1.16vw,20px)!important;line-height:1.55!important}
+#web-story #wl-1 .atelier-library .atelier-copy :is(.group-fine,.atelier-credit,.group-speaker,.atelier-kicker){font-size:clamp(13px,.96vw,16px)!important}
+#web-story #wl-1 .atelier-library .atelier-copy .atelier-link{min-height:44px!important;font-size:13px!important}
+#web-story #wl-1 .atelier-library .atelier-copy .atelier-link:focus-visible{outline:2px solid currentColor!important;outline-offset:4px}
+@media(min-width:1050px){
+ #web-story :is(#wl-1,#wl-11).r25-library-panel .atelier-scene .atelier-visual,
+ #web-story :is(#wl-1,#wl-11).r25-library-panel .atelier-scene .atelier-visual img{background:var(--atelier-shadow)!important}
+ #web-story #wl-11 .atelier-closing .atelier-copy .atelier-credit{font-size:clamp(13px,.96vw,16px)!important}
+}
+footer.footer .team-names{display:inline-block}
+footer.footer .proposal-note{display:block;font-size:14px;line-height:1.5;margin-top:6px}
+@media(max-width:599px){
+ footer.footer .team-names{display:block;margin-top:5px}
+ footer.footer .team-divider{display:none}
+}
+
 #web-story #intro .atelier-product .atelier-copy,
 #web-story #intro .atelier-product .atelier-copy :is(.atelier-kicker,.atelier-title,.atelier-words,.atelier-credit,.atelier-link,.atelier-rule){color:#292823!important;text-shadow:none!important}
 #web-story #intro .atelier-product .atelier-copy :is(.atelier-kicker,.atelier-credit,.atelier-link){opacity:1!important}
@@ -3407,6 +3445,19 @@ checks="""   # Check actual computed colors and image fitting, not just CSS pres
    images=page.evaluate("()=>Array.from(document.querySelectorAll('#intro .atelier-product .atelier-visual>img,section.r25-library-panel .atelier-visual img,section.r25-library-panel .visual-gallery img,section.r25-library-panel .atelier-tile-image img,#ac-craft .ac-gallery img,#ac-library .ac-editorial img')).filter(i=>i.getBoundingClientRect().width>0&&i.getBoundingClientRect().height>0&&getComputedStyle(i).visibility!=='hidden').map(i=>({src:i.getAttribute('src'),fit:getComputedStyle(i).objectFit}))")
    assert len(images)>=10 and all(i['fit']=='contain' for i in images),images
    data['editorial_image_fit']=images
+   library_copy=page.locator('#wl-1 .atelier-library .atelier-copy')
+   assert library_copy.is_visible()
+   library_colors=library_copy.evaluate('''e=>[...e.querySelectorAll('h2,h3,p,span,a')].filter(n=>n.offsetWidth).map(n=>{
+    const s=getComputedStyle(n);return [n.tagName,s.color,s.webkitTextFillColor||s.color,s.opacity]
+   })''')
+   assert {'H2','H3','P','SPAN','A'}<={x[0] for x in library_colors},library_colors
+   assert all(c in ('rgb(255, 243, 221)','rgb(255, 250, 241)') and fill==c and opacity=='1' for _,c,fill,opacity in library_colors),library_colors
+   assert library_copy.locator('.group-fine').inner_text().strip().lower()=='beier hu and minji jung'
+   footer=page.locator('footer.footer')
+   assert footer.inner_text().lower().count('minji jung')==1
+   assert footer.locator('.team-names').inner_text().strip().lower()=='beier hu and minji jung'
+   assert 'not affiliated with aesop.' in footer.inner_text().lower()
+   assert page.locator('#wl-11 .atelier-closing .atelier-credit').inner_text().lower().count('minji jung')==1
    assert not page.evaluate('document.documentElement.scrollWidth>innerWidth+2')
    page.locator('#intro').evaluate("e=>e.scrollIntoView({block:'start',behavior:'instant'})")
    page.screenshot(path=f'qa-r6-{w}-warm-white-product-detail.png')
