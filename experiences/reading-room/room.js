@@ -1,140 +1,126 @@
 (() => {
   "use strict";
 
-  // The original photograph is the only colour input. The depth texture is
-  // a locally authored camera matte of that exact image, not a second view.
-  const vertexSource = `
-    attribute vec2 a_position;
-    varying vec2 v_uv;
-    void main(){v_uv=a_position*.5+.5;gl_Position=vec4(a_position,0.,1.);}
-  `;
-  const fragmentSource = `
-    precision highp float;
-    varying vec2 v_uv;
-    uniform sampler2D u_plate;
-    uniform sampler2D u_depth;
-    uniform vec2 u_window;
-    uniform vec2 u_center;
-    uniform float u_progress;
+  const byId = id => document.getElementById(id);
+  const stage = byId("stage");
+  const journey = byId("journey");
+  const guide = byId("guide");
+  const still = byId("still");
+  const follow = byId("follow");
+  const plate = byId("plate");
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+  const clamp = n => Math.max(0, Math.min(1, n));
+  const ease = n => n * n * (3 - 2 * n);
 
-    void main(){
-      vec2 base=u_center+(vec2(v_uv.x,1.-v_uv.y)-.5)*u_window;
-      vec2 pivot=vec2(.645,.505);
-      vec2 st=base;
-      float phase=u_progress;
-      float direct=.1*phase;               // proportionally bounded dolly
-      vec2 translation=vec2(.023,-.004)*phase;
-      // Four inverse-projection iterations, each sampling the matte at the
-      // corrected coordinate, retain the original contact geometry.
-      for(int j=0;j<4;j++){
-        float d=texture2D(u_depth,clamp(st,vec2(.001),vec2(.999))).r;
-        st=pivot+(base-pivot)*(1.-direct*d)+translation*d;
-      }
-      gl_FragColor=texture2D(u_plate,clamp(st,vec2(.001),vec2(.999)));
-    }
-  `;
-  const stage = document.getElementById('stage');
-  const journey = document.getElementById('journey');
-  const canvas = document.getElementById('camera');
-  const progressEl = document.getElementById('progress');
-  const toggle = document.getElementById('still-toggle');
-  const plate = document.getElementById('plate');
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-  let renderer=null, disabled=false, frame=0, shown=false, choice=false;
-  let lastProgress=-1, lastWidth=0, lastHeight=0;
+  // The photograph never moves. The insect alone passes behind the opaque collar.
+  // Cubic paths use the source's 1672 x 941 coordinates, including the portrait crop.
+  function pose(p, left) {
+    const narrow = left > 200;
+    const start = narrow ? [Math.max(left + 115, 657), 355] : [Math.max(left + 130, 250), 735];
+    const path = [
+      [0, ...start],
+      [.24, ...(narrow ? [710, 266, 780, 320] : [370, 436, 545, 218]), 830, 364],
+      [.43, 961, 439, 846, 573, 925, 589],
+      [.63, 1030, 607, 987, 375, 1090, 351],
+      [.82, 1172, 332, 1266, 390, 1363, 354],
+      [1, 1430, 329, 1419, 235, 1496, 270]
+    ];
+    const i = path.findIndex((k, n) => n > 0 && p <= k[0]);
+    const a = path[i - 1], b = path[i];
+    const t = (p - a[0]) / (b[0] - a[0]);
+    const s = 1 - t;
+    const point = axis => s*s*s*a[a.length - 2 + axis] + 3*s*s*t*b[axis+1] +
+      3*s*t*t*b[axis+3] + t*t*t*b[axis+5];
+    const scale = (narrow ? .78 : 1) - (narrow ? .34 : .59) * ease(clamp(p / .42))
+      + .21 * ease(clamp((p - .57) / .43));
+    return {x: point(0), y: point(1), scale, landing: ease(clamp((p - .93) / .07))};
+  }
 
-  function shader(gl,type,source) {
-    const s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);
-    if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));
-    return s;
-  }
-  function texture(gl,image,unit) {
-    gl.activeTexture(gl.TEXTURE0+unit);
-    const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);
-    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);
-    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
-    return t;
-  }
-  function makePipeline(depth) {
-    const gl=canvas.getContext('webgl',{alpha:true,antialias:false,depth:false,preserveDrawingBuffer:true,powerPreference:'low-power'});
-    if(!gl)throw Error('WebGL is unavailable.');
-    const p=gl.createProgram();gl.attachShader(p,shader(gl,gl.VERTEX_SHADER,vertexSource));
-    gl.attachShader(p,shader(gl,gl.FRAGMENT_SHADER,fragmentSource));gl.linkProgram(p);
-    if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));
-    gl.useProgram(p);
-    const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
-    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
-    const pos=gl.getAttribLocation(p,'a_position');gl.enableVertexAttribArray(pos);
-    gl.vertexAttribPointer(pos,2,gl.FLOAT,false,0,0);
-    texture(gl,plate,0);texture(gl,depth,1);
-    const loc=(n)=>gl.getUniformLocation(p,n);
-    gl.uniform1i(loc('u_plate'),0);gl.uniform1i(loc('u_depth'),1);
-    const cropped=loc('u_window'), centered=loc('u_center'), t=loc('u_progress');
-    return {draw(w,h,progress) {
-      const plateAspect=plate.naturalWidth/plate.naturalHeight;
-      const aspect=w/h;
-      const sx=Math.min(1,aspect/plateAspect)*.972;
-      const sy=Math.min(1,plateAspect/aspect)*.972;
-      // Match the static poster's subject focus on narrow screens.
-      const focus=matchMedia("(max-width: 599px)").matches?.78:.63;
-      const x=.5+(focus-.5)*(1-sx);
-      gl.viewport(0,0,w,h);
-      gl.uniform2f(cropped,sx,sy);gl.uniform2f(centered,x,.5);
-      gl.uniform1f(t,progress);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
-    }};
-  }
-  const live=()=>!!renderer&&!disabled&&!reduce.matches&&!choice;
-  const clamp=(n)=>Math.max(0,Math.min(1,n));
-  function draw(force=false) {
-    frame=0;
-    if(!live()||document.hidden||(!force&&!shown))return;
-    const b=stage.getBoundingClientRect();
-    const scale=Math.min(devicePixelRatio,1.5);
-    const w=Math.max(1,Math.round(b.width*scale)), h=Math.max(1,Math.round(b.height*scale));
-    const distance=Math.max(1,journey.getBoundingClientRect().height-b.height);
-    const raw=clamp(-journey.getBoundingClientRect().top/distance);
-    const p=Math.round(raw*1000)/1000;
-    if(w!==lastWidth||h!==lastHeight){canvas.width=w;canvas.height=h;lastWidth=w;lastHeight=h;force=true;}
-    if(force||p!==lastProgress){
-      lastProgress=p;
-      // Smoothstep only defines acceleration along the authored path; it
-      // does not add a running animation or delay native scrolling.
-      renderer.draw(w,h,p*p*(3.-2.*p));
-      stage.dataset.progress=p.toFixed(3);
-      progressEl.style.transform='scaleY('+p+')';
+  let frame = 0, userStill = false, active = false, last = -1, left = 0;
+  const distance = () => Math.max(1, journey.offsetHeight - stage.offsetHeight);
+  const position = () => clamp(-journey.getBoundingClientRect().top / distance());
+
+  function draw() {
+    frame = 0;
+    if (!active || document.hidden) return;
+    const p = position();
+    if (p === last) return;
+    last = p;
+    const {x, y, scale, landing} = pose(p, left);
+    const bank = -10 + 17 * Math.sin(p * Math.PI * 5);
+    const beat = Math.sin(Math.PI * (11 * p + .16)) ** 2;
+    byId("butterfly").setAttribute("transform", "translate(" + x + " " + y +
+      ") rotate(" + bank + ") scale(" + scale + ")");
+    byId("far").setAttribute("transform", "scale(" + (.34 + .66 * beat) + " 1)");
+    byId("near").setAttribute("transform", "scale(" + (.30 + .70 * beat) + " 1)");
+    byId("flying").setAttribute("opacity", 1 - landing);
+    byId("rest").setAttribute("opacity", landing);
+    byId("progress").style.transform = "scaleX(" + p + ")";
+    stage.style.setProperty("--title", 1 - ease(clamp((p - .02) / .17)));
+    stage.dataset.progress = p.toFixed(4);
+    const cue = p >= .985 ? "Return to start" : p >= .42 ? "To the flowers" : "Follow the butterfly";
+    if (byId("cue").textContent !== cue) {
+      byId("cue").textContent = cue;
+      byId("arrow").textContent = p >= .985 ? "↑" : "↓";
     }
   }
-  function queue(){if(live()&&shown&&!document.hidden&&!frame)frame=requestAnimationFrame(()=>draw());}
-  function mode(){
-    const on=live();const inDialogRange=journey.getBoundingClientRect().bottom>0;
-    document.body.classList.toggle('motion-live',on);
-    canvas.hidden=!on;
-    toggle.hidden=!renderer||disabled||reduce.matches;
-    toggle.textContent=choice?'Enable camera':'Still view';
-    toggle.setAttribute('aria-pressed',String(choice));
-    if(!on){if(frame)cancelAnimationFrame(frame);frame=0;return;}
-    if(inDialogRange)draw(true);else queue();
+
+  function requestDraw() {
+    if (active && !document.hidden && !frame) frame = requestAnimationFrame(draw);
   }
-  canvas.addEventListener('webglcontextlost',(event)=>{event.preventDefault();disabled=true;mode();});
-  toggle.addEventListener('click',()=>{choice=!choice;mode();});
-  reduce.addEventListener('change',mode);
-  const observer=new IntersectionObserver(([entry])=>{shown=entry.isIntersecting;if(shown)queue();else if(frame){cancelAnimationFrame(frame);frame=0}});
-  observer.observe(stage);
-  window.addEventListener('resize',queue,{passive:true});
-  window.addEventListener('scroll',queue,{passive:true});
-  document.addEventListener('visibilitychange',()=>{
-    if(document.hidden&&frame){cancelAnimationFrame(frame);frame=0}
-    else queue();
+
+  function layout() {
+    if (!active) return;
+    const box = plate.getBoundingClientRect();
+    left = Math.max(0, 1672 - 941 * box.width / Math.max(1, box.height));
+    last = -1;
+    requestDraw();
+  }
+
+  function mode() {
+    const allowed = !reduce.matches;
+    if (!allowed && [still, follow].includes(document.activeElement)) {
+      byId("library").focus({preventScroll: true});
+    }
+    active = allowed && !userStill;
+    still.hidden = !allowed;
+    still.setAttribute("aria-pressed", String(userStill));
+    follow.hidden = !active;
+    guide.toggleAttribute("hidden", !active);
+    document.body.classList.toggle("live", active);
+    if (frame) cancelAnimationFrame(frame);
+    frame = 0;
+    if (active) {
+      layout();
+    } else {
+      stage.style.setProperty("--title", 0);
+      byId("progress").style.transform = "scaleX(0)";
+      delete stage.dataset.progress;
+    }
+  }
+
+  // No wheel or touch interception. The buttons provide keyboard-accessible stops.
+  function init() {
+    if (!CSS.supports("width", "1cqw") || !window.ResizeObserver) return;
+    still.addEventListener("click", () => { userStill = !userStill; mode(); });
+    follow.addEventListener("click", () => {
+      const p = position();
+      const stop = p < .42 ? .43 : p < .985 ? 1 : 0;
+      window.scrollTo({top: journey.offsetTop + stop * distance(), behavior: "smooth"});
+    });
+    window.addEventListener("scroll", requestDraw, {passive: true});
+    window.addEventListener("pageshow", layout);
+    document.addEventListener("visibilitychange", requestDraw);
+    reduce.addEventListener("change", mode);
+    new ResizeObserver(layout).observe(plate);
+    mode();
+  }
+
+  // Missing or undecodable sprites must leave an ordinary photograph and link.
+  const images = [...guide.querySelectorAll("image")].map(node => {
+    const image = new Image();
+    image.src = node.getAttribute("href");
+    return image;
   });
-  const depth=new Image();
-  depth.src=plate.getAttribute('src').startsWith('data:')?window.AESOAP_DEPTH_IMAGE:'./study-depth.png';
-  Promise.all([plate.decode(),depth.decode()]).then(()=>{
-    if(reduce.matches){mode();reduce.addEventListener('change',()=>{
-      if(!reduce.matches&&!renderer&&!disabled){renderer=makePipeline(depth);mode();}
-    }, {once:true});return;}
-    renderer=makePipeline(depth);mode();
-  }).catch(()=>{disabled=true;mode();});
+  Promise.all([plate, ...images].map(image => image.decode())).then(init, () => {});
 })();

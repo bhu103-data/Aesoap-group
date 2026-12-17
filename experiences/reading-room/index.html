@@ -1,48 +1,64 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#14120f">
-<meta name="description" content="A first-person approach into the original Aesoap reading room.">
-<title>A Quiet Approach | AESOAP</title>
-<link rel="stylesheet" href="room.css">
-<script src="room.js" defer></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#191912">
+  <meta name="description" content="Follow a butterfly through Aesoap’s reading room, from an open book to the flowers by the window.">
+  <title>The Reading Room | Aesoap</title>
+  <link rel="stylesheet" href="room.css">
+  <script src="room.js" defer></script>
 </head>
 <body>
-<a class="skip" href="#reading">Skip to the reading room notes</a>
-<header class="top">
-  <a class="wordmark" href="../index.html#ac-home" aria-label="Back to Aesoap">AESOAP</a>
-  <p class="edition">The Reading Room</p>
-  <button id="still-toggle" type="button" aria-pressed="false" hidden>Still view</button>
-</header>
-<main>
-  <div class="journey" id="journey">
-    <section class="stage" aria-labelledby="shot-title" id="stage">
-      <div class="view" aria-hidden="true">
-        <img id="plate" src="../media/home-reading-plate-r7.webp" width="1672" height="941" fetchpriority="high" alt="">
-        <canvas id="camera" hidden></canvas>
+  <a class="skip" href="#library">Skip to the library link</a>
+  <main id="journey">
+    <section id="stage" aria-labelledby="shot-title">
+      <header>
+        <a class="wordmark" href="../index.html#ac-home" aria-label="Back to Aesoap">AESOAP</a>
+        <button id="still" type="button" aria-pressed="false" hidden>Still view</button>
+      </header>
+      <div class="title">
+        <p>A Library for Women</p>
+        <h1 id="shot-title">The Reading <em>Room</em></h1>
+        <p class="hint" aria-hidden="true">Scroll to follow the butterfly</p>
       </div>
-      <div class="shade" aria-hidden="true"></div>
-      <div class="copy">
-        <p class="eyebrow">A Library for Women</p>
-        <h1 id="shot-title">A Quiet Approach</h1>
-        <p class="opening">A moment between the window and the reading chair.</p>
+      <div class="matte">
+        <div class="picture">
+          <img id="plate" src="../media/home-reading-plate-r7.webp" width="1672" height="941"
+               fetchpriority="high" alt="A woman reads beside an arched window. An amber Aesoap hand wash bottle stands on a stone table beside a lit candle.">
+          <!-- Same crop as the original. The silhouette clips only the butterfly. -->
+          <svg id="guide" viewBox="0 0 1672 941" preserveAspectRatio="xMaxYMid slice" aria-hidden="true" focusable="false" hidden>
+            <defs>
+              <clipPath id="behind-pump" clipPathUnits="userSpaceOnUse">
+                <path clip-rule="evenodd" d="M0 0H1672V941H0Z
+                  M1110 268Q1130 251 1248 258L1264 256V271L1250 275V303
+                  L1258 306V323L1278 328L1280 396H1272L1276 415
+                  Q1346 437 1344 490V810H1114V490Q1116 438 1181 413
+                  L1184 397H1171L1173 329L1193 323V305L1202 302V276
+                  Q1154 273 1118 285Z"/>
+              </clipPath>
+            </defs>
+            <g clip-path="url(#behind-pump)">
+              <g id="butterfly">
+                <g id="flying">
+                  <image id="far" href="wings/far.webp" x="-92" y="-105" width="216" height="174"/>
+                  <image id="near" href="wings/near.webp" x="-92" y="-105" width="216" height="174"/>
+                  <image href="wings/body.webp" x="-92" y="-105" width="216" height="174"/>
+                </g>
+                <image id="rest" href="wings/rest.webp" x="-38" y="-92" width="76" height="101" opacity="0"/>
+              </g>
+            </g>
+          </svg>
+        </div>
       </div>
-      <div class="caption">
-        <span class="hint">Scroll to approach</span>
-        <a href="#reading">Continue to the library <span aria-hidden="true">↓</span></a>
-      </div>
-      <div class="track" aria-hidden="true"><i id="progress"></i></div>
+      <footer>
+        <button id="follow" type="button" hidden>
+          <span id="cue">Follow the butterfly</span><span id="arrow" aria-hidden="true">↓</span>
+        </button>
+        <span class="track" aria-hidden="true"><span id="progress"></span></span>
+        <a id="library" href="../index.html#wl-2">Explore the library <span aria-hidden="true">→</span></a>
+      </footer>
     </section>
-  </div>
-  <section id="reading" class="exit" tabindex="-1">
-    <p class="eyebrow">From the reading room</p>
-    <h2>Make room for a story.</h2>
-    <p>Explore the Women’s Library proposal or return to the Aesoap folio.</p>
-    <div><a href="../index.html#wl-2">Explore the Women’s Library <span aria-hidden="true">→</span></a>
-    <a href="../index.html#ac-home">Back to Aesoap</a></div>
-  </section>
-</main>
+  </main>
 </body>
 </html>

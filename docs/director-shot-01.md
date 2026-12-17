@@ -1,27 +1,36 @@
-# Director's shot card — Shot 01: A Quiet Approach
+# Shot 01 · The Reading Room
 
-**Intent and source lock.** Deliver one reversible, first-person move inside the existing Aesoap reading-room hero, in English, without redressing the room. Use `site/media/home-reading-plate-r7.webp` from the released Aesoap build. The plate itself remains byte-identical. The separate Jiangnan render, floating bottle, oversized scene titles, and serial cutaways are not references for this shot.
+**Interaction study only.** The camera move is still waiting for source material. Keep this PR in draft. No release or second shot is approved.
 
-## Preflight (G3)
-| Beat | Frame, action, continuity |
+[Download the standalone preview](../prototypes/reading-room-shot-01.html) and open it in a browser. The room is entirely local. The wordmark and library link lead back to the existing website.
+
+## What the visitor controls now
+
+[Woodlight](https://www.woodlight.fr/) uses a small moving subject to direct attention through a scene. This study adopts that interaction using the butterfly already present on Aesoap's homepage. It uses no Woodlight art, code, typography or audio.
+
+| Scroll | Visible action |
 | --- | --- |
-| In | Eye-height wide; left shelving and reader, window behind, bottle and candle on the stone at right. The near flowers and stone edge are the nearest visual anchors. |
-| Move | One restrained forward and slightly right path, driven by scroll. Camera motion only. The reader, book, bottle, glass, candle, shadows, and exposure are locked in the source plate. No new hands or recreated label. |
-| Out | Come to rest on the original bottle still in contact with the same table. Keep the reader in the room on desktop. Hold the frame; no design or location change. A separate product insert is not yet approved. |
+| Start | The visitor sees the amber pump and the reading chair. The butterfly starts near the left flowers on wide screens and above the chair when the flowers fall outside a narrow crop. |
+| 43% | The butterfly sweeps above the reader and dips toward the open book. |
+| 72% | Its path crosses behind the opaque pump collar. A fixed silhouette clips the insect alone. |
+| End | It settles among the white flowers above the candle. The product and label remain clear. |
 
-- **Framing:** modest wide view from the approved plate. No simulation of a physical lens measurement, no overlay obscuring the label, no intro loader.
-- **Lighting:** fixed warm window and existing practical candle; no animated relighting that changes the source, generated dust, filters, or composited flame.
-- **Physics:** depth bands follow documented picture landmarks. Bottle base, candle base, moss bowl, and tabletop contact edge share the same starting depth band. Generate no new occluded region; cap travel to avoid stretches at silhouettes.
-- **Performance and language:** wheel/touch/keyboard use native document scroll; no autopan or auto-play. The source stays still under reduced motion or unsupported WebGL. English in site copy, controls, accessibility, and subtitles if any; no added audio or subtitles for this silent shot.
-- **Method and limits:** local depth-guided photographic reprojection, not new video generation, full-geometry reconstruction, or free walking. No paid tools or external generation submission. Compare rendered start/mid/end and reverse on real Chromium/WebKit; retain exact asset and G6 file evidence.
+Native scroll controls position, wing phase and landing in both directions. The bottom button visits the book, the flowers and the starting position. The photograph stays in its original perspective. There is no animated lighting, background displacement, product layer or artificial camera push.
 
-## Release gates
-G4 before render: exact room plate, no prior prototype asset, no copied Woodlight media, English bookends, one continuous path.  
-G6 before moving to Shot 02: inspect start/middle/end rendered frames, verify relative motion and no obvious silhouette warping/contact breaks, confirm keyboard/reduced-motion/fallback and take a user review. Browser/technical acceptance is not the user's aesthetic approval.
+The full 1672 × 941 photograph is the same first embedded WebP in `prototypes/dynamic-homepage.html` assembled by `scripts/reference-281-r7-home.py`. The butterfly uses the same prototype's near and far wings, body and resting pose. The guide uses the same right-aligned crop as the photograph. In still mode the guide and scroll extension disappear. The image and links remain available without JavaScript.
 
-## G6 review — candidate, not published
+## What is needed for the intended camera move
 
-- Compared actual rendered start, midpoint, end, and return frames in Chromium and WebKit at 1440, 768, 390, and 320 pixels. The table contact and label hold within the tested move; the narrow frame preserves the bottle and label rather than forcing the reader into the crop.
-- The frame returns to the same rendered photograph, with no accumulated camera drift. Both engines passed keyboard navigation, English copy, and reduced-motion checks. The self-contained file also passed Chromium at all four widths.
-- The candidate homepage's visible copy was checked in English, and the new entry and back navigation were exercised at desktop and mobile sizes. This is a targeted visual gate, not approval to publish or a full creative sign-off.
-- Review the downloadable HTML in a browser (scroll to move) or the short desktop screen recording. Decide whether the photographic motion feels natural before planning Shot 02. A larger walkaround or independently moving reader would require genuine additional viewpoints or production assets, not a stronger stretch of this plate.
+Begin one short step back and left of the existing composition, at the seated reader's eye level. Pass the foreground flowers. Reveal the chair arm and book. Stop beside the near corner of the stone table, with the original window and candle still illuminating the bottle. The minimum practical source is one uninterrupted, stabilized take along this path in the same set, or an equivalent view from the original editable scene. Keep focal length, exposure, white balance and light positions fixed. Check the reader, bottle and contact shadows at the beginning, middle and end.
+
+## Review
+
+The previous projection and its browser checks apply to commit `daed78c` only. The current motion is an interaction study. Check for clean occlusion, visible wings above the book, accurate landing, stable text, an unobstructed bottle from pump to base, and reversible scroll. Cross-browser review and creative sign-off remain pending.
+
+After the existing candidate build has assembled `site/reading-room`, regenerate the preview and run the browser checks from the repository root.
+
+```sh
+python3 scripts/immersive-room-preview.py prototypes/reading-room-shot-01.html
+python3 scripts/immersive-room-qa.py "file://$PWD/prototypes/reading-room-shot-01.html"
+AESOAP_BROWSER=webkit python3 scripts/immersive-room-qa.py "file://$PWD/prototypes/reading-room-shot-01.html"
+```
