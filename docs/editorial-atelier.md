@@ -11,3 +11,13 @@
 Extend the paperback palette and typography beyond the first screen: Materials, Hand Washes, campaign research and gallery captions, the closing chapter, and the credits/footer. Restore ivory contrast for the film heading and its satire disclaimer without touching the player, media, captions, or transcript. Provide a keyboard skip to the folio and a footer route to the top, chapter index, and proposal. Keep the legacy presentation and all eleven original templates intact.
 
 Only the genuine homepage photograph is high priority. Use native lazy loading for the later stage layers and inherited article imagery, assigning it before their source where the element is created in JavaScript. Keep every source, poster, transform and media file. Record cold-load transfer as a diagnostic, not as a real-device speed benchmark or fixed pass condition, and separately walk the whole document to verify images still decode. Run the existing release gate and the focused four-width keyboard, contrast, media-scheduling and layout checks.
+
+## Award-led directed edition
+
+This is a narrative revision, not a theme swap. Three specific transfers:
+
+- [Shopify’s Renaissance Edition](https://www.shopify.com/editions/winter2026) ([award record](https://www.globalwebdesignawards.com/sites/the-renaissance-edition)): separate a short, intentionally sequenced reading path from the dense reference material. Aesoap keeps the full seven-entry contents and adds *The Object → The Ritual → The Community*, with each landing on an existing chapter.
+- [Santioni Spirits](https://www.cssdesignawards.com/sites/santioni-spirits/50008/): the object earns its own frame before supporting material appears. Aesoap's signature bottle opens the five-product exhibition, with true reading and focus order and a dedicated row on narrow screens. The film bridge transitions from personal care to community rather than ending at the player.
+- [Casa Momo](https://www.cssdesignawards.com/sites/casa-momo/50388/): let the experience breathe and let photographs introduce the atmosphere. The Library keeps its original quiet reading image and the campaign's existing exhibits, adding a thin three-entry *Read / Watch / Join* index with real focusable destinations instead of duplicating images or adding a carousel.
+
+No copied assets, WebGL framework, scroll interception, or new continuous animation. Static links and responsive CSS support mouse, touch, keyboard, and reduced motion.
