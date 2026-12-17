@@ -1,5 +1,17 @@
 <style id="editorial-directed">
 /* A guided, still-scrollable folio. No new media or animation runtime. */
+/* Frame the existing plate like a printed image, not a floating panel.
+   A single inset rule replaces the broad scrolling box shadow. */
+#web-story #art-catalogue .ac-frame {
+  box-shadow: none !important;
+}
+@media (min-width: 1050px) {
+  #web-story #art-catalogue .ac-frame {
+    outline: 1px solid #b8ac9477;
+    outline-offset: -1px;
+  }
+}
+
 #web-story .folio-route,
 #web-story #wl-7 .folio-ways {
   box-sizing: border-box;
@@ -7,6 +19,7 @@
   display: grid;
   gap: 2px 12px;
   border-block: 1px solid var(--folio-rule);
+  contain: layout paint;
 }
 #web-story #art-catalogue .folio-route,
 #web-story #wl-7 .folio-ways {

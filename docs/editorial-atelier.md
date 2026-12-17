@@ -21,3 +21,7 @@ This is a narrative revision, not a theme swap. Three specific transfers:
 - [Casa Momo](https://www.cssdesignawards.com/sites/casa-momo/50388/): let the experience breathe and let photographs introduce the atmosphere. The Library keeps its original quiet reading image and the campaign's existing exhibits, adding a thin three-entry *Read / Watch / Join* index with real focusable destinations instead of duplicating images or adding a carousel.
 
 No copied assets, WebGL framework, scroll interception, or new continuous animation. Static links and responsive CSS support mouse, touch, keyboard, and reduced motion.
+
+## Motion direction
+
+Bring the short edition to life with one entrance per venue, not a looping effect on every screen. Reveal the opening headline, deck and button only once the approved photographic entry is ready; reveal the short route, signature product and campaign links only as visitors reach them. Existing candlelight and butterfly motion remain independent. All added entrances use only opacity and small translation, and finish within 680 ms. Cancel an active entrance if the visitor resumes scrolling or leaves the tab. Under reduced motion, nothing appears late or moves. There is no animation on the film player and no new asset to download.
