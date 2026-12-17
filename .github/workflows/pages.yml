@@ -18,6 +18,8 @@ on:
       - 'styles/editorial-sitewide.html'
       - 'styles/editorial-directed.html'
       - 'styles/editorial-motion.html'
+      - 'scripts/immersive-room.py'
+      - 'experiences/reading-room/**'
       - 'scripts/editorial-motion.py'
       - 'scripts/editorial-directed.py'
       - 'scripts/editorial-sitewide.py'
@@ -273,6 +275,7 @@ jobs:
             python3 scripts/editorial-sitewide.py
             python3 scripts/editorial-directed.py
             python3 scripts/editorial-motion.py
+            python3 scripts/immersive-room.py
           fi
       - name: Gate R6 on actual browser checks before publishing
         timeout-minutes: 20
