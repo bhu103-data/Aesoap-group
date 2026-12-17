@@ -3579,3 +3579,73 @@ qa.write_text(q,encoding='utf-8')
 # Keep secondary images and the optional bottle study off the critical path.
 import runpy
 runpy.run_path('scripts/defer-secondary.py', run_name='__main__')
+
+
+# Mac desktop presentation: improve hero contrast without masking the candle
+# scene, and stop sticky glass from being recomposited over each moving frame.
+# Keep the mobile/tablet and non-Mac render paths exactly as they were.
+m=json.loads(r.read_text())  # defer-secondary updates the release manifest
+assert sha(p)==m['index_sha256']
+mac_presentation=r"""<script id="mac-desktop-presentation-detection">
+(()=>{const n=navigator;const platform=n.userAgentData?.platform||n.platform||'';
+if(/^mac/i.test(platform)&&n.maxTouchPoints<2)document.documentElement.dataset.aesoapDesktopMac='true';
+})();
+</script>
+<style id="mac-desktop-presentation">
+@media (min-width:1050px) and (pointer:fine) and (hover:hover){
+html[data-aesoap-desktop-mac=true] body.delivery-v77.web-first:not(.vdeck-on)>header{
+ background:#faf9f6!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important
+}
+html[data-aesoap-desktop-mac=true] #web-story #art-catalogue .ac-hero::before{
+ display:block!important;opacity:1!important;
+ background:linear-gradient(90deg,rgba(23,19,13,.82),rgba(23,19,13,.69) 36%,rgba(23,19,13,.16) 60%,transparent 78%)!important
+}
+html[data-aesoap-desktop-mac=true] #web-story #art-catalogue .ac-hero .ac-copy :is(h1,.ac-deck){
+ color:#fffaf1!important;-webkit-text-fill-color:currentColor!important;text-shadow:none!important
+}
+/* Keep the current frame but stop the reader/SVG effects when offscreen. */
+html[data-aesoap-desktop-mac=true] #web-story #art-catalogue .ac-hero:not([data-r7-active=true]) .r8-scene,
+html[data-aesoap-desktop-mac=true] #web-story #art-catalogue .ac-hero:not([data-r7-active=true]) .r8-scene *,
+html[data-aesoap-desktop-mac=true] #web-story #art-catalogue .ac-hero:not([data-r7-active=true]) .r8-scene *::before,
+html[data-aesoap-desktop-mac=true] #web-story #art-catalogue .ac-hero:not([data-r7-active=true]) .r8-scene *::after{
+ animation-play-state:paused!important
+}
+html[data-aesoap-desktop-mac=true] #web-story #wl-1 .atelier-library .atelier-copy .group-narrative p:not(.group-fine){
+ font-size:clamp(18px,1.35vw,22px)!important;line-height:1.55!important
+}
+/* Keep the same visual system across the product, photo and campaign chapters. */
+html[data-aesoap-desktop-mac=true] #web-story :is(#wl-4,#wl-5) .r21-panel-gallery .r21-panel figcaption{
+ font-size:clamp(15px,1.06vw,18px)!important;line-height:1.55!important
+}
+html[data-aesoap-desktop-mac=true] #web-story :is(#intro,#wl-10,#wl-11) :is(p.atelier-words,.group-narrative p):not(.group-fine){
+ font-size:clamp(17px,1.22vw,21px)!important;line-height:1.55!important;max-width:65ch
+}
+html[data-aesoap-desktop-mac=true] #web-story #art-catalogue :is(#ac-craft,#ac-compare,#ac-library,#ac-finale) :is(.ac-editorial,.ac-bandcopy) p:not(.ac-kicker){
+ font-size:clamp(17px,1.22vw,21px)!important;line-height:1.55!important
+}
+/* Two rings remain visible on both bright cards and the dark hero/media. */
+html[data-aesoap-desktop-mac=true] :is(#web-story,body>header,dialog) :is(a,button,input,summary):focus-visible{
+ outline:2px solid #695035!important;outline-offset:3px!important;box-shadow:0 0 0 3px #fffaf1!important
+}
+html[data-aesoap-desktop-mac=true] body.delivery-v77.web-first:not(.vdeck-on)>header{
+ border-bottom:1px solid #d5cec0
+}
+}
+@media (prefers-reduced-motion:reduce) and (pointer:fine) and (hover:hover){
+ html[data-aesoap-desktop-mac=true],html[data-aesoap-desktop-mac=true] body,
+ html[data-aesoap-desktop-mac=true] #web-story{scroll-behavior:auto!important}
+ html[data-aesoap-desktop-mac=true] #web-story #art-catalogue .ac-hero .r8-scene,
+ html[data-aesoap-desktop-mac=true] #web-story #art-catalogue .ac-hero .r8-scene *,
+ html[data-aesoap-desktop-mac=true] #web-story #art-catalogue .ac-hero .r8-scene *::before,
+ html[data-aesoap-desktop-mac=true] #web-story #art-catalogue .ac-hero .r8-scene *::after{
+  animation-play-state:paused!important
+ }
+
+}
+</style>"""
+s=p.read_text(encoding='utf-8')
+assert s.count('</body>')==1
+p.write_text(s.replace('</body>',mac_presentation+'</body>'),encoding='utf-8')
+assert sha(site/m['film'])==m['film_sha256'] and sha(site/manifest['caption'])==manifest['caption_sha256']
+m.update(index_sha256=sha(p),mac_desktop_presentation_revision='sitewide-editorial-contrast-focus-and-motion')
+r.write_text(json.dumps(m,indent=2)+'\n')
