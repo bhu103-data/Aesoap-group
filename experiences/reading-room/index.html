@@ -1,81 +1,47 @@
 <!doctype html>
-<html lang="zh-Hans">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="description" content="Aesoap · 入室。可随滚动推进的第一人称中式书房。">
-<meta name="theme-color" content="#181b13">
-<title>入室 · AESOAP</title>
+<meta name="theme-color" content="#14120f">
+<meta name="description" content="A first-person approach into the original Aesoap reading room.">
+<title>A Quiet Approach | AESOAP</title>
 <link rel="stylesheet" href="room.css">
 <script src="room.js" defer></script>
 </head>
 <body>
-<a class="skip-room" href="#exit-room">跳过镜头，直接阅读</a>
-<header class="room-header">
-  <a href="../index.html#ac-home" aria-label="返回 Aesoap 首页" class="wordmark">AESOAP</a>
-  <span class="room-brand">入室 <span aria-hidden="true">/</span> ENTER THE STUDY</span>
-  <button type="button" id="room-mode" hidden aria-pressed="false">静态阅读</button>
+<a class="skip" href="#reading">Skip to the reading room notes</a>
+<header class="top">
+  <a class="wordmark" href="../index.html#ac-home" aria-label="Back to Aesoap">AESOAP</a>
+  <p class="edition">The Reading Room</p>
+  <button id="still-toggle" type="button" aria-pressed="false" hidden>Still view</button>
 </header>
-
-<main id="room-main">
+<main>
   <div class="journey" id="journey">
-    <div class="stage" id="stage">
-      <div class="world" aria-hidden="true">
-        <div class="hall">
-          <img class="hall-image" src="../media/jiangnan-study.webp" width="1672" height="941" alt="" fetchpriority="high" decoding="async">
-        </div>
-        <div class="window-wash"></div>
-        <div class="lattice lattice-left"></div>
-        <div class="lattice lattice-right"></div>
-        <div class="closer">
-          <img class="amber-picture" src="../media/native-product-ritual.webp" width="530" height="690" alt="" decoding="async">
-        </div>
-        <div class="reading-light"></div>
-        <span class="dust dust-one"></span><span class="dust dust-two"></span>
-        <div class="stage-shade"></div>
+    <section class="stage" aria-labelledby="shot-title" id="stage">
+      <div class="view" aria-hidden="true">
+        <img id="plate" src="../media/home-reading-plate-r7.webp" width="1672" height="941" fetchpriority="high" alt="">
+        <canvas id="camera" hidden></canvas>
       </div>
-      <div class="stage-copy" role="presentation">
-        <p class="stage-slug" id="shot-tag">01 / 门前</p>
-        <h1 id="shot-title">循光入室</h1>
-        <p id="shot-description">穿过木格与竹影，推开这一室暖光。</p>
+      <div class="shade" aria-hidden="true"></div>
+      <div class="copy">
+        <p class="eyebrow">A Library for Women</p>
+        <h1 id="shot-title">A Quiet Approach</h1>
+        <p class="opening">A moment between the window and the reading chair.</p>
       </div>
-      <nav class="room-controls" aria-label="选择镜头">
-        <a href="#shot-1" data-beat="0" aria-current="step">01 <span>入室</span></a>
-        <a href="#shot-2" data-beat="1">02 <span>案上</span></a>
-        <a href="#shot-3" data-beat="2">03 <span>窗边</span></a>
-        <a href="#exit-room" class="room-forward">跳过镜头 <span aria-hidden="true">↓</span></a>
-      </nav>
-      <div class="camera-track" aria-hidden="true"><i id="camera-progress"></i></div>
-    </div>
-    <div class="cue cue-first" id="shot-1" tabindex="-1"><span class="sr-only">第一幕：循光入室</span></div>
-    <div class="cue cue-second" id="shot-2" tabindex="-1"><span class="sr-only">第二幕：案上的琥珀</span></div>
-    <div class="cue cue-third" id="shot-3" tabindex="-1"><span class="sr-only">第三幕：留一页给自己</span></div>
+      <div class="caption">
+        <span class="hint">Scroll to approach</span>
+        <a href="#reading">Continue to the library <span aria-hidden="true">↓</span></a>
+      </div>
+      <div class="track" aria-hidden="true"><i id="progress"></i></div>
+    </section>
   </div>
-
-  <section class="room-stills" aria-label="三幕静态阅读">
-    <article id="still-1">
-      <img src="../media/jiangnan-study.webp" width="1672" height="941" alt="竹影与暖窗光映进有木格窗的中式书房">
-      <div><p>01 / 门前</p><h2>循光入室</h2><p>穿过木格与竹影，推开这一室暖光。</p></div>
-    </article>
-    <article id="still-2">
-      <img src="../media/native-product-ritual.webp" width="530" height="690" alt="窗边石面上的 Aesoap 琥珀瓶" loading="lazy">
-      <div><p>02 / 案上</p><h2>案上的琥珀</h2><p>视线落到瓶身：光穿过琥珀玻璃，停在石面上。</p></div>
-    </article>
-    <article id="still-3">
-      <img src="../media/v200-library-panorama.webp" width="682" height="147" alt="书页、花枝和烛光构成的阅读一角" loading="lazy">
-      <div><p>03 / 窗边</p><h2>留一页给自己</h2><p>抬眼见窗，坐下来读一会儿。</p></div>
-    </article>
-  </section>
-
-  <section class="exit-room" id="exit-room" tabindex="-1">
-    <p class="stage-slug">AESOAP / 女性图书馆</p>
-    <h2>从一间书房，走向更多人的故事。</h2>
-    <p>镜头到这里慢下来。接着回到 Aesoap，读图书馆提案，或看看案上的产品与材质。</p>
-    <div class="exit-links">
-      <a href="../index.html#wl-2">去女性图书馆 <span aria-hidden="true">→</span></a>
-      <a href="../index.html#ac-craft">看产品材质 <span aria-hidden="true">→</span></a>
-      <a href="../index.html#ac-home">返回首页</a>
-    </div>
+  <section id="reading" class="exit" tabindex="-1">
+    <p class="eyebrow">From the reading room</p>
+    <h2>Make room for a story.</h2>
+    <p>Explore the Women’s Library proposal or return to the Aesoap folio.</p>
+    <div><a href="../index.html#wl-2">Explore the Women’s Library <span aria-hidden="true">→</span></a>
+    <a href="../index.html#ac-home">Back to Aesoap</a></div>
   </section>
 </main>
 </body>

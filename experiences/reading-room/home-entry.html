@@ -3,7 +3,7 @@
   box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:12px;
   padding:15px clamp(16px,5.5vw,100px);min-height:60px;
   background:#26291c;color:#fff1d2!important;border-block:1px solid #aa916866;
-  text-decoration:none;font:500 clamp(15px,2vw,22px)/1.3 Georgia,"Songti SC",serif;
+  text-decoration:none;font:500 clamp(15px,2vw,22px)/1.3 Georgia,serif;
 }
 #aesoap-room-entry-link small {display:block;color:#e4cf9f;font:500 10px/1.5 system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase}
 #aesoap-room-entry-link:hover{background:#343924}
@@ -18,11 +18,11 @@ body.vdeck-on #aesoap-room-entry-link{display:none}
     const entry=document.createElement('a');
     entry.id='aesoap-room-entry-link';
     entry.href='reading-room/';
-    entry.setAttribute('aria-label','Enter the Study — first-person scrolling experience');
+    entry.setAttribute('aria-label','Enter the Reading Room');
     const title=document.createElement('span');
     const label=document.createElement('small');
-    label.textContent='First-person scroll experience';
-    title.append(label,document.createTextNode('Enter the Study / 入室'));
+    label.textContent='A first-person view';
+    title.append(label,document.createTextNode('Enter the Reading Room'));
     const arrow=document.createElement('span');
     arrow.setAttribute('aria-hidden','true');arrow.textContent='→';
     entry.append(title,arrow);

@@ -26,6 +26,7 @@ No copied assets, WebGL framework, scroll interception, or new continuous animat
 
 Bring the short edition to life with one entrance per venue, not a looping effect on every screen. Reveal the opening headline, deck and button only once the approved photographic entry is ready; reveal the short route, signature product and campaign links only as visitors reach them. Existing candlelight and butterfly motion remain independent. All added entrances use only opacity and small translation, and finish within 680 ms. Cancel an active entrance if the visitor resumes scrolling or leaves the tab. Under reduced motion, nothing appears late or moves. There is no animation on the film player and no new asset to download.
 
-## Woodlight study: first-person Jiangnan room
 
-We observed [the public Woodlight homepage](https://www.woodlight.fr/) move from its near-field grasses to an advancing, receding landscape while copy stayed fixed. In the Aesoap experience, a Chinese lattice sits in the near plane, the warm study stays behind it, and the viewer advances toward two original Aesoap detail photographs. This is a custom scroll-driven, layered photographic camera, not a copy of the Woodlight scene or a freely walkable 3D environment. The original proposal and audio/captions are untouched. See the project skill in `skills/aesoap-immersive-craft/SKILL.md` for clean-room iteration.
+## Director revision: the original study
+
+The rejected Jiangnan treatment has been removed from the candidate. The English first-person entry now uses the exact Aesoap reading-room plate, with no second scene or detached product layer. See [the single-shot director card](director-shot-01.md) and its acceptance gates before planning another camera beat.
