@@ -1,0 +1,156 @@
+<style id="editorial-sitewide">
+/* One editorial system across the catalogue, film, project and closing. */
+body.delivery-v77.web-first:not(.vdeck-on) {
+  --folio-olive: #46523a;
+  --folio-ink: #292823;
+  --folio-paper: #faf9f6;
+  --folio-rule: #cec5b6;
+  --folio-ivory: #fff1d9;
+  --folio-gutter: clamp(18px, 5.5vw, 100px);
+  --folio-reading: clamp(15px, 1vw + 8px, 18px);
+}
+#web-story :is(#ac-craft,#ac-compare,#ac-library) .ac-bandcopy h2,
+#web-story :is(#site-opening,#intro,#compare,#retail,#value,#reviews,#audience,.r25-library-panel):not(#wl-11)
+  :is(.atelier-title,.visual-heading,.web-scene-title) {
+  text-wrap: balance;
+}
+#web-story #art-catalogue :is(#ac-craft,#ac-compare,#ac-library) .ac-bandcopy > p:not(.ac-kicker),
+#web-story #art-catalogue #ac-library .ac-editorial p:not(.ac-kicker) {
+  line-height: 1.55 !important;
+  font-size: var(--folio-reading) !important;
+}
+#web-story #art-catalogue :is(#ac-craft,#ac-compare,#ac-library) .ac-bandcopy h2::before {
+  content: "";
+  display: block;
+  width: 2.5rem;
+  border-top: 1px solid #8b977c;
+  margin-bottom: .45em;
+}
+#web-story #art-catalogue #ac-compare .ac-feature .ac-pack {
+  border-bottom: 1px solid #8b977c;
+}
+#web-story #art-catalogue #ac-compare .ac-price {
+  font-variant-numeric: tabular-nums;
+}
+#web-story #art-catalogue #ac-craft .ac-gallery a:hover {
+  border-color: var(--folio-olive) !important;
+}
+#web-story :is(#intro,#compare,#retail,#value,#reviews,#audience) .web-scene-title,
+#web-story :is(#intro,#compare,#retail,#value,#reviews,#audience) .atelier-title {
+  text-underline-offset: .18em;
+}
+#web-story .r25-library-panel :is(.r21-panel-gallery,.atelier-campaign) {
+  --folio-gallery-rule: #8b977c;
+}
+#web-story :is(#wl-4,#wl-5,#wl-7) .r21-panel-gallery .r21-panel {
+  border-top-color: var(--folio-gallery-rule) !important;
+}
+#web-story :is(#wl-4,#wl-5,#wl-7) .r21-panel-gallery figcaption {
+  line-height: 1.52 !important;
+}
+#web-story #wl-7 .atelier-campaign-head .atelier-title {
+  border-inline-start: 1px solid #8b977c;
+  padding-inline-start: clamp(10px, 1.5vw, 22px);
+}
+#web-story #wl-11 .atelier-copy .atelier-title {
+  text-wrap: balance;
+}
+#web-story #parody .web-chapter .vd-main.film {
+  align-content: start;
+  row-gap: clamp(10px, 1.2vw, 16px) !important;
+}
+#web-story #parody .web-chapter .vd-main.film > .vd-copy,
+#web-story #parody .web-chapter .vd-main.film > .vd-copy
+  :is(h1,h2,h3,p,a,span,small,strong,em,.web-scene-title) {
+  color: var(--folio-ivory) !important;
+}
+#web-story #parody .web-chapter .vd-main.film > .vd-copy p {
+  line-height: 1.55 !important;
+}
+#web-story #parody .vd-main.film > .film-studio-context,
+#web-story #parody .vd-film .v76-film-tools,
+#web-story #parody .vd-film .v76-film-tools :is(span,a,strong,small,p) {
+  color: var(--folio-ivory) !important;
+}
+#web-story #parody .vd-main.film > .film-studio-context {
+  margin-block: 0 !important;
+  line-height: 1.5;
+}
+#web-story #parody .v279-controls :is(button,input):focus-visible {
+  outline: 2px solid var(--folio-olive) !important;
+  outline-offset: 2px;
+}
+#web-story #parody .v279-controls input[type="range"] {
+  accent-color: var(--folio-olive);
+}
+body.delivery-v77.web-first:not(.vdeck-on) > footer.footer {
+  border-block-start: 1px solid var(--folio-rule);
+  padding-inline: var(--folio-gutter);
+}
+body.delivery-v77.web-first:not(.vdeck-on) .folio-footer-nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0 clamp(12px, 3vw, 38px);
+  border-block-end: 1px solid var(--folio-rule);
+  padding-block-end: 10px;
+  margin: 0 auto 22px;
+  max-width: 54rem;
+}
+body.delivery-v77.web-first:not(.vdeck-on) .folio-footer-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 8px;
+  font: 500 14px/1.4 system-ui,sans-serif;
+  text-underline-offset: .24em;
+}
+body.delivery-v77.web-first:not(.vdeck-on) :is(.folio-footer-nav a,.skip-link):focus-visible,
+#web-story :is(#ac-craft,#ac-compare,#ac-library,#wl-4,#wl-7) :is(a,button):focus-visible {
+  outline: 2px solid var(--folio-olive);
+  outline-offset: 3px;
+}
+body:not(.delivery-v77.web-first) .folio-footer-nav,
+body.vdeck-on .folio-footer-nav { display: none; }
+
+@media(max-width: 599px) {
+  #web-story #art-catalogue #ac-craft .ac-gallery > a > span:not(.ac-cinema-light) {
+    overflow-wrap: anywhere;
+  }
+  #web-story :is(#wl-4,#wl-5,#wl-7) .r21-panel-gallery figcaption {
+    overflow-wrap: anywhere;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html:has(body.delivery-v77.web-first:not(.vdeck-on)) { scroll-behavior: auto !important; }
+}
+</style>
+<script id="editorial-sitewide-navigation">
+(() => {
+  function init() {
+    const nav = document.querySelector('#art-catalogue .r38-chapter-nav');
+    const footer = document.querySelector('footer .folio-footer-nav');
+    const main = document.getElementById('web-story');
+    if (!nav || !footer || !main) return;
+    nav.id = 'aesoap-chapters';
+    for (const target of [main, nav, document.getElementById('ac-home')].filter(Boolean)) {
+      if (!target.hasAttribute('tabindex')) target.tabIndex = -1;
+    }
+    const skip = document.querySelector('a.skip-link');
+    skip?.addEventListener('click', event => {
+      if (!document.body.matches('.delivery-v77.web-first:not(.vdeck-on)')) return;
+      event.preventDefault();
+      main.focus({preventScroll:true});
+      main.scrollIntoView({block:'start',behavior:'instant'});
+    });
+    footer.addEventListener('click', event => {
+      const link = event.target.closest('a');
+      const target = link && document.getElementById(link.hash.slice(1));
+      if (target?.hasAttribute('tabindex')) target.focus({preventScroll:true});
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, {once:true});
+  else init();
+})();
+</script>

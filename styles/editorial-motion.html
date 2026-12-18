@@ -1,0 +1,127 @@
+<style id="editorial-motion">
+#web-story :is(.folio-route,.folio-ways)>a>svg {
+  transform: translateX(0);
+}
+@media (prefers-reduced-motion:no-preference) {
+  #web-story :is(.folio-route,.folio-ways)>a>svg {
+    transition: transform 180ms cubic-bezier(.2,.65,.3,1);
+  }
+  #web-story :is(.folio-route,.folio-ways)>a:focus-visible>svg {transform: translateX(4px);}
+}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+  #web-story :is(.folio-route,.folio-ways)>a:hover>svg {transform: translateX(4px);}
+}
+/* Keep the photographed flame and hand in-frame while scrolling. Suspend
+   only the live brightness/compositing work; the idle finish returns at rest. */
+html[data-aesoap-scrolling=true] #web-story #art-catalogue .r8-scene :is(.r39-flame,.r39-light-receiver) {
+  filter: none !important;
+}
+html[data-aesoap-scrolling=true] #web-story #art-catalogue .r8-scene .r22-candle-light {
+  mix-blend-mode: normal !important;
+}
+/* Nothing depends on the animation to become visible. */
+@media (prefers-reduced-motion:reduce) {
+  #web-story :is(.folio-route,.folio-ways)>a>svg {
+    transition: none !important;
+    transform: none !important;
+  }
+}
+</style>
+<script id="editorial-motion-js">
+(() => {
+  function init() {
+    if (!document.body.matches('.delivery-v77.web-first:not(.vdeck-on)')) return;
+    if (!Element.prototype.animate || !window.IntersectionObserver) return;
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    const root = document.documentElement;
+    const active = new Set();
+    const waiting = new Map();
+    const visible = new Set();
+    const plans = new Map([
+      ['#art-catalogue .ac-hero .ac-copy', [':scope > h1', ':scope > .ac-deck', ':scope > .ac-cta']],
+      ['#art-catalogue .folio-route', [':scope > a']],
+      ['#ac-compare .folio-featured', [':scope > .ac-feature', ':scope > .ac-product:not(.ac-feature)']],
+      ['#wl-7 .folio-ways', [':scope > a']]
+    ]);
+    const canPlay = () => root.dataset.aesoapBoot === 'ready' && !reduced.matches && !document.hidden &&
+      root.dataset.aesoapScrolling !== 'true' && !document.body.classList.contains('vdeck-on');
+    function cancelActive() {
+      for (const effect of active) effect.cancel();
+      active.clear();
+      window.removeEventListener('scroll',cancelActive);
+    }
+    function forget(effect) {
+      active.delete(effect);
+      if (!active.size) window.removeEventListener('scroll',cancelActive);
+    }
+    function play(group, lines) {
+      observer.unobserve(group);
+      waiting.delete(group);
+      visible.delete(group);
+      if (group.matches(':focus-within')) return;
+      group.dataset.folioMotion = 'played';
+      for (const [i,line] of lines.entries()) {
+        const effect = line.animate([
+          {opacity:.68, transform:'translateY(12px)'},
+          {opacity:1, transform:'translateY(0)'}
+        ], {delay:Math.min(i,4)*55, duration:460, easing:'cubic-bezier(.2,.65,.3,1)', fill:'none'});
+        active.add(effect);
+        window.addEventListener('scroll',cancelActive,{passive:true});
+        effect.finished.then(() => forget(effect), () => forget(effect));
+      }
+    }
+    function flush() {
+      if (!canPlay()) return;
+      for (const group of visible) {
+        if (waiting.has(group)) play(group,waiting.get(group));
+      }
+      if (!waiting.size) observer.disconnect();
+    }
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) visible.add(entry.target);
+        else visible.delete(entry.target);
+      }
+      flush();
+    }, {threshold:.25});
+    function start() {
+      if (reduced.matches) return;
+      for (const [selector,childSelectors] of plans) {
+        const group = document.querySelector(selector);
+        if (group && !group.dataset.folioMotion && !waiting.has(group)) {
+          const lines=childSelectors.flatMap(child=>[...group.querySelectorAll(child)]);
+          if (lines.length) {
+            waiting.set(group,lines);
+            observer.observe(group);
+          }
+        }
+      }
+    }
+    document.addEventListener('visibilitychange',() => {
+      if (document.hidden) cancelActive();
+      else flush();
+    });
+    reduced.addEventListener('change',() => {
+      if (reduced.matches) {
+        cancelActive();
+        observer.disconnect();
+        waiting.clear();
+        visible.clear();
+      } else start();
+    });
+    window.addEventListener('aesoap-scroll-settled',flush,{passive:true});
+    if (root.dataset.aesoapBoot !== 'ready') {
+      const boot = new MutationObserver(() => {
+        if (root.dataset.aesoapBoot === 'ready') {
+          boot.disconnect();
+          flush();
+        }
+      });
+      boot.observe(root,{attributes:true,attributeFilter:['data-aesoap-boot']});
+    }
+    start();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded',init,{once:true});
+  else init();
+})();
+</script>

@@ -14,6 +14,18 @@ on:
       - 'scripts/reference-281-r5-film.py'
       - 'scripts/reference-281-r6.py'
       - 'styles/reference-281-r6-editorial.html'
+      - 'styles/editorial-atelier.html'
+      - 'styles/editorial-sitewide.html'
+      - 'styles/editorial-directed.html'
+      - 'styles/editorial-motion.html'
+      - 'scripts/immersive-room.py'
+      - 'scripts/home-camera-qa.py'
+      - 'prototypes/reading-room-entrance.html'
+      - 'experiences/reading-room/**'
+      - 'scripts/editorial-motion.py'
+      - 'scripts/editorial-directed.py'
+      - 'scripts/editorial-sitewide.py'
+      - 'scripts/editorial-atelier.py'
       - 'scripts/reference-281-r6-qa.py'
       - 'scripts/reference-281-r7-home.py'
       - 'prototypes/dynamic-homepage.html'
@@ -258,6 +270,14 @@ jobs:
           if python3 -c "import json; assert json.load(open('site/release.json')).get('visual_revision') == '281-r6'"; then
             python3 scripts/reference-281-r7-home.py
           fi
+      - name: Apply editorial typography and accessible chapter index
+        run: |
+          if python3 -c "import json; assert json.load(open('site/release.json')).get('visual_revision') == '281-r6'"; then
+            python3 scripts/editorial-atelier.py
+            python3 scripts/editorial-sitewide.py
+            python3 scripts/editorial-directed.py
+            python3 scripts/editorial-motion.py
+          fi
       - name: Gate R6 on actual browser checks before publishing
         timeout-minutes: 20
         run: |
@@ -267,6 +287,13 @@ jobs:
             /tmp/aesoap-qa/bin/python -m playwright install --with-deps chromium
             /tmp/aesoap-qa/bin/python scripts/reference-281-r6-qa.py
           fi
+      - name: Embed Shot 01 and check the complete homepage before Pages upload
+        timeout-minutes: 6
+        run: |
+          if python3 -c "import json; assert json.load(open('site/release.json')).get('visual_revision') == '281-r6'"; then
+            python3 scripts/immersive-room.py
+            /tmp/aesoap-qa/bin/python scripts/home-camera-qa.py
+          fi
       - name: Retain R6 browser evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -275,6 +302,7 @@ jobs:
           path: |
             qa-r6-*.png
             qa-r6.json
+            qa-r6-room.json
           if-no-files-found: ignore
           retention-days: 7
       - uses: actions/configure-pages@v5

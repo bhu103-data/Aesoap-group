@@ -1,0 +1,300 @@
+<style id="editorial-directed">
+/* A guided, still-scrollable folio. No new media or animation runtime. */
+/* Frame the existing plate like a printed image, not a floating panel.
+   A single inset rule replaces the broad scrolling box shadow. */
+#web-story #art-catalogue .ac-frame {
+  box-shadow: none !important;
+}
+@media (min-width: 1050px) {
+  #web-story #art-catalogue .ac-frame {
+    outline: 1px solid #b8ac9477;
+    outline-offset: -1px;
+  }
+}
+
+#web-story .folio-route,
+#web-story #wl-7 .folio-ways {
+  box-sizing: border-box;
+  min-width: 0;
+  display: grid;
+  gap: 2px 12px;
+  border-block: 1px solid var(--folio-rule);
+  contain: layout paint;
+}
+#web-story #art-catalogue .folio-route,
+#web-story #wl-7 .folio-ways {
+  background: var(--folio-paper);
+  color: var(--folio-ink);
+}
+#web-story #art-catalogue .folio-route {
+  padding: clamp(14px,2vw,26px) var(--folio-gutter);
+  background: #f0eee5;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+}
+#web-story .folio-route-heading,
+#web-story #wl-7 .folio-ways-heading {
+  grid-column: 1 / -1;
+  font: 600 11px/1.4 system-ui,sans-serif;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: var(--folio-olive);
+  margin: 0 0 8px;
+}
+#web-story .folio-route > a,
+#web-story #wl-7 .folio-ways > a {
+  text-decoration: none;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr) auto;
+  align-content: center;
+  align-items: baseline;
+  gap: 4px 10px;
+  min-height: 62px;
+  box-sizing: border-box;
+  padding: 9px 5px;
+  border-block-start: 1px solid var(--folio-rule);
+  color: var(--folio-ink) !important;
+  font: 400 clamp(15px,1.5vw,22px)/1.15 Georgia,serif;
+}
+#web-story .folio-route > a small,
+#web-story #wl-7 .folio-ways > a small {
+  grid-column: 2;
+  font: 400 11px/1.35 system-ui,sans-serif;
+  color: var(--folio-olive);
+}
+#web-story .folio-route a > .folio-route-num,
+#web-story #wl-7 .folio-ways a > .folio-route-num {
+  font: 500 10px/1.2 system-ui,sans-serif;
+  color: var(--folio-olive);
+  letter-spacing: .09em;
+}
+#web-story :is(.folio-route,.folio-ways) > a:hover,
+#web-story :is(.folio-route,.folio-ways) > a:focus-visible {
+  background: #e9e7dd;
+  border-block-start-color: var(--folio-olive);
+}
+#web-story :is(.folio-route,.folio-ways) > a:focus-visible {
+  outline: 2px solid var(--folio-olive);
+  outline-offset: -2px;
+}
+#web-story #art-catalogue .r38-chapter-nav > a[aria-current="location"] {
+  border-top-color: var(--folio-olive);
+  background: #efede5;
+}
+#web-story #art-catalogue #ac-compare .ac-exhibition.folio-featured {
+  display: grid !important;
+  grid-template-columns: minmax(0,1.65fr) repeat(4,minmax(0,1fr)) !important;
+  align-items: end;
+}
+#web-story #art-catalogue #ac-compare .folio-featured > .ac-feature {
+  background: #f0eee5 !important;
+  border: 1px solid #a7ac96 !important;
+  padding-inline: clamp(7px,1vw,16px) !important;
+}
+#web-story #art-catalogue #ac-compare .folio-featured > .ac-feature::before {
+  content: "THE SIGNATURE";
+  display: block;
+  font: 600 10px/1.4 system-ui,sans-serif;
+  letter-spacing: .13em;
+  color: var(--folio-olive);
+  text-align: center;
+  padding-block: 4px 8px;
+}
+#web-story #art-catalogue :is(#ac-craft,#ac-compare,#ac-library) .ac-bandcopy .ac-cta {
+  background: var(--folio-olive) !important;
+  color: var(--folio-ivory) !important;
+  min-height: 44px;
+  box-sizing: border-box;
+}
+#web-story #art-catalogue :is(#ac-craft,#ac-compare,#ac-library) .ac-bandcopy .ac-cta:hover,
+#web-story #art-catalogue #ac-compare .folio-featured > .ac-feature .r9-atelier-link:hover {
+  background: #546246 !important;
+}
+#web-story #art-catalogue #ac-compare .folio-featured > .ac-feature .r9-atelier-link {
+  overflow-wrap: anywhere;
+  background: var(--folio-olive) !important;
+  color: var(--folio-ivory) !important;
+  text-decoration: none;
+}
+#web-story #parody .vd-main.film > .film-studio-bridge.folio-bridge {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  align-items: center;
+  margin-inline: auto;
+  text-align: left;
+  gap: 6px clamp(12px,3vw,48px);
+  padding-block: 16px;
+  width: 100%;
+}
+#web-story #parody .folio-bridge .folio-bridge-label {
+  grid-column: 1 / -1;
+  font: 500 11px/1.4 system-ui,sans-serif;
+  text-transform: uppercase;
+  letter-spacing: .15em;
+  color: #d9c7a3;
+}
+#web-story #parody .folio-bridge > p { margin: 0; }
+#web-story #parody .folio-bridge > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--folio-ivory) !important;
+}
+#web-story #wl-7 .folio-ways {
+  padding-block: 12px;
+  margin-block: 4px 22px;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+}
+#web-story #wl-7 [id^="folio-proposal-"] {
+  scroll-margin-top: 8px;
+}
+#web-story #wl-7 [id^="folio-proposal-"]:target {
+  outline: 2px solid var(--folio-olive);
+  outline-offset: 3px;
+}
+body:not(.delivery-v77.web-first) :is(.folio-route,.folio-ways),
+body.vdeck-on :is(.folio-route,.folio-ways) { display: none !important; }
+@media (max-width:1049px) {
+  #web-story #art-catalogue #ac-compare .ac-exhibition.folio-featured {
+    grid-template-columns: repeat(4,minmax(0,1fr)) !important;
+  }
+  #web-story #art-catalogue #ac-compare .folio-featured > .ac-feature {
+    grid-column: 1 / -1;
+    display: grid !important;
+    grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+    align-items: center;
+    column-gap: clamp(8px,2vw,18px);
+    text-align: left;
+  }
+  #web-story #art-catalogue #ac-compare .folio-featured > .ac-feature::before {
+    grid-column: 1 / -1;
+    text-align: left;
+  }
+  #web-story #art-catalogue #ac-compare .folio-featured > .ac-feature .r9-atelier-link {
+    grid-column: 2;
+  }
+}
+@media (max-width:599px) {
+  #web-story #art-catalogue .folio-route,
+  #web-story #wl-7 .folio-ways,
+  #web-story #parody .vd-main.film > .film-studio-bridge.folio-bridge {
+    grid-template-columns: minmax(0,1fr);
+  }
+  #web-story #art-catalogue #ac-compare .ac-exhibition.folio-featured {
+    grid-template-columns: repeat(2,minmax(0,1fr)) !important;
+  }
+}
+@media (forced-colors: active) {
+  #web-story #art-catalogue .folio-route a:focus-visible,
+  #web-story #wl-7 .folio-ways a:focus-visible,
+  #web-story #wl-7 [id^="folio-proposal-"]:target { outline-color: Highlight; }
+}
+</style>
+<script id="editorial-directed-js">
+(() => {
+  const chapter = (href, number, title, detail) => {
+    const a = document.createElement('a');
+    a.href = href;
+    const marker = document.createElement('span');
+    marker.className = 'folio-route-num';
+    marker.setAttribute('aria-hidden','true');
+    marker.textContent = number;
+    const label = document.createElement('span');
+    label.textContent = title;
+    const svg = 'http://www.w3.org/2000/svg';
+    const arrow = document.createElementNS(svg,'svg');
+    arrow.setAttribute('aria-hidden','true');
+    arrow.setAttribute('width','12');
+    arrow.setAttribute('height','12');
+    arrow.setAttribute('viewBox','0 0 12 12');
+    const stroke = document.createElementNS(svg,'path');
+    stroke.setAttribute('d','M1 6h9m-3-3 3 3-3 3');
+    stroke.setAttribute('stroke','currentColor');
+    stroke.setAttribute('fill','none');
+    arrow.append(stroke);
+    a.append(marker,label,arrow);
+    if (detail) {
+      const copy = document.createElement('small');
+      copy.textContent = detail;
+      a.append(copy);
+    }
+    return a;
+  };
+
+  function init() {
+    const index = document.querySelector('#art-catalogue .r38-chapter-nav');
+    const exhibition = document.querySelector('#ac-compare .ac-exhibition');
+    const signature = exhibition?.querySelector(':scope > .ac-feature');
+    const bridge = document.querySelector('#parody .film-studio-bridge');
+    const proposal = document.querySelector('#wl-7 .r21-panel-gallery');
+    const campaign = document.querySelector('#wl-7 .atelier-campaign');
+    if (!index || !exhibition || !signature || !proposal || !campaign) return;
+    if (document.querySelector('.folio-route')) return;
+
+    // Chapters remain ordinary links. The alternate editorial route is short,
+    // independent from the existing full seven-entry index and classroom deck.
+    const route = document.createElement('nav');
+    route.className = 'folio-route';
+    route.setAttribute('aria-label','The short edition');
+    const routeHeading = document.createElement('p');
+    routeHeading.className = 'folio-route-heading';
+    routeHeading.textContent = 'The short edition';
+    route.append(routeHeading,
+      chapter('#ac-craft','01','The Object','Study the label, pump and material.'),
+      chapter('#parody','02','The Ritual','A 48.55-second film on perceived value.'),
+      chapter('#wl-7','03','The Community','A campaign proposal for the Women’s Library.'));
+    // Lead with the guided route, followed by the original detailed index.
+    index.before(route);
+    const sync = () => {
+      const current = location.hash;
+      for (const link of index.querySelectorAll(':scope > a')) {
+        if (link.hash === current) link.setAttribute('aria-current','location');
+        else link.removeAttribute('aria-current');
+      }
+    };
+    sync();
+    window.addEventListener('hashchange',sync);
+
+    // One strong photograph leads the comparison, in reading and DOM order.
+    // Move rather than clone the node so its existing handlers stay attached.
+    exhibition.prepend(signature);
+    exhibition.classList.add('folio-featured');
+
+    if (bridge) {
+      bridge.classList.add('folio-bridge');
+      const label = document.createElement('span');
+      label.className = 'folio-bridge-label';
+      label.textContent = 'Next chapter · The Women’s Library';
+      bridge.prepend(label);
+    }
+
+    // Index the existing exhibits rather than duplicate them or turn them
+    // into carousels. Selecting an entry focuses its original figure.
+    const selectors = [
+      ['read','.r41-book-panel','Read','Free reading list'],
+      ['watch','.r21-panel:has(img[src$="v24-care.jpg"])','Watch','Local writers'],
+      ['join','.r21-panel:has(img[src$="v24-share.jpg"])','Join','Events and feedback']
+    ];
+    const ways = document.createElement('nav');
+    ways.className = 'folio-ways';
+    ways.setAttribute('aria-label','Ways to take part');
+    const waysHeading = document.createElement('p');
+    waysHeading.className = 'folio-ways-heading';
+    waysHeading.textContent = 'Ways to take part';
+    ways.append(waysHeading);
+    for (const [i,[slug,selector,title,detail]] of selectors.entries()) {
+      const figure = proposal.querySelector(selector);
+      if (!figure) continue;
+      figure.id = 'folio-proposal-' + slug;
+      figure.tabIndex = -1;
+      const link = chapter('#'+figure.id,String(i+1).padStart(2,'0'),title,detail);
+      link.addEventListener('click',() => figure.focus({preventScroll:true}));
+      ways.append(link);
+    }
+    if (ways.querySelectorAll('a').length === 3) proposal.before(ways);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded',init,{once:true});
+  else init();
+})();
+</script>
