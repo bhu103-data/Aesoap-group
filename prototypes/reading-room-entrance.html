@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!-- Draft review only. Download this file and open it while online.
+     For a portable build, inline the approved 1672 × 941 WebP as a data URI.
+     SHA-256 0969939400296ff1fb8491db9f7339cdc96cae9796969817295c658213144caf
+     The entrance is proposed geometry. The room uses a single photograph.
+     Keep separate from the existing butterfly experiment and the live site. -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#191611">
+<meta name="description" content="An interactive study of the entrance to the Aesoap reading room.">
+<title>The Reading Room — Shot 01 · Aesoap</title>
+<style>
+:root{color-scheme:dark;--paper:#fff6e3;--gold:#edcf9e;--pad:clamp(24px,5.1vw,102px);--vh:100vh;--artH:min(100vh,89.286vw);--artW:min(100vw,194vh);background:#191611;color:var(--paper);font:15px/1.4 "Helvetica Neue",Arial,sans-serif;scrollbar-width:none}
+@supports(height:100svh){:root{--vh:100svh;--artH:min(100svh,89.286vw);--artW:min(100vw,194svh)}}
+*{box-sizing:border-box}
+body,h1,p,figure{margin:0}
+body{overflow-x:hidden}
+::-webkit-scrollbar{display:none}
+html.live main{height:calc(var(--vh) + clamp(850px,132vh,1800px))}
+#stage{position:fixed;inset:0 0 auto;height:var(--vh);isolation:isolate;display:grid;place-items:center;overflow:hidden}
+#scene{position:relative;width:var(--artW);height:var(--artH);overflow:hidden;touch-action:pan-y pinch-zoom;isolation:isolate}
+#plate,#aisle{position:absolute;inset:0;display:block;max-width:none;max-height:none;width:100%;height:100%}
+#plate{object-fit:cover;object-position:82% 50%}
+#aisle{pointer-events:none}
+#scene:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(15,10,6,.55),transparent 18%,transparent 85%,rgba(15,10,6,.63))}
+#chrome{position:absolute;inset:0;width:var(--artW);height:var(--artH);margin:auto;display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;padding:max(22px,3.55vh,env(safe-area-inset-top)) var(--pad) max(26px,4.4vh,env(safe-area-inset-bottom));pointer-events:none;text-shadow:0 1px 10px #1a0f06a6}
+header,footer,.pair{display:flex;align-items:center;justify-content:space-between}
+.brand{font:normal clamp(18px,1.87vw,32px)/1 Georgia,'Times New Roman',serif;letter-spacing:.205em}
+button{appearance:none;pointer-events:auto;cursor:pointer;min-height:46px;border:0;background:none;padding:0;color:inherit;display:inline-flex;gap:13px;align-items:center;font:inherit;letter-spacing:.035em;text-shadow:inherit;touch-action:manipulation}
+button:focus-visible{outline:2px solid var(--paper);outline-offset:5px}
+button:disabled{cursor:default}
+button[hidden],*[hidden]{display:none!important}
+#mode{font-size:13px;gap:10px}
+#mode svg{width:17px;height:17px}
+#mode[data-still=true] .pause,#mode[data-still=false] .resume{display:none}
+#intro{position:absolute;left:var(--pad);top:49%;transform:translateY(-50%);pointer-events:none}
+.eyebrow{display:flex;align-items:center;gap:15px;color:var(--gold);font-size:clamp(10px,.82vw,14px);letter-spacing:.19em;text-transform:uppercase;margin:0 0 clamp(16px,2.5vh,30px)}
+.eyebrow:before{content:'';display:block;width:clamp(22px,2.7vw,54px);height:1px;background:currentColor}
+h1{font:normal clamp(42px,min(7vw,12vh),152px)/.96 Georgia,'Times New Roman',serif;letter-spacing:-.055em;max-width:46vw}
+h1 em{font-weight:400;display:block;margin-left:.02em}
+#walk{font-size:14px}
+.circle{height:46px;width:46px;border:1px solid #fff6e38f;border-radius:100%;display:grid;place-items:center}
+.circle svg{width:19px;height:19px}
+#walk.back .circle{transform:rotate(180deg)}
+button:hover .circle,button:focus-visible .circle{background:var(--paper);color:#221a12}
+#track{gap:17px;font-size:10px;letter-spacing:.2em;text-transform:uppercase;line-height:1.25;font-weight:500}
+#track .line{height:1px;width:clamp(82px,10vw,183px);background:#fff6e364}
+#progress{display:block;height:100%;background:var(--paper);transform:scaleX(0);transform-origin:left}
+#instruction{color:#f1e4ce}
+#state{font:italic 18px Georgia,serif}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+html:not(.live) #intro{opacity:0}
+@media(max-aspect-ratio: 111/100){
+  :root{--pad:clamp(20px,6vw,58px)}
+  #chrome{width:100%;height:var(--vh);padding-top:max(12px,env(safe-area-inset-top));padding-bottom:max(16px,env(safe-area-inset-bottom))}
+  #intro{top:calc((var(--vh) - var(--artH))*.305);transform:translateY(-46%)}
+  h1{font-size:clamp(30px,min(10vw,5.8vh),64px);max-width:92vw}
+  h1 em{display:inline;margin-left:0}
+  .brand{font-size:21px}
+  .eyebrow{font-size:10px;margin-bottom:10px;gap:12px}
+  .eyebrow:before{width:22px}
+  #intro,html:not(.live) #intro{opacity:1!important}
+  #track{gap:10px}
+  #instruction{font-size:9px;letter-spacing:.12em}
+  footer{gap:16px}
+  .circle{width:42px;height:42px}
+  #scene:after{background:none}
+  #walk{font-size:13px;gap:10px}
+  #track .line{width:clamp(42px,15vw,110px)}
+}
+@media(max-aspect-ratio: 4/5){
+  #chrome{padding-top:max(18px,4vh,env(safe-area-inset-top));padding-bottom:max(24px,5vh,env(safe-area-inset-bottom))}
+  #intro{top:calc((var(--vh) - var(--artH))*.325)}
+  footer{min-height:calc((var(--vh) - var(--artH))*.28);align-items:flex-start;justify-content:center;flex-direction:column;gap:clamp(12px,2vh,30px)}
+  #track{width:100%;order:-1;gap:16px}
+  #track .line{flex:1}
+  #instruction{font-size:10px;letter-spacing:.17em}
+  #walk{font-size:15px;gap:15px}
+  .circle{width:48px;height:48px}
+}
+@media(min-aspect-ratio: 74/100) and (max-aspect-ratio:111/100){
+  #intro{top:calc((var(--vh) - var(--artH))*.32)}
+  .eyebrow{display:none}
+  h1{font-size:clamp(26px,4.4vh,50px)}
+  footer{flex-direction:row;align-items:center;justify-content:space-between;min-height:0}
+  #track{order:0;width:auto}
+}
+@media(min-aspect-ratio: 84/100) and (max-aspect-ratio:111/100){
+  #intro{top:20%;opacity:var(--headline,1)!important}
+  h1{font-size:clamp(24px,5.5vw,48px);max-width:48vw}
+  h1 em{display:block}
+  #scene:after{background:linear-gradient(180deg,#130d08a6,transparent 27%,transparent 83%,#130d089c)}
+  html:not(.live) #intro{opacity:0!important}
+  #chrome{padding-block:clamp(12px,2vh,22px)}
+}
+@media(max-height:520px) and (orientation:landscape){
+  #chrome{padding-block:9px}
+  h1{font-size:min(10vh,6.6vw)}.eyebrow{margin-bottom:9px;font-size:9px}
+  #mode,#walk{font-size:12px}.circle{width:36px;height:36px}
+}
+@media(max-width:380px){.brand{font-size:17px}#mode{font-size:12px}.eyebrow{font-size:9px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<main aria-labelledby="title">
+<section id="stage" aria-label="The Aesoap reading room">
+<figure id="scene">
+<img id="plate" width="1672" height="941" alt="A woman reads by an arched window. An amber Aesoap hand wash bottle stands on the stone table beside a candle." src="https://bhu103-data.github.io/Aesoap-group/media/home-reading-plate-r7.webp">
+<canvas id="aisle" hidden aria-hidden="true"></canvas>
+</figure>
+<div id="chrome">
+<header><span class="brand">AESOAP</span>
+<button id="mode" hidden data-still="true" aria-controls="scene">
+<svg viewBox="0 0 20 20" aria-hidden="true" fill="currentColor"><path class="pause" d="M5 3h2.5v14H5zm7.5 0H15v14h-2.5z"/><path class="resume" d="M5 3v14l12-7Z"/></svg>
+<span id="modeLabel">Still view</span></button></header>
+<div id="intro"><p class="eyebrow">A Library for Women</p><h1 id="title">The Reading <em>Room</em></h1></div>
+<footer>
+<button id="walk" aria-controls="scene" hidden>
+<span class="circle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true"><path d="M12 3v17m-7-7 7 7 7-7"/></svg></span>
+<span id="action">Enter the room</span>
+</button>
+<span id="state">The Reading Room</span>
+<div class="pair" id="track" hidden aria-hidden="true"><span id="instruction">Scroll to enter</span><span class="line"><i id="progress"></i></span></div>
+</footer>
+</div>
+<p class="sr" id="status" aria-live="polite"></p>
+</section>
+</main>
+<script>
+// Aesoap · Shot 01. Only the aisle is modeled. The room beyond it is a single
+// unmodified, fixed-size photograph. A lens shift uncovers its left margin.
+function createAisle(makeCanvas) {
+  const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+  const smooth=t=>t*t*(3-2*t);
+  const lerp=(a,b,t)=>a+(b-a)*t;
+  const P=1672,Q=941;
+  let seed=713039;
+  const roll=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
+  const pick=a=>a[Math.floor(roll()*a.length)];
+  const rgb=(c,k)=>'rgb('+c.map(v=>Math.max(0,Math.min(255,Math.round(v*k)))).join(',')+')';
+  // Canvas geometry in metres. The camera stays upright at 1.18 m.
+  // Aisle coordinate u runs along the shelves towards the entrance.
+  // d measures distance from their front edges into the shelving.
+  const slope=.365,run=Math.sqrt(1-slope*slope);
+  const timber=[93,54,29], edge=[143,91,51], brass=[184,132,68];
+  const skins=[[74,48,32],[76,53,33],[95,56,34],[47,45,30],[73,66,42],[76,47,23],[54,34,25],[116,83,53],[96,62,38],[40,36,26],[64,42,27],[116,85,53],[114,98,65],[66,38,27],[87,74,43]];
+  const rows=[];
+  for(let j=-3;j<=2;j++){
+    const list=[];
+    let u=.065;
+    while(u<1.30){
+      const w=.021+roll()*.043;
+      const h=.186+roll()*.103;
+      const d=.007+roll()*.037;
+      const c=pick(skins);
+      const style=roll();
+      const n=roll()<.31?2+Math.floor(roll()*3):1;
+      const height=roll()<.23?.285:h;
+      for(let i=0;i<n;i++){
+        const bands=style<.14?[]:style<.36?[.09,.92]:[.075,.097,.275,.68,.88,.91];
+        const lines=Array.from({length:style<.18?0:3+~~(roll()*5)},(_,l)=>[.35+l*.027,.24+roll()*.48]);
+        list.push({u,w,h:height+roll()*.006,d:d+roll()*.007,c,k:.84+roll()*.32,bands,lines,style});
+        u+=w+.0008+roll()*.0014;
+      }
+      if(roll()<.12)u+=roll()*.022;
+    }
+    rows.push({y:j*.339-.155,list});
+  }
+  // Fixed, low contrast material grain. It is applied only to the casework.
+  const grain=makeCanvas(220,320),g=grain.getContext('2d');
+  for(let i=0;i<6300;i++){
+    g.fillStyle=roll()>.48?'rgba(230,193,126,.09)':'rgba(16,9,3,.16)';
+    g.fillRect(roll()*220,roll()*320,.35+roll()*1.5,roll()*6);
+  }
+  for(let i=0;i<700;i++){
+    g.fillStyle=roll()>.60?'rgba(175,118,68,.049)':'rgba(12,6,0,.052)';
+    g.fillRect(roll()*220,roll()*320,roll()+.15,roll()*65);
+  }
+  function frame(W,H,t){
+    const p=clamp(t), travel=p*(.65+.35*Math.pow(p,8));
+    const z=1.28*travel;
+    const eye=.203*(.68*travel+.32*smooth(travel));
+    const scale=Math.max(W/P,H/Q)*1.042;
+    const spare=P*scale-W;
+    const narrow=clamp((1.78-W/H)/.68);
+    const pan=Math.min(spare*.93,W*.039);
+    const startCrop=Math.min((spare-pan)*(.5+.342*narrow),596*scale-pan);
+    const dx=-startCrop-pan*smooth(p);
+    const dy=(H-Q*scale)*.5;
+    const f=Math.max(.685*W,1.17*H);
+    const cx=W*.528+pan*(1-smooth(p));
+    const cy=H*.50;
+    // Keep both end posts outside the protected product area at all crops.
+    const left=-.061*W/f;
+    const productLimit=(-startCrop+1348*scale)/W;
+    const right=(Math.max(.909,productLimit+.051)-.528-pan/W)*W*1.09/f;
+    return {p,z,eye,scale,dx,dy,cx,cy,f,W,H,left,right};
+  }
+  function project(a,side,u,d,y){
+    const dz=(side<0?1.235:1.09)-u*run+d*slope-a.z;
+    const x=(side<0?a.left:a.right)+side*(u*slope+d*run)-a.eye;
+    return [a.cx+a.f*x/Math.max(.033,dz),a.cy-y*a.f/Math.max(.033,dz),dz];
+  }
+  function shelf(c,a,side){
+    const {W,H}=a;
+    const point=(u,d,y)=>project(a,side,u,d,y);
+    const end=point(0,0,0);
+    if(end[2]<=.033 || (side<0?end[0]<=-12:end[0]>=W+12))return;
+    const energy=side<0?1.04:.79;
+    function quad(A,B,C,D,paint){
+      if(Math.max(A[2],B[2],C[2],D[2])<.033)return;
+      if(Math.max(A[0],B[0],C[0],D[0])<-3 || Math.min(A[0],B[0],C[0],D[0])>W+3)return;
+      if(Math.max(A[1],B[1],C[1],D[1])<-3 || Math.min(A[1],B[1],C[1],D[1])>H+3)return;
+      c.fillStyle=paint;
+      c.beginPath();c.moveTo(A[0],A[1]);c.lineTo(B[0],B[1]);c.lineTo(C[0],C[1]);c.lineTo(D[0],D[1]);c.closePath();c.fill();
+    }
+    function face(u,v,d,b,t,color){
+      quad(point(u,d,b),point(v,d,b),point(v,d,t),point(u,d,t),color);
+    }
+    function endFace(u,d,e,b,t,color){
+      quad(point(u,d,b),point(u,e,b),point(u,e,t),point(u,d,t),color);
+    }
+    function horizontal(b,d,e,u,v,color){
+      quad(point(u,d,b),point(v,d,b),point(v,e,b),point(u,e,b),color);
+    }
+    function shading(u,v,d,y,color,k,stops){
+      const x1=point(u,d,y)[0],x2=point(v,d,y)[0];
+      const grad=c.createLinearGradient(x1,0,x2,0);
+      for(const s of stops)grad.addColorStop(s[0],rgb(color,s[1]*k));
+      return grad;
+    }
+    const span=1.35;
+    // A clipped opaque cabinet back, recessed shelves and the books in front.
+    c.save();
+    const cut=side<0?Math.ceil(end[0]):Math.floor(end[0]);
+    c.beginPath();c.rect(side<0?0:cut,0,side<0?cut:W-cut,H);c.clip();
+    c.fillStyle='#100b06';c.fillRect(0,0,W,H);
+    for(const {y,list} of rows){
+      const from=y+.005,to=y+.311;
+      if((from>0&&point(0,.29,from)[1]<-10)||(to<0&&point(0,.29,to)[1]>H+10))continue;
+      if(from<0)horizontal(from,-.002,.275,0,span,'#3b2312');
+      if(to>0)horizontal(to,-.002,.275,0,span,'#170e08');
+      for(const v of list){
+        const {u,w,h,c:skin,d,bands,lines}=v;
+        const pos=point(u,d,from);
+        if(pos[2]<.035||pos[0]<-20||pos[0]>W+20)break;
+        const light=clamp(1.25-(u-.3*y)*2.9);
+        const k=energy*v.k*(.54+.46*light)*(.89+.11*Math.cos(y*7));
+        const top=from+h,bottom=from+.001,far=u+w;
+        const width=Math.abs(point(far,d,from)[0]-pos[0]);
+        const sliver=w*.021;
+        // Rounded cloth/leather binding, board edge, end paper and raised bands.
+        if(top<0)horizontal(top,d,d+.18,u,far,rgb([143,113,76],k*.69));
+        endFace(far,d,d+.185,bottom,top,rgb(skin,k*.37));
+        const cover=shading(u,far,d,from,skin,k,[[0,.27],[.05,.72],[.14,1.18],[.29,1.02],[.6,.89],[.84,.69],[.975,.33],[1,.19]]);
+        face(u,far,d,bottom,top,cover);
+        face(u+sliver*2,u+sliver*3,d,bottom,top,rgb(skin,k*1.45));
+        face(u,far,d,top-.002,top,rgb(skin,k*1.32));
+        if(width>4){
+          if(v.style>.67)face(u+.04*w,far-.04*w,d,from+h*.282,from+h*.679,rgb([47,26,17],k*.9));
+          for(const b of bands){
+            const y0=from+h*b;
+            const dark=b===.275||b===.68;
+            if(dark)face(u,far,d,y0-.003,y0,rgb(skin,k*.48));
+            face(u+w*.07,far-w*.08,d,y0,y0+(dark?.0019:.0011),rgb(brass,k*(dark?.78:.70)));
+          }
+          for(const [b,len] of lines){
+            const mid=u+w*.5;
+            face(mid-w*len/2,mid+w*len/2,d,from+b*h,from+b*h+.0012,rgb(brass,k*.86));
+          }
+          if(v.style>.42)face(u+.39*w,u+.61*w,d,from+h*.783,from+h*.802,rgb(brass,k*.86));
+          const edgeShade=c.createLinearGradient(0,pos[1],0,point(u,d,top)[1]);
+          edgeShade.addColorStop(0,'rgba(9,4,1,.86)');edgeShade.addColorStop(.17,'rgba(9,4,1,.1)');
+          edgeShade.addColorStop(.62,'rgba(9,4,1,0)');edgeShade.addColorStop(1,'rgba(9,4,1,.36)');
+          face(u,far,d,bottom,top,edgeShade);
+        }
+      }
+    }
+    for(const {y} of rows){
+      const q=energy*(.89+.11*Math.cos(7*y));
+      face(.038,span,-.006,y-.029,y+.007,rgb(timber,q*.68));
+      for(const [offset,h,k] of [[.006,.002,1.64],[.001,.004,.79],[-.004,.003,1.07],[-.009,.001,.41],[-.018,.003,.67],[-.027,.003,.22]]){
+        face(.035,span,-.007,y+offset,y+offset+h,rgb(timber,q*k));
+      }
+    }
+    // Chamfered walnut end, tiny inset inlay. The far edge passes the lens last.
+    const post=shading(.001,.063,0,0,timber,energy,[[0,.55],[.07,.91],[.24,.74],[.82,.42],[1,.2]]);
+    face(0,.066,0,-1.25,1.25,post);
+    for(const [u,v,k] of [[0,.0017,1.7],[.003,.006,.62],[.009,.01,1.06],[.011,.012,.25],[.048,.051,.22],[.051,.053,.94],[.054,.057,.32],[.062,.064,.8]]){
+      face(u,v,0,-1.25,1.25,rgb(edge,energy*k));
+    }
+    // The light stays in world space as the near edge leaves frame.
+    const gloss=c.createLinearGradient(0,0,0,H);
+    gloss.addColorStop(0,'rgba(9,5,3,.57)');gloss.addColorStop(.3,'rgba(9,5,3,.12)');
+    gloss.addColorStop(.52,'rgba(9,5,3,.02)');gloss.addColorStop(.94,'rgba(9,5,3,.36)');
+    c.fillStyle=gloss;c.fillRect(0,0,W,H);
+    c.globalAlpha=.25;c.fillStyle=c.createPattern(grain,'repeat');c.fillRect(0,0,W,H);c.globalAlpha=1;
+    const shade=c.createLinearGradient(end[0],0,side<0?0:W,0);
+    shade.addColorStop(0,'rgba(12,6,2,0)');shade.addColorStop(1,'rgba(5,3,1,.50)');
+    c.fillStyle=shade;c.fillRect(0,0,W,H);
+    c.restore();
+  }
+  function blurFor(a){
+    return a.H*(.0028+.011*Math.pow(a.p,2.5));
+  }
+  function paint(c,plate,W,H,t){
+    const a=frame(W,H,t);
+    c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
+    c.drawImage(plate,a.dx,a.dy,P*a.scale,Q*a.scale);
+    if(t<1){
+      const surface=makeCanvas(W,H);
+      const layer=surface.getContext('2d');
+      shelf(layer,a,-1);shelf(layer,a,1);
+      c.filter='blur('+blurFor(a)+'px)';
+      c.drawImage(surface,0,0);c.filter='none';
+    }
+    return a;
+  }
+  return {paint,frame,project,shelf,blurFor};
+}
+
+(()=>{
+  'use strict';
+  const id=s=>document.getElementById(s);
+  const root=document.documentElement, aisle=id('aisle'), stage=id('stage');
+  const photo=id('plate'), imageBox=id('scene'), walk=id('walk'), mode=id('mode');
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+  const touch=matchMedia('(pointer: coarse)');
+  const minmax=x=>Math.min(1,Math.max(0,x));
+  const surface=aisle.getContext('2d');
+  if(!surface)return;
+  const room=createAisle((w,h)=>{
+    const sheet=document.createElement('canvas');sheet.width=w;sheet.height=h;return sheet;
+  });
+  let position=0, desired=0, live=false, requestedStill=false, prev=0, tick=0;
+  let W,H,prevW,prevH,flight=null,ready=false,saved=0;
+  function scrollSpan(){return Math.max(1,root.scrollHeight-innerHeight)}
+  function schedule(){
+    if(!tick && !document.hidden && live)tick=requestAnimationFrame(step);
+  }
+  function measure(){
+    W=imageBox.clientWidth;H=imageBox.clientHeight;
+    const r=Math.min(1.75,window.devicePixelRatio||1,1720/W,1080/H);
+    if(W!==prevW||H!==prevH){
+      aisle.width=Math.ceil(W*r);aisle.height=Math.ceil(H*r);
+      surface.setTransform(aisle.width/W,0,0,aisle.height/H,0,0);
+      prevW=W;prevH=H;
+    }
+    if(!live)return;
+    if(!flight)desired=minmax(scrollY/scrollSpan());
+    draw(position);schedule();
+  }
+  function draw(p){
+    const a=room.frame(W,H,p);
+    const w=a.scale*1672,h=a.scale*941;
+    photo.style.width=w+'px';photo.style.height=h+'px';
+    photo.style.transform='translate3d('+a.dx+'px,'+a.dy+'px,0)';
+    surface.clearRect(0,0,W,H);
+    room.shelf(surface,a,-1);room.shelf(surface,a,1);
+    aisle.style.filter='blur('+room.blurFor(a).toFixed(2)+'px)';
+    const title=String(minmax(1-(p-.035)/.31));
+    id('intro').style.opacity=title;id('intro').style.setProperty('--headline',title);
+    id('progress').style.transform='scaleX('+p+')';
+    const atEnd=p>.995;
+    walk.classList.toggle('back',atEnd);
+    const action=flight?'Pause':atEnd?'Return to entrance':p>.03?'Continue':'Enter the room';
+    const verb=touch.matches?'Swipe':'Scroll';
+    const hint=atEnd?verb+' back':p>.04?verb+' to move':verb+' to enter';
+    if(id('action').textContent!==action)id('action').textContent=action;
+    if(id('instruction').textContent!==hint)id('instruction').textContent=hint;
+  }
+  function step(now){
+    tick=0;
+    if(!live||document.hidden)return;
+    const elapsed=prev?Math.min(60,now-prev):16;prev=now;
+    if(flight){
+      const t=minmax((now-flight.start)/flight.length);
+      const ease=t*t*(3-2*t);
+      position=flight.from+(flight.to-flight.from)*ease;
+      desired=position;
+      window.scrollTo(0,Math.round(position*scrollSpan()));
+      if(t===1){
+        flight=null;
+        id('status').textContent=position===1?'Inside the reading room.':'At the entrance.';
+      }
+    }else{
+      position+=(desired-position)*(1-Math.exp(-elapsed/74));
+      if(Math.abs(desired-position)<.00028)position=desired;
+    }
+    draw(position);
+    if(flight||position!==desired)schedule();else prev=0;
+  }
+  function stop(){
+    if(!flight)return;
+    flight=null;desired=position;schedule();
+  }
+  function view(){
+    if(!ready)return;
+    const wasLive=live;stop();
+    live=!requestedStill&&!reduce.matches;
+    if(!live&&wasLive)saved=position;
+    root.classList.toggle('live',live);
+    walk.hidden=aisle.hidden=id('track').hidden=!live;
+    id('state').hidden=live;
+    mode.hidden=reduce.matches;
+    mode.setAttribute('data-still',String(!live));
+    id('modeLabel').textContent=live?'Still view':'Explore the room';
+    if(live){
+      position=desired=saved;
+      window.scrollTo(0,Math.round(position*scrollSpan()));measure();
+    }else{
+      if(tick)cancelAnimationFrame(tick);tick=prev=0;
+      photo.removeAttribute('style');id('intro').removeAttribute('style');
+      window.scrollTo(0,0);
+      id('state').textContent='Original still';
+    }
+  }
+  mode.addEventListener('click',()=>{
+    requestedStill=!requestedStill;view();
+    id('status').textContent=live?'Scroll to explore.':'Still view selected.';
+  });
+  walk.addEventListener('click',()=>{
+    if(!live)return;
+    if(flight){stop();draw(position);return}
+    const to=position>.995?0:1;
+    flight={start:performance.now(),from:position,to,length:Math.max(700,5100*Math.abs(to-position))};
+    draw(position);schedule();
+  });
+  for(const name of ['touchstart','wheel','pointerdown','keydown']){
+    window.addEventListener(name,e=>{
+      if(walk.contains(e.target)&&name!=='wheel')return;
+      stop();
+    },{passive:true});
+  }
+  window.addEventListener('scroll',()=>{
+    if(!live||flight)return;
+    desired=minmax(scrollY/scrollSpan());schedule();
+  },{passive:true});
+  window.addEventListener('resize',()=>{stop();measure()},{passive:true});
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden){stop();if(tick)cancelAnimationFrame(tick);tick=prev=0}
+    else if(live){measure()}
+  });
+  if(reduce.addEventListener)reduce.addEventListener('change',view);
+  else reduce.addListener(view);
+  function init(){
+    if(ready||!photo.naturalWidth)return;
+    if('scrollRestoration' in history)history.scrollRestoration='manual';
+    ready=true;view();
+  }
+  if(photo.complete)init();else photo.addEventListener('load',init,{once:true});
+})();
+
+</script>
+</body>
+</html>
