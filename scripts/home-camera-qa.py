@@ -39,6 +39,80 @@ def click(page, label):
     assert rect and rect['height'] >= 40
     page.mouse.click(rect['x']+rect['width']/2,rect['y']+rect['height']/2)
 
+def portfolio(browser, base, width, height, reduce=False):
+    """Verify the shareable entry as well as the ordinary site entry."""
+    page = browser.new_page(viewport={'width':width, 'height':height},
+                            reduced_motion='reduce' if reduce else 'no-preference')
+    errors = []
+    page.on('pageerror', lambda e:errors.append(str(e)))
+    page.on('response', lambda r:errors.append([r.status,r.url]) if r.status>=400 and r.url.startswith(base) else None)
+    page.goto(base+'#case-study', wait_until='load')
+    book = page.locator('#study-book')
+    opener = page.locator('#study-open')
+    expect(book).to_be_visible()
+    expect(book).to_have_attribute('data-sheet','0')
+    assert page.evaluate("""() => document.documentElement.scrollWidth<=innerWidth+1 &&
+        [...document.querySelectorAll('body>header :is(.brand,#study-open,.r22-global-tools)')]
+        .every((node,i,all)=>{const r=node.getBoundingClientRect();
+          return r.width>0 && r.left>=0 && r.right<=innerWidth+1 &&
+              (!i || r.left>=all[i-1].getBoundingClientRect().right-1)})""")
+    def check_sheet(i):
+        expect(book).to_have_attribute('data-sheet',str(i))
+        assert book.evaluate("d=>d.scrollWidth<=d.clientWidth+1 && d.contains(document.activeElement)")
+        if reduce:
+            assert book.evaluate("d=>d.getAnimations({subtree:true}).length===0")
+        if not reduce:
+            page.screenshot(path=f'qa-r6-portfolio-{width}-{i}.png')
+    check_sheet(0)
+    page.keyboard.press('ArrowRight')
+    check_sheet(1)
+    for i, (count, change) in enumerate([(37,'$1.27'),(19,'$1.69'),(12,'$2.32'),(9,'$1.39')]):
+        button = book.locator('.study-options button').nth(i)
+        button.click()
+        expect(button).to_have_attribute('aria-pressed','true')
+        expect(book.locator('#study-count')).to_have_text(str(count))
+        expect(book.locator('#study-total')).to_contain_text(change)
+        expect(book.locator('.study-chart i[data-full]')).to_have_count(count)
+    book.locator('.study-next').click()
+    check_sheet(2)
+    book.locator('.study-back').click()
+    page.keyboard.press('Escape')
+    expect(book).to_be_hidden()
+    expect(opener).to_be_focused()
+    opener.click()
+    book.locator('.study-next').click()
+    book.locator('a[href="#compare"]').click()
+    expect(book).to_be_hidden()
+    assert page.evaluate("""()=>location.hash==='#compare' &&
+        document.querySelector('#compare .comparison-evidence-r5').open &&
+        document.querySelector('#compare .v9-benchmark').selectedIndex===3""")
+    if not reduce:
+        dialog = page.locator('#library-photo-dialog')
+        for chapter,trigger in [('#wl-4','.library-zoom'),('#wl-7','.study-detail')]:
+            cards = page.locator(chapter+' .r21-panel')
+            expect(cards).to_have_count(3)
+            for card in cards.all():
+                action = card.locator(trigger)
+                image = card.locator('img')
+                image.evaluate("i=>{i.loading='eager';return i.decode()}")
+                assert image.evaluate("""i=>i.naturalWidth>0 && getComputedStyle(i).objectFit==='contain'
+                    && i.getBoundingClientRect().width>0""")
+                assert card.locator('figcaption').evaluate("e=>getComputedStyle(e).color")=='rgb(41, 40, 35)'
+                action.focus()
+                page.keyboard.press('Enter')
+                expect(dialog).to_be_visible()
+                enlarged = dialog.locator('img')
+                enlarged.evaluate("i=>i.decode()")
+                assert enlarged.evaluate("i=>i.currentSrc") == image.evaluate("i=>i.currentSrc")
+                page.keyboard.press('Escape')
+                expect(dialog).to_be_hidden()
+                expect(action).to_be_focused()
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
+    assert not errors, errors
+    page.close()
+    return {'width':width,'height':height,'reduced_motion':reduce,'case_study':True}
+
+
 def review(browser, base, width, height, reduce=False):
     errors=[]
     page=browser.new_page(viewport={'width':width,'height':height},
@@ -137,6 +211,8 @@ if __name__=='__main__':
                 results=[review(browser,base,w,h,r) for w,h,r in [
                     (1440,900,False),(1366,768,False),(1920,1080,False),(2560,1080,False),
                     (1440,900,True),(768,1024,False),(390,844,False)]]
+                results.extend(portfolio(browser,base,w,h,r) for w,h,r in [
+                    (1440,900,False),(768,1024,False),(390,844,False),(1440,900,True)])
                 browser.close()
             print('Desktop room, controls, chapters and fallback verified',results)
             Path('qa-r6-room.json').write_text(json.dumps(dict(index_sha256=release['index_sha256'],checks=results),indent=2))

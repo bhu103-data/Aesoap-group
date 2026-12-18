@@ -79,9 +79,22 @@ entry = (notice + '\n<style id="reading-room-type">' + styles + '</style>\n' + e
          + '<script id="reading-room-camera">\n(() => {\n"use strict";\n'
          + engine + '\n' + controls + '\n})();\n</script>\n').encode('utf-8')
 assert b'room-home-template' in entry and b'<iframe' not in entry
-result = source.replace(b'</body>', entry + b'</body>')
+case = (here / 'case-study.html').read_bytes()
+assert case.count(b'id="study-book"') == 1 and b'</body>' not in case
+meta = """<meta name="description" content="Explore a $49 hand wash through five historical prices, a short film and an interactive reading room. A student case study by Beier Hu and Minji Jung.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Aesoap — What makes a hand wash worth $49?">
+<meta property="og:description" content="Try the $49 comparison and step inside the reading room. An independent student project by Beier Hu and Minji Jung.">
+<meta property="og:image" content="https://bhu103-data.github.io/Aesoap-group/media/home-reading-plate-r7.webp">
+<meta property="og:image:alt" content="A reader, a stack of books and an amber Aesoap bottle in a sunlit library.">
+<meta name="twitter:card" content="summary_large_image">
+""".encode('utf-8')
+assert source.count(b'</title>') == 1
+result = source.replace(b'</title>', b'</title>' + meta)
+result = result.replace(b'</body>', entry + case + b'</body>')
 index.write_bytes(result)
 release.update(index_sha256=sha256(result).hexdigest(),
                immersive_room_revision='shot-01-desktop-home',
+               portfolio_revision='case-study-budget-v1',
                immersive_room_art_sha256={k: sha256(v).hexdigest() for k, v in art.images.items()})
 manifest.write_text(json.dumps(release, indent=2) + '\n', encoding='utf-8')

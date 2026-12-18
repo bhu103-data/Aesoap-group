@@ -62,8 +62,8 @@ html[data-aesoap-scrolling=true] #web-story #art-catalogue .r8-scene .r22-candle
       group.dataset.folioMotion = 'played';
       for (const [i,line] of lines.entries()) {
         const effect = line.animate([
-          {opacity:.68, transform:'translateY(12px)'},
-          {opacity:1, transform:'translateY(0)'}
+          {transform:'translateY(12px)'},
+          {transform:'translateY(0)'}
         ], {delay:Math.min(i,4)*55, duration:460, easing:'cubic-bezier(.2,.65,.3,1)', fill:'none'});
         active.add(effect);
         window.addEventListener('scroll',cancelActive,{passive:true});

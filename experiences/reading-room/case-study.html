@@ -1,0 +1,414 @@
+<style id="case-study-design">
+/* The case study stays outside the presentation deck and shares the room fonts. */
+body.web-first:not(.vdeck-on)>header>#study-open {
+  display:inline-flex; align-items:center; gap:10px; min-height:44px; flex:none;
+  margin:0 0 0 12px; padding:0; font:500 15px/1.2 AesoapSans,Arial,sans-serif;
+  letter-spacing:0; text-transform:none; text-decoration:none; white-space:nowrap; color:#543521;
+}
+#study-open::before {content:""; height:20px; border-left:1px solid #c5b9aa; margin-right:10px}
+#study-open>span {color:#544d43}
+#study-open>span::after {content:" /"; padding-left:6px; color:#786852}
+#study-open svg {width:15px;height:15px;transition:transform .2s ease}
+#study-open:is(:hover,:focus-visible) svg {transform:translate(2px,-2px)}
+#study-open:hover {text-decoration:underline!important;text-underline-offset:4px}
+body.vdeck-on #study-open {display:none!important}
+@media(max-width:720px) {
+  #study-open span {display:none}
+  body.web-first:not(.vdeck-on)>header>#study-open {margin:0; font-size:14px; gap:4px}
+  #study-open::before {margin-right:4px}
+}
+@media(min-width:600px) {
+  body.delivery-v77.web-first:not(.vdeck-on)>header:has(#study-open) .r22-global-tools :is(.r22-control,.r22-account-label,.r22-count) {font-size:13px!important;letter-spacing:.04em!important}
+}
+@media(max-width:440px) {
+  body.web-first:not(.vdeck-on)>header>#study-open {font-size:13px; gap:3px}
+  body.delivery-v77.web-first:not(.vdeck-on)>header>.brand {width:auto!important;min-width:0!important;max-width:none!important;font-size:18px!important;letter-spacing:.045em!important;text-transform:uppercase!important}
+  #study-open::before {display:block;height:15px;margin-inline:4px}
+  #study-open svg {width:12px}
+  body.delivery-v77.web-first:not(.vdeck-on)>header>.r22-global-tools>.r22-control {padding-inline:3px!important}
+}
+@media(max-width:370px) {
+  body.delivery-v77.web-first:not(.vdeck-on)>header>.brand {width:auto!important;min-width:0!important;max-width:none!important;font-size:15px!important;letter-spacing:.03em!important}
+  #study-open::before {margin-inline:1px}
+  #study-open svg,body.delivery-v77.web-first:not(.vdeck-on)>header>.r22-global-tools :is(.r22-shop,.r22-bag) svg {display:none!important}
+}
+html:has(#study-book[open]) {overflow:hidden!important; overscroll-behavior:none}
+#study-book {
+  --ink:#27251f; --muted:#5a5449; --accent:#803d1c; --rule:#cec5b7; --paper:#f9f6ef;
+  --serif:AesoapReading,Georgia,serif; --ui:AesoapSans,Arial,sans-serif;
+  --pad:clamp(24px,4.2vw,66px);
+  position:fixed; inset:0; z-index:2000; isolation:isolate; background:var(--paper);
+  margin:auto; padding:0; border:none; border-radius:0; color:var(--ink); text-align:left;
+  width:min(1160px,94vw); max-width:none; height:min(710px,92vh); height:min(710px,92dvh);
+  max-height:none; overflow:auto; overscroll-behavior:contain;
+  font:400 16px/1.5 var(--ui); letter-spacing:0; text-transform:none;
+  box-shadow:0 14px 80px #160d0770; color-scheme:light;
+}
+#study-book:not([open]), #study-book [hidden] {display:none!important}
+#study-book::backdrop {background:#140f09cc;backdrop-filter:blur(7px)}
+#study-book :is(p,h2,figure,figcaption,button,a,small,em,span,div,select,label) {
+  margin:0; color:inherit; -webkit-text-fill-color:currentColor; letter-spacing:inherit;
+  font:inherit; text-transform:none; text-decoration:none; text-align:inherit;
+}
+#study-book :is(button,a,select) {cursor:pointer; border:0; border-radius:0; background:none; padding:0}
+#study-book :is(button,a):focus-visible,#study-open:focus-visible {outline:2px solid #925125;outline-offset:3px}
+#study-book .study-layout {display:grid;grid-template-columns:45% 55%;min-height:100%}
+#study-book .study-art {position:relative; min-width:0; overflow:hidden; isolation:isolate; background:#36281b; color:#fff7e9}
+#study-book .study-picture {position:absolute; inset:0; background-size:cover; background-position:center}
+#study-book[data-sheet="0"] .study-picture {background-image:linear-gradient(#180d0570,transparent 28%,transparent 72%,#180d05ce),url(media/native-product-ritual.webp)}
+#study-book[data-sheet="2"] .study-picture {background-image:linear-gradient(#180d055c,transparent 35%,transparent 63%,#180d05d4),url(media/v24-library.jpg); background-position:56% center}
+#study-book .study-imprint,#study-book .study-caption {position:absolute;inset:auto 8% 6%;display:flex;justify-content:space-between;align-items:center;gap:12px}
+#study-book .study-imprint {inset:6% 8% auto;font:400 28px/1 var(--serif);text-transform:uppercase;letter-spacing:.11em}
+#study-book .study-caption {font:400 18px/1.25 var(--serif);letter-spacing:.01em}
+#study-book .study-caption::before {content:"";height:1px;flex:1;background:#ffecd195}
+#study-book .study-imprint span,#study-book .study-kicker,#study-book .study-index {
+  font:600 12px/1.4 var(--ui);letter-spacing:.13em;text-transform:uppercase;
+}
+#study-book .study-main {display:flex;flex-direction:column;justify-content:space-between;min-width:0;padding:20px var(--pad) 30px;gap:22px}
+#study-book .study-bar,#study-book .study-links,#study-book .study-foot {display:flex;align-items:center;justify-content:space-between;gap:12px}
+#study-book .study-bar {border-bottom:1px solid var(--rule);padding-bottom:10px; font-size:15px}
+#study-book .study-bar span {margin-right:auto;display:inline-flex;align-items:center;gap:12px}
+#study-book .study-bar span::before {content:"";height:13px;width:1px;background:#ae9b81}
+#study-book .study-bar strong {font-weight:600}
+#study-book .study-close,#study-book .study-back {display:grid;place-items:center;width:44px;height:44px;min-width:44px;border:1px solid transparent}
+#study-book .study-close {margin-right:-10px}
+#study-book .study-close:hover,#study-book .study-back:hover {border-color:#a59a8a}
+#study-book svg {display:block; fill:none; stroke:currentColor; stroke-width:1.5; width:22px; height:22px}
+#study-book .study-page {padding-block:8px}
+#study-book .study-kicker {margin-bottom:20px;color:var(--accent)}
+#study-book .study-page h2 {font:400 clamp(46px,4.95vw,72px)/.99 var(--serif);letter-spacing:-.04em;text-wrap:balance;outline:0}
+#study-book h2 em {font-style:italic;color:var(--accent)}
+#study-book .study-body {font:400 clamp(16px,1.26vw,19px)/1.52 var(--ui);margin-top:22px;max-width:47ch;text-wrap:pretty}
+#study-book .study-note {font-size:14px;line-height:1.45;margin-top:15px;color:var(--muted)}
+#study-book .study-links {border-top:1px solid var(--rule);padding-top:22px;justify-content:flex-start}
+#study-book .study-next {min-height:50px;display:inline-flex;justify-content:center;align-items:center;gap:24px;padding:12px 22px;background:#30392b;color:#fffdf5;font-size:16px;transition:background .18s ease}
+#study-book .study-next:hover {background:#4b583e}
+#study-book .study-next svg {transition:transform .2s ease}
+#study-book .study-next:hover svg {transform:translateX(4px)}
+#study-book .study-index {margin-left:auto;font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap}
+#study-book .study-foot {font-size:14px;gap:20px;margin-top:12px;color:var(--muted)}
+#study-book :is(.study-foot a,.study-source) {text-decoration:underline;text-underline-offset:4px;text-decoration-color:#918775;display:inline-flex;align-items:center;min-height:38px}
+#study-book a:hover {color:var(--accent);text-decoration-color:currentColor}
+#study-book .study-foot svg {width:14px;height:14px;margin-left:5px}
+#study-book .study-source {font-size:14px;color:var(--accent);margin-top:4px}
+#study-book[data-sheet="1"] .study-art {background:#203129}
+#study-book .study-chart {position:absolute;inset:17% 8% 15%;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(5,minmax(0,1fr));gap:4% 2%;align-items:end}
+#study-book .study-chart i {display:block;position:relative;height:100%;width:100%;max-height:82px;max-width:46px;justify-self:center;background:#47594d;clip-path:polygon(8% 1%,61% 1%,61% 6%,53% 6%,53% 11%,62% 11%,62% 22%,66% 24%,78% 28%,84% 34%,84% 96%,79% 100%,21% 100%,16% 96%,16% 34%,22% 28%,34% 24%,38% 22%,38% 11%,47% 11%,47% 6%,8% 6%);transform-origin:50% 100%}
+#study-book .study-chart i::after {content:"";position:absolute;inset:44% 16% 17%;background:#20312938}
+#study-book .study-chart i[data-full] {background:#efcf93}
+#study-book .study-options {display:flex;flex-wrap:wrap;margin-top:22px;border-block:1px solid var(--rule);gap:0 14px;justify-content:space-between}
+#study-book .study-options button {position:relative;min-height:46px;color:var(--muted);font-size:15px}
+#study-book .study-options button[aria-pressed="true"] {color:var(--accent);font-weight:600;box-shadow:inset 0 -2px}
+#study-book .study-options button:hover {color:var(--accent)}
+#study-book .study-data {font-variant-numeric:tabular-nums}
+#study-book .study-data .study-body {margin-top:14px}
+#study-book .study-data .study-note {margin-top:8px}
+@media(min-width:761px) and (max-height:770px) {
+  #study-book {height:95vh; height:95dvh}
+  #study-book .study-main {gap:10px;padding-block:12px 16px}
+  #study-book .study-bar {padding-bottom:4px}
+  #study-book .study-page h2 {font-size:clamp(44px,4.8vw,66px)}
+  #study-book .study-kicker {margin-bottom:12px}
+  #study-book .study-body {margin-top:16px}
+  #study-book .study-links {padding-top:15px}
+  #study-book .study-foot {margin-top:6px}
+}
+@media(max-width:940px) {
+  #study-book .study-options {gap:0 10px}
+  #study-book .study-options button {font-size:14px}
+  #study-book .study-next {padding:10px 16px;gap:15px}
+}
+@media(max-width:760px) {
+  #study-book {width:100%;height:100%;height:100dvh;--pad:clamp(18px,6vw,38px)}
+  #study-book .study-layout {display:flex;flex-direction:column}
+  #study-book .study-main {display:contents}
+  #study-book .study-bar {order:-1;position:sticky;z-index:1;top:0;padding:6px var(--pad);background:var(--paper);font-size:14px}
+  #study-book .study-art {height:clamp(155px,27vh,300px);height:clamp(155px,27dvh,300px);flex:none}
+  #study-book .study-picture {background-position:center 64%!important}
+  #study-book .study-imprint {inset:18px var(--pad) auto;font-size:22px}
+  #study-book .study-imprint span {font-size:10px}
+  #study-book .study-caption {display:none}
+  #study-book .study-chart {inset:max(45px,22%) var(--pad) 8%;grid-template-columns:repeat(10,1fr);grid-template-rows:repeat(4,minmax(0,1fr));gap:4% 2%}
+  #study-book .study-page {padding:24px var(--pad);margin-block:auto}
+  #study-book .study-page h2 {font-size:clamp(38px,11.5vw,60px)}
+  #study-book .study-kicker {margin-bottom:12px}
+  #study-book .study-body {margin-top:14px;font-size:16px}
+  #study-book .study-note {margin-top:12px}
+  #study-book .study-bottom {padding:0 var(--pad) max(12px,env(safe-area-inset-bottom))}
+  #study-book .study-links {padding-top:16px;gap:8px}
+  #study-book .study-next {padding:10px 14px;gap:12px;font-size:15px}
+  #study-book .study-foot {margin-top:6px}
+  #study-book .study-options {margin-top:14px}
+}
+@media(max-width:370px) {
+  #study-book .study-options button {flex:1 0 40%}
+  #study-book .study-index {font-size:11px;letter-spacing:.02em}
+  #study-book .study-next {gap:6px;padding:10px;font-size:14px}
+  #study-book .study-links {gap:2px}
+}
+@media(prefers-reduced-motion:no-preference) {
+  #study-book[open] {animation:study-arrive .34s cubic-bezier(.2,.7,.2,1)}
+  #study-book[open] .study-page:not([hidden]) {animation:study-type .42s cubic-bezier(.16,.76,.25,1)}
+  #study-book[open]:not([data-sheet="1"]) .study-picture {animation:study-lens 1.15s cubic-bezier(.16,.7,.16,1)}
+  #study-book .study-chart i[data-full] {animation:study-fill .28s var(--delay) cubic-bezier(.18,.78,.24,1) backwards}
+}
+@keyframes study-arrive {from{transform:translateY(16px)}}
+@keyframes study-type {from{transform:translateY(10px)}}
+@keyframes study-lens {from{transform:scale(1.06)}}
+@keyframes study-fill {from{transform:scaleY(.12);opacity:.2}}
+@media(prefers-reduced-motion:reduce) {#study-open svg,#study-book,#study-book::backdrop,#study-book *,#study-book *::before,#study-book *::after {transition:none!important;animation:none!important}}
+@media print {#study-open,#study-book {display:none!important}}
+/* Keep the quieter labels legible on a projected desktop. */
+#web-story #art-catalogue .folio-route>a small,#web-story #wl-7 .folio-ways>a small,
+#web-story #art-catalogue .folio-route .folio-route-num,#web-story #wl-7 .folio-ways .folio-route-num,
+#web-story #art-catalogue .r38-chapter-nav>a::before {color:#414b35!important;font-size:13px!important}
+#web-story #art-catalogue .r38-chapter-nav>a {font-size:clamp(15px,1.25vw,19px)!important}
+@media(min-width:1050px) {
+  #web-story #art-catalogue #room-track #ac-home .ac-copy :is(.ac-cta,.r8-action,.r8-bag-trigger) {font-size:clamp(16px,1.12vw,19px)!important}
+  #web-story #art-catalogue #room-track #room-layer::after {background:linear-gradient(180deg,#120b05d6,transparent 19%,transparent 81%,#100b06ed),linear-gradient(90deg,#1c160f var(--wing),transparent calc(var(--wing) + min(11vw, var(--wing) * 2)))}
+  #web-story #art-catalogue #room-track #room-tools :is(button,a,summary,.rr-help) {text-shadow:0 1px 4px #190e04}
+}
+/* Offer a detail view without replacing the three chapter links. */
+#web-story #wl-7 .r21-panel {position:relative}
+#web-story #wl-7 .r21-panel .study-detail {
+  position:absolute;z-index:2;top:8px;right:8px;display:grid;place-items:center;
+  width:44px;height:44px;border:0;background:transparent;cursor:zoom-in;padding:0;
+}
+#web-story #wl-7 .r21-panel .study-detail::after {
+  content:"+";display:grid;place-items:center;width:30px;height:30px;
+  border:1px solid #a69b88;color:#30291e;background:#faf7ef;font:400 20px/1 var(--ui,Arial,sans-serif);
+}
+#web-story #wl-7 .r21-panel .study-detail:hover::after {color:white;background:#343d2e}
+#web-story #wl-7 .r21-panel .study-detail:focus-visible {outline:2px solid #803d1c;outline-offset:2px}
+#library-photo-dialog[data-proposal] {width:fit-content!important;max-width:94vw!important}
+#library-photo-dialog[data-proposal]>img {width:auto!important;max-width:100%!important;height:auto!important;max-height:70vh!important;object-fit:contain!important;margin:auto!important}
+#library-photo-dialog[data-proposal] .library-dialog-top p {font-size:16px!important;line-height:1.35!important}
+</style>
+<template id="study-entry">
+  <a id="study-open" href="#case-study" aria-haspopup="dialog" aria-controls="study-book"><span>Beier Hu</span>Case study<svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 13 13 3M3 3h10v10"/></svg></a>
+</template>
+<dialog id="study-book" aria-label="Aesoap case study" data-sheet="0">
+  <div class="study-layout">
+    <figure class="study-art" aria-hidden="true">
+      <div class="study-picture"></div>
+      <div class="study-imprint">Aesoap<span>Object &amp; ritual</span></div>
+      <div class="study-chart" hidden></div>
+      <figcaption class="study-caption">The object</figcaption>
+    </figure>
+    <div class="study-main">
+      <div class="study-bar">
+        <strong>Beier Hu</strong><span>Case study</span>
+        <button class="study-close" type="button" aria-label="Close case study"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
+      </div>
+      <div class="study-page">
+        <p class="study-kicker">01 &nbsp; / &nbsp; The question</p>
+        <h2 tabindex="-1">What makes hand&nbsp;wash <em>worth $49?</em></h2>
+        <p class="study-body">We compared five hand washes, then created Aesoap, a fictional brand. Could a short film and a walk through a library change what you’d pay for the same bottle?</p>
+        <p class="study-note">A class project by Beier Hu and Minji Jung. Independent of Aesop.</p>
+      </div>
+      <div class="study-page study-data" hidden>
+        <p class="study-kicker">02 &nbsp; / &nbsp; The $49 budget</p>
+        <h2 tabindex="-1">One bottle <em>or <span id="study-count">37</span>?</em></h2>
+        <div class="study-options" role="group" aria-label="Compare Aesop with"></div>
+        <div aria-live="polite" aria-atomic="true">
+          <p class="study-body" id="study-total"></p>
+          <p class="study-note" id="study-rate"></p>
+        </div>
+        <a class="study-source" href="#compare">Historical prices and sources →</a>
+      </div>
+      <div class="study-page" hidden>
+        <p class="study-kicker">03 &nbsp; / &nbsp; The experience</p>
+        <h2 tabindex="-1">From a shelf <em>to a story.</em></h2>
+        <p class="study-body">Aesop’s Women’s Library inspired our reading room. As you move past the books and the reader, the same bottle becomes part of a daily ritual.</p>
+        <p class="study-note">Scroll or drag to explore three views rendered with the Canvas API. A still photograph keeps the same story accessible on smaller screens and with reduced motion.</p>
+        <a class="study-source" href="#parody">Watch the short film →</a>
+      </div>
+      <div class="study-bottom">
+        <div class="study-links">
+          <button class="study-back" type="button" aria-label="Previous page" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12H3m8-8-8 8 8 8"/></svg></button>
+          <button class="study-next" type="button"><span>Try the comparison</span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h18m-8-8 8 8-8 8"/></svg></button>
+          <span class="study-index">01 / 03</span>
+        </div>
+        <div class="study-foot">
+          <a href="#ac-home">Explore the site</a>
+          <a target="_blank" rel="noopener noreferrer" href="https://github.com/bhu103-data/Aesoap-group">View code<svg aria-hidden="true" viewBox="0 0 16 16"><path d="M3 13 13 3M3 3h10v10"/></svg></a>
+        </div>
+      </div>
+    </div>
+  </div>
+</dialog>
+<script id="case-study-controls">
+(() => {
+  'use strict';
+  function install() {
+    const book = document.getElementById('study-book');
+    const brand = document.querySelector('body > header .brand');
+    if (!brand || !book.showModal || document.getElementById('study-open')) return;
+    const viewer = document.getElementById('library-photo-dialog');
+    if (viewer) {
+      for (const card of document.querySelectorAll('#wl-7 .r21-panel')) {
+        const image = card.querySelector('.atelier-tile-image img');
+        if (!image) continue;
+        const trigger = document.createElement('button');
+        trigger.type = 'button';
+        trigger.className = 'study-detail';
+        trigger.setAttribute('aria-label','View photograph — ' + image.alt);
+        trigger.setAttribute('aria-haspopup','dialog');
+        trigger.addEventListener('click',() => {
+          const full = viewer.querySelector('img');
+          full.src = image.currentSrc || image.src;
+          full.alt = image.alt;
+          viewer.querySelector('p').textContent = card.querySelector('figcaption').textContent;
+          viewer.dataset.proposal = '';
+          viewer.addEventListener('close',() => {
+            delete viewer.dataset.proposal;
+            trigger.focus({preventScroll:true});
+          },{once:true});
+          viewer.showModal();
+          viewer.querySelector('button').focus({preventScroll:true});
+        });
+        card.append(trigger);
+      }
+    }
+    const $ = selector => book.querySelector(selector);
+    const sheets = Array.from(book.querySelectorAll('.study-page'));
+    const options = $('.study-options');
+    const chart = $('.study-chart');
+    const next = $('.study-next');
+    const back = $('.study-back');
+    const close = $('.study-close');
+    const route = '#case-study';
+    let current = 0;
+    let selected = 0;
+    // Read immutable price attributes. Switching the exhibition to unit prices
+    // must not change the budget. Do the whole-bottle arithmetic in cents.
+    const cents = price => Number(price?.replace(/^\$(\d+)\.(\d\d)$/, '$1$2'));
+    const dollars = amount => '$' + (amount / 100).toFixed(2);
+    const products = Array.from(document.querySelectorAll('#ac-compare .ac-product'), card => {
+      const data = card.querySelector('.ac-price')?.dataset;
+      return {name:card.querySelector('strong')?.textContent.trim(),
+        shelf:cents(data?.shelf), unit:cents(data?.unit)};
+    });
+    const [base,...others] = products;
+    if (products.length !== 5 || base.name !== 'Aesop' ||
+        !products.every(p => p.name && Number.isSafeInteger(p.shelf) && p.shelf > 0 && Number.isSafeInteger(p.unit) && p.unit > 0)) return;
+    const buttons = others.map((product,i) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = product.name;
+      button.addEventListener('click',() => compare(i));
+      options.append(button);
+      return button;
+    });
+    const marks = Array.from({length:40}, (_, i) => {
+      const mark = document.createElement('i');
+      mark.style.setProperty('--delay',i*9+'ms');
+      chart.append(mark);
+      return mark;
+    });
+    function compare(i) {
+      selected = i;
+      const p = others[i];
+      const n = Math.floor(base.shelf / p.shelf);
+      const change = base.shelf - n*p.shelf;
+      buttons.forEach((button,j) => button.setAttribute('aria-pressed',String(j===i)));
+      marks.forEach((mark,j) => mark.toggleAttribute('data-full',j<n));
+      $('#study-count').textContent = n;
+      $('#study-total').textContent = 'One Aesop bottle costs '+dollars(base.shelf)+'. At '+dollars(p.shelf)+' each, you could buy '+n+' bottles of '+p.name+' and have '+dollars(change)+' left.';
+      $('#study-rate').textContent = 'Bottle sizes vary. For 100 mL, Aesop cost '+dollars(base.unit)+' and '+p.name+' cost '+dollars(p.unit)+' in our sample.';
+      $('.study-caption').textContent = n+' bottles of '+p.name;
+    }
+    function show(i) {
+      current = i;
+      book.dataset.sheet = i;
+      sheets.forEach((sheet,j) => {sheet.hidden = i!==j});
+      chart.hidden = i!==1;
+      if (i===1) compare(selected);
+      else $('.study-caption').textContent = i===0 ? 'The object' : 'The reading room';
+      back.hidden = i===0;
+      $('.study-next span').textContent = ['Try the comparison','See the design','Enter the site'][i];
+      $('.study-index').textContent = '0'+(i+1)+' / 03';
+      $('.study-foot a').textContent = i===2 ? 'View the campaign' : 'Explore the site';
+      $('.study-foot a').hash = i===2 ? '#wl-7' : '#ac-home';
+      book.scrollTop = 0;
+      sheets[i].querySelector('h2').focus({preventScroll:true});
+    }
+    const opener = document.getElementById('study-entry').content.firstElementChild.cloneNode(true);
+    brand.after(opener);
+    function openStudy() {
+      if (book.open || document.body.classList.contains('vdeck-on')) return;
+      const walk = document.querySelector('#room-tools .rr-play');
+      if (walk?.textContent==='Pause') walk.click();
+      document.querySelectorAll('video').forEach(video => {if (!video.paused) video.pause()});
+      book.showModal();
+      show(0);
+    }
+    function dismiss() {
+      if (!book.open) return;
+      book.close();
+      if (location.hash===route) {
+        if (history.state?.studyOverlay) history.back();
+        else history.replaceState(history.state,'',location.pathname+location.search);
+      }
+      opener.focus({preventScroll:true});
+    }
+    function visit(hash) {
+      const target = document.querySelector(hash);
+      if (!target) return;
+      book.close();
+      history.replaceState(null,'',hash);
+      if (hash==='#compare') {
+        const select = target.querySelector('.v9-benchmark');
+        if (select && select.options.length===others.length) {
+          select.selectedIndex = selected;
+          select.dispatchEvent(new Event('change',{bubbles:true}));
+        }
+        const sources = target.querySelector('.comparison-evidence-r5');
+        if (sources) sources.open = true;
+      }
+      if (hash==='#ac-home') window.scrollTo({top:0,behavior:'instant'});
+      else target.scrollIntoView({block:'start',behavior:'instant'});
+      if (!target.hasAttribute('tabindex')) target.tabIndex = -1;
+      target.focus({preventScroll:true});
+      dispatchEvent(new HashChangeEvent('hashchange'));
+    }
+    opener.addEventListener('click',e => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      history.pushState({studyOverlay:true},'',route);
+      openStudy();
+    });
+    next.addEventListener('click',() => current<2 ? show(current+1) : visit('#ac-home'));
+    back.addEventListener('click',() => {if (current>0) show(current-1)});
+    close.addEventListener('click',dismiss);
+    book.addEventListener('cancel',e => {e.preventDefault(); dismiss()});
+    book.addEventListener('click',e => {
+      if (e.target === book) {dismiss();return}
+      const link = e.target.closest('a[href^="#"]');
+      if (link && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+        e.preventDefault();
+        visit(link.hash);
+      }
+    });
+    book.addEventListener('keydown',e => {
+      if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+      if (!['ArrowLeft','ArrowRight'].includes(e.key)) return;
+      e.stopPropagation();
+      e.preventDefault();
+      const delta = e.key==='ArrowRight' ? 1 : -1;
+      if (options.contains(e.target)) {
+        compare((selected+delta+buttons.length)%buttons.length);
+        buttons[selected].focus();
+      } else if (current+delta>=0 && current+delta<sheets.length) show(current+delta);
+    });
+    function sync() {
+      if (location.hash===route) openStudy();
+      else if (book.open) book.close();
+    }
+    addEventListener('hashchange',sync);
+    sync();
+  }
+  if (document.readyState==='loading') document.addEventListener('DOMContentLoaded',install,{once:true});
+  else install();
+})();
+</script>
