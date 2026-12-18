@@ -183,6 +183,64 @@ html:has(#study-book[open]) {overflow:hidden!important; overscroll-behavior:none
 #library-photo-dialog[data-proposal] {width:fit-content!important;max-width:94vw!important}
 #library-photo-dialog[data-proposal]>img {width:auto!important;max-width:100%!important;height:auto!important;max-height:70vh!important;object-fit:contain!important;margin:auto!important}
 #library-photo-dialog[data-proposal] .library-dialog-top p {font-size:16px!important;line-height:1.35!important}
+/* Two readings of the same five shelf labels. Both scales start at zero. */
+#study-book .study-scale {
+  display:grid; grid-template-columns:1fr 1fr; border:1px solid var(--rule);
+  margin-top:20px; padding:3px; color:var(--muted); font-size:15px;
+}
+#study-book .study-scale button {min-height:40px; padding:5px; text-align:center}
+#study-book .study-scale button[aria-pressed="true"] {color:#fffdf4; background:#30392b}
+#study-book .study-scale button[aria-pressed="false"]:hover {background:#eae3d6;color:var(--ink)}
+#study-book .study-options {margin-top:5px; border-top:0}
+#study-book .study-data h2 {font-size:clamp(42px,4.45vw,66px);text-wrap:balance}
+#study-book .study-data .study-kicker {margin-bottom:12px}
+#study-book .study-data #study-total {text-wrap:pretty}
+#study-book .study-data #study-rate {font-size:15px}
+#study-book .study-bars {
+  position:absolute; inset:19% 8% 18%; display:flex;flex-direction:column;
+  justify-content:center; gap:clamp(20px,4.3vh,42px); color:#fff7e8;
+}
+#study-book .study-bars .study-label {
+  display:flex;align-items:baseline;justify-content:space-between; gap:10px;
+  font:400 clamp(22px,2.1vw,32px)/1.12 var(--serif); letter-spacing:-.01em;
+}
+#study-book .study-bars .study-label strong {font:500 clamp(18px,1.8vw,25px)/1.2 var(--ui);font-variant-numeric:tabular-nums}
+#study-book .study-bars .study-track {display:block;background:#47594d;height:clamp(15px,3.4vh,32px);margin-top:14px}
+#study-book .study-bars i {display:block;width:100%;height:100%;background:#efcf93;transform-origin:left center}
+#study-book .study-bars .study-row:nth-child(2) i {background:#f8f3e6}
+#study-book .study-bars .study-axis {display:flex;justify-content:space-between;font:500 14px/1.4 var(--ui);color:#e8dcc4;border-top:1px solid #94a395}
+#study-book .study-axis span::before {content:"";display:block;background:#94a395;height:9px;width:1px;margin:0 auto 5px}
+#study-book .study-axis span:first-child::before {margin-left:0}
+#study-book .study-axis span:last-child::before {margin-right:0}
+@media(prefers-reduced-motion:no-preference) {
+  #study-book .study-bars:not([hidden]) i {transition:transform .42s cubic-bezier(.23,.68,.22,1)}
+  #study-book .study-bars:not([hidden]) .study-track {animation:study-measure .45s cubic-bezier(.2,.66,.24,1)}
+}
+@keyframes study-measure {from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+@media(max-width:760px) {
+  #study-book .study-scale {font-size:14px;margin-top:14px}
+  #study-book .study-data h2 {font-size:clamp(36px,10.2vw,54px)}
+  #study-book .study-bars {inset:48px var(--pad) 12px;gap:clamp(8px,1.55vh,18px)}
+  #study-book .study-bars .study-label {font:500 16px/1.1 var(--ui)}
+  #study-book .study-bars .study-label strong {font-size:16px}
+  #study-book .study-bars .study-track {height:12px;margin-top:6px}
+  #study-book .study-bars .study-axis {font-size:12px}
+  #study-book .study-axis span::before {height:4px;margin-bottom:2px}
+  #study-book .study-options {margin-top:0}
+  #study-book .study-data #study-rate {font-size:14px}
+}
+@media(max-width:760px) and (max-height:750px) {
+  #study-book .study-bars .study-axis {display:none}
+  #study-book .study-data {padding-block:16px}
+  #study-book .study-data .study-kicker {margin-bottom:8px}
+  #study-book .study-data .study-body {margin-top:10px}
+}
+@media(min-width:761px) and (max-height:760px) {
+  #study-book .study-data h2 {font-size:clamp(40px,4vw,58px)}
+  #study-book .study-data .study-kicker {margin-bottom:8px}
+  #study-book .study-scale {margin-top:12px}
+  #study-book .study-data .study-body {font-size:16px}
+}
 </style>
 <template id="study-entry">
   <a id="study-open" href="#case-study" aria-haspopup="dialog" aria-controls="study-book"><span>Beier Hu</span>Case study<svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 13 13 3M3 3h10v10"/></svg></a>
@@ -193,6 +251,17 @@ html:has(#study-book[open]) {overflow:hidden!important; overscroll-behavior:none
       <div class="study-picture"></div>
       <div class="study-imprint">Aesoap<span>Object &amp; ritual</span></div>
       <div class="study-chart" hidden></div>
+      <div class="study-bars" hidden>
+        <div class="study-row">
+          <div class="study-label"><span></span><strong></strong></div>
+          <span class="study-track"><i></i></span>
+        </div>
+        <div class="study-row">
+          <div class="study-label"><span></span><strong></strong></div>
+          <span class="study-track"><i></i></span>
+        </div>
+        <div class="study-axis"><span>$0</span><span>$5</span><span>$10</span></div>
+      </div>
       <figcaption class="study-caption">The object</figcaption>
     </figure>
     <div class="study-main">
@@ -207,8 +276,15 @@ html:has(#study-book[open]) {overflow:hidden!important; overscroll-behavior:none
         <p class="study-note">A class project by Beier Hu and Minji Jung. Independent of Aesop.</p>
       </div>
       <div class="study-page study-data" hidden>
-        <p class="study-kicker">02 &nbsp; / &nbsp; The $49 budget</p>
-        <h2 tabindex="-1">One bottle <em>or <span id="study-count">37</span>?</em></h2>
+        <p class="study-kicker">02 &nbsp; / &nbsp; The comparison</p>
+        <h2 tabindex="-1">
+          <span id="study-whole">One bottle <em>or <span id="study-count">37</span>?</em></span>
+          <span id="study-unit" hidden><em id="study-multiple"></em> the price</span>
+        </h2>
+        <div class="study-scale" role="group" aria-label="Price measure">
+          <button type="button" aria-pressed="true">Whole bottles</button>
+          <button type="button" aria-pressed="false">Per 100 mL</button>
+        </div>
         <div class="study-options" role="group" aria-label="Compare Aesop with"></div>
         <div aria-live="polite" aria-atomic="true">
           <p class="study-body" id="study-total"></p>
@@ -218,9 +294,9 @@ html:has(#study-book[open]) {overflow:hidden!important; overscroll-behavior:none
       </div>
       <div class="study-page" hidden>
         <p class="study-kicker">03 &nbsp; / &nbsp; The experience</p>
-        <h2 tabindex="-1">From a shelf <em>to a story.</em></h2>
-        <p class="study-body">Aesop’s Women’s Library inspired our reading room. As you move past the books and the reader, the same bottle becomes part of a daily ritual.</p>
-        <p class="study-note">Scroll or drag to explore three views rendered with the Canvas API. A still photograph keeps the same story accessible on smaller screens and with reduced motion.</p>
+        <h2 tabindex="-1">Beyond <em>the bottle.</em></h2>
+        <p class="study-body"><span id="study-gap"></span> Could the room around a bottle change what you’d pay for it?</p>
+        <p class="study-note">Inspired by Aesop’s Women’s Library, we staged our fictional product among books, flowers and a reader. <span id="study-guide"></span></p>
         <a class="study-source" href="#parody">Watch the short film →</a>
       </div>
       <div class="study-bottom">
@@ -280,6 +356,10 @@ html:has(#study-book[open]) {overflow:hidden!important; overscroll-behavior:none
     const route = '#case-study';
     let current = 0;
     let selected = 0;
+    let unitView = false;
+    const scales = [...book.querySelectorAll('.study-scale button')];
+    const rows = [...book.querySelectorAll('.study-row')];
+    const bars = $('.study-bars');
     // Read immutable price attributes. Switching the exhibition to unit prices
     // must not change the budget. Do the whole-bottle arithmetic in cents.
     const cents = price => Number(price?.replace(/^\$(\d+)\.(\d\d)$/, '$1$2'));
@@ -306,27 +386,71 @@ html:has(#study-book[open]) {overflow:hidden!important; overscroll-behavior:none
       chart.append(mark);
       return mark;
     });
+    // The axis is in whole dollars. Use the same scale for every brand.
+    const ceiling = Math.ceil(Math.max(...products.map(p=>p.unit))/100)*100;
+    $('.study-axis').querySelectorAll('span').forEach((tick,i) => {
+      tick.textContent = dollars(ceiling*i/2).replace(/\.00$/,'');
+    });
+    scales.forEach((control,i) => control.addEventListener('click',() => {
+      unitView = i===1;
+      compare(selected);
+    }));
     function compare(i) {
       selected = i;
       const p = others[i];
       const n = Math.floor(base.shelf / p.shelf);
       const change = base.shelf - n*p.shelf;
+      const multiple = (base.unit/p.unit).toFixed(1)+'×';
+      const gap = dollars(base.unit-p.unit);
       buttons.forEach((button,j) => button.setAttribute('aria-pressed',String(j===i)));
+      scales.forEach((control,j) => control.setAttribute('aria-pressed',String(unitView===(j===1))));
+      chart.hidden = unitView;
+      bars.hidden = !unitView;
+      $('#study-whole').hidden = unitView;
+      $('#study-unit').hidden = !unitView;
       marks.forEach((mark,j) => mark.toggleAttribute('data-full',j<n));
       $('#study-count').textContent = n;
-      $('#study-total').textContent = 'One Aesop bottle costs '+dollars(base.shelf)+'. At '+dollars(p.shelf)+' each, you could buy '+n+' bottles of '+p.name+' and have '+dollars(change)+' left.';
-      $('#study-rate').textContent = 'Bottle sizes vary. For 100 mL, Aesop cost '+dollars(base.unit)+' and '+p.name+' cost '+dollars(p.unit)+' in our sample.';
-      $('.study-caption').textContent = n+' bottles of '+p.name;
+      $('#study-multiple').textContent = multiple;
+      $('#study-gap').textContent = 'In our sample, 100 mL of Aesop cost '+gap+' more than 100 mL of '+p.name+'.';
+      [base,p].forEach((product,j) => {
+        const row = rows[j];
+        row.querySelector('.study-label span').textContent = product.name;
+        row.querySelector('strong').textContent = dollars(product.unit);
+        row.querySelector('i').style.transform = 'scaleX('+(product.unit/ceiling)+')';
+      });
+      $('#study-total').textContent = unitView
+        ? 'For 100 mL, Aesop cost '+dollars(base.unit)+' and '+p.name+' cost '+dollars(p.unit)+'. That’s a difference of '+gap+'.'
+        : 'One Aesop bottle cost '+dollars(base.shelf)+'. At '+dollars(p.shelf)+' each, you could buy '+n+' bottles of '+p.name+' and have '+dollars(change)+' left.';
+      $('#study-rate').textContent = unitView
+        ? 'At equal volume, Aesop cost '+multiple+' as much as '+p.name+'. The ratio uses rounded unit prices.'
+        : 'Bottle sizes vary. Switch to “Per 100 mL” to compare the same amount of soap.';
+      $('.study-caption').textContent = unitView ? 'Price per 100 mL' : n+' bottles of '+p.name;
     }
+    function canTour() {
+      return !!document.querySelector('#room-track:not([data-still]) .rr-play') &&
+        !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    }
+    function setGuide() {
+      const tour = canTour();
+      $('.study-next span').textContent = tour ? 'Walk through the room' : 'Explore the site';
+      $('#study-guide').textContent = tour
+        ? 'Pause at the reading chair or drag to look around.'
+        : 'Explore the photographs and film at your own pace.';
+    }
+    const room = document.getElementById('ac-home');
+    const routeObserver = new MutationObserver(() => {if (current===2 && book.open) setGuide()});
+    if (room) routeObserver.observe(room,{childList:true});
     function show(i) {
       current = i;
       book.dataset.sheet = i;
       sheets.forEach((sheet,j) => {sheet.hidden = i!==j});
-      chart.hidden = i!==1;
+      chart.hidden = true;
+      bars.hidden = true;
       if (i===1) compare(selected);
       else $('.study-caption').textContent = i===0 ? 'The object' : 'The reading room';
       back.hidden = i===0;
-      $('.study-next span').textContent = ['Try the comparison','See the design','Enter the site'][i];
+      if (i===2) setGuide();
+      else $('.study-next span').textContent = i===0 ? 'Try the comparison' : 'See the design';
       $('.study-index').textContent = '0'+(i+1)+' / 03';
       $('.study-foot a').textContent = i===2 ? 'View the campaign' : 'Explore the site';
       $('.study-foot a').hash = i===2 ? '#wl-7' : '#ac-home';
@@ -340,6 +464,7 @@ html:has(#study-book[open]) {overflow:hidden!important; overscroll-behavior:none
       const walk = document.querySelector('#room-tools .rr-play');
       if (walk?.textContent==='Pause') walk.click();
       document.querySelectorAll('video').forEach(video => {if (!video.paused) video.pause()});
+      unitView = false;
       book.showModal();
       show(0);
     }
@@ -378,7 +503,12 @@ html:has(#study-book[open]) {overflow:hidden!important; overscroll-behavior:none
       history.pushState({studyOverlay:true},'',route);
       openStudy();
     });
-    next.addEventListener('click',() => current<2 ? show(current+1) : visit('#ac-home'));
+    next.addEventListener('click',() => {
+      if (current<2) {show(current+1);return}
+      const start = canTour();
+      visit('#ac-home');
+      if (start) room.dispatchEvent(new Event('aesoap-start-tour'));
+    });
     back.addEventListener('click',() => {if (current>0) show(current-1)});
     close.addEventListener('click',dismiss);
     book.addEventListener('cancel',e => {e.preventDefault(); dismiss()});
@@ -396,7 +526,11 @@ html:has(#study-book[open]) {overflow:hidden!important; overscroll-behavior:none
       e.stopPropagation();
       e.preventDefault();
       const delta = e.key==='ArrowRight' ? 1 : -1;
-      if (options.contains(e.target)) {
+      if (scales.includes(e.target)) {
+        const control = scales[unitView ? 0 : 1];
+        control.click();
+        control.focus();
+      } else if (options.contains(e.target)) {
         compare((selected+delta+buttons.length)%buttons.length);
         buttons[selected].focus();
       } else if (current+delta>=0 && current+delta<sheets.length) show(current+delta);

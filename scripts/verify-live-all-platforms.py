@@ -60,6 +60,27 @@ rev=m['entry_revision']
 if mode=='mac':assert platform.system()=='Darwin'
 if mode=='windows':assert platform.system()=='Windows'
 from playwright.sync_api import sync_playwright
+
+def decoded_size(locator):
+    # Offscreen lazy images may never start fetching when WebKit is only
+    # asked to decode. Request this image in the test, keeping page loading
+    # policy intact for visitors. Report the specific asset on timeout.
+    return locator.evaluate("""async image => {
+        image.loading = 'eager';
+        let timer;
+        try {
+            await Promise.race([
+                image.decode(),
+                new Promise((_,reject) => {
+                    timer = setTimeout(()=>reject(Error('Image decode timeout ' + image.src)),30000);
+                })
+            ]);
+            return [image.naturalWidth, image.naturalHeight];
+        } finally {
+            clearTimeout(timer);
+        }
+    }""")
+
 results=[]
 with sync_playwright() as pw:
     if mode=='mac':
@@ -79,6 +100,7 @@ with sync_playwright() as pw:
         page=ctx.new_page();errors=[]
         page.on('pageerror',lambda e:errors.append(str(e)))
         for state,url in [('fresh',BASE),('refresh',None),('legacy',BASE+'?release=281-r1&utm_source=platform-sync#intro')]:
+            print('Checking',name,state,flush=True)
             response=page.reload(wait_until='load',timeout=60000) if url is None else page.goto(url,wait_until='load',timeout=60000)
             assert response and response.ok,(name,state)
             actual=sha(response.body())
@@ -110,7 +132,7 @@ with sync_playwright() as pw:
             if m.get('native_product_scene_revision'):
                 p=page.locator('#intro img[src$="native-product-ritual.webp"]')
                 assert p.count()==1 and p.is_visible(),(name,state,'missing distinct photo')
-                assert p.evaluate("(i)=>i.decode().then(()=>i.naturalWidth===530&&i.naturalHeight===690)")
+                assert decoded_size(p)==[530,690],(name,state,'native product photo')
             # Image proportions must also be verified on the exact public release.
             # Run on each platform and entry path, including refresh and legacy URLs.
             # Older releases are audited without retroactively failing their legacy CSS.
@@ -133,7 +155,7 @@ with sync_playwright() as pw:
                 gallery=campaign.locator('.r21-panel-gallery')
                 assert gallery.locator('.r21-panel').count()==3,(name,state,'missing campaign')
                 for im in gallery.locator('.r21-panel img').all():
-                    im.evaluate("i=>{i.loading='eager';return i.decode()}")
+                    assert min(decoded_size(im))>0,(name,state,'campaign photo')
                 campaign.evaluate("e=>e.scrollIntoView({block:'start',behavior:'instant'})")
                 campaign_visual_parity=campaign.evaluate("""e=>{const g=e.querySelector('.r21-panel-gallery'),t=e.querySelector('.visual-heading');return {background:getComputedStyle(e).backgroundColor,heading:getComputedStyle(t).color,cards:[...g.querySelectorAll('.r21-panel')].map(c=>{const i=c.querySelector('img'),p=i.getBoundingClientRect(),r=c.getBoundingClientRect();return {background:getComputedStyle(c).backgroundColor,caption:getComputedStyle(c.querySelector('figcaption')).color,source:i.getAttribute('src'),native:[i.naturalWidth,i.naturalHeight],image:[p.width,p.height],bounds:[r.left,r.top,r.right,r.bottom],fit:getComputedStyle(i).objectFit,text:c.textContent.trim()}})}}""")
                 assert campaign_visual_parity['background']=='rgb(250, 249, 246)' and campaign_visual_parity['heading']=='rgb(41, 40, 35)',(name,state,campaign_visual_parity)

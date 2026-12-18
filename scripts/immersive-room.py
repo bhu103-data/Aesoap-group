@@ -95,6 +95,6 @@ result = result.replace(b'</body>', entry + case + b'</body>')
 index.write_bytes(result)
 release.update(index_sha256=sha256(result).hexdigest(),
                immersive_room_revision='shot-01-desktop-home',
-               portfolio_revision='case-study-budget-v1',
+               portfolio_revision='case-study-units-and-tour-v2',
                immersive_room_art_sha256={k: sha256(v).hexdigest() for k, v in art.images.items()})
 manifest.write_text(json.dumps(release, indent=2) + '\n', encoding='utf-8')

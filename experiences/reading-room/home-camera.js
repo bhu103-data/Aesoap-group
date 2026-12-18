@@ -228,6 +228,16 @@ function attachReadingRoom() {
       }
       mountedBefore=true;
       pos=goal=placed();readScroll();draw();
+      // Only a deliberate action in the case study starts the guided walk.
+      // Reset the camera too when entering from a later chapter in the page.
+      on(hero,'aesoap-start-tour',()=>{
+        if (closed || frozen || reduce.matches || document.hidden) return;
+        sleep();release();
+        pos=goal=side=desired=0;
+        scrollAt(0);readScroll();draw();
+        walk.focus({preventScroll:true});
+        go(1);
+      });
       on(walk,'click',()=>journey?stop():go(resumeTo??(pos>.996?0:1)));
       nodes.forEach((n,i)=>on(n,'click',()=>go(positions[i])));
       on(still,'click',()=>{

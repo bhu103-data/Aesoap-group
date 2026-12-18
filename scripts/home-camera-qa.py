@@ -73,9 +73,31 @@ def portfolio(browser, base, width, height, reduce=False):
         expect(book.locator('#study-count')).to_have_text(str(count))
         expect(book.locator('#study-total')).to_contain_text(change)
         expect(book.locator('.study-chart i[data-full]')).to_have_count(count)
+    scale = book.locator('.study-scale button')
+    scale.nth(1).click()
+    expect(book.locator('.study-chart')).to_be_hidden()
+    expect(book.locator('.study-bars')).to_be_visible()
+    expect(scale.nth(1)).to_have_attribute('aria-pressed','true')
+    for i,(multiple,gap,unit) in enumerate([
+            ('16.9×','$9.22',58),('12.7×','$9.03',77),
+            ('7.4×','$8.48',132),('6.9×','$8.37',143)]):
+        book.locator('.study-options button').nth(i).click()
+        expect(book.locator('#study-multiple')).to_have_text(multiple)
+        expect(book.locator('#study-total')).to_contain_text(gap)
+        widths=book.locator('.study-bars i').evaluate_all(
+            'items=>items.map(i=>new DOMMatrix(i.style.transform).a)')
+        assert abs(widths[0]-.98)<.001 and abs(widths[1]-unit/1000)<.001,widths
+    if not reduce:
+        page.screenshot(path=f'qa-r6-portfolio-{width}-unit.png',animations='disabled')
     book.locator('.study-next').click()
     check_sheet(2)
+    expect(book.locator('#study-gap')).to_contain_text('$8.37')
     book.locator('.study-back').click()
+    expect(scale.nth(1)).to_have_attribute('aria-pressed','true')
+    scale.nth(1).focus()
+    page.keyboard.press('ArrowLeft')
+    expect(book.locator('.study-chart')).to_be_visible()
+    expect(book.locator('#study-count')).to_have_text('9')
     page.keyboard.press('Escape')
     expect(book).to_be_hidden()
     expect(opener).to_be_focused()
@@ -108,9 +130,28 @@ def portfolio(browser, base, width, height, reduce=False):
                 expect(dialog).to_be_hidden()
                 expect(action).to_be_focused()
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
+    # Enter from a lower chapter to exercise focus restoration and the
+    # explicit transition to the camera. Reduced motion never starts a walk.
+    opener.click()
+    forward=book.locator('.study-next')
+    forward.click()
+    forward.click()
+    tour=width>=1050 and height>=510 and not reduce
+    expect(forward).to_have_text('Walk through the room' if tour else 'Explore the site')
+    forward.click()
+    expect(book).to_be_hidden()
+    if tour:
+        expect(page.locator('.rr-play')).to_have_text('Pause')
+        expect(page.locator('.rr-play')).to_be_focused()
+        page.keyboard.press('Escape')
+        expect(page.locator('.rr-play')).to_have_text('Continue')
+    else:
+        expect(page.locator('#room-track')).to_have_count(0)
+        assert page.evaluate('scrollY<3')
     assert not errors, errors
     page.close()
-    return {'width':width,'height':height,'reduced_motion':reduce,'case_study':True}
+    return {'width':width,'height':height,'reduced_motion':reduce,'case_study':True,
+            'unit_price':True, 'guided_walk':tour}
 
 
 def review(browser, base, width, height, reduce=False):
