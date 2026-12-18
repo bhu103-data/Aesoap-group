@@ -502,7 +502,7 @@ function createAisle(makeCanvas) {
   }
   function room(c,plate,a){
     c.save();c.translate(a.dx,a.dy);c.scale(a.scale,a.scale);
-    c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
+    c.imageSmoothingEnabled=true;c.imageSmoothingQuality=a.moving?'low':'high';
     const {b,far,arm}=a;
     if(!back)back=glazing(plate);
     place(c,back.layer,far);
